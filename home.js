@@ -132,7 +132,7 @@
     byId('naesinBlock').hidden = !hasNaesin;
     byId('courseGrid').classList.toggle('single-course', !hasNaesin);
     if (fields['내신라벨']) byId('naesinTag').textContent = fields['내신라벨'][0];
-    setHtml('naesinTitle', titleHtml(fields['내신제목'] || []));
+    setHtml('naesinTitle', (fields['내신제목'] || []).map(lineBreaks).join('<br>'));
     setHtml('naesinLead', (fields['내신리드'] || []).map(format).join('<br>'));
   }
 

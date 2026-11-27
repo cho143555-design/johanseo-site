@@ -142,26 +142,14 @@ html { scroll-padding-top: 1rem; }
 }
 .home-page .hero-credentials li + li { margin-top: .2rem; }
 .home-page .hero-credentials strong { color: #f0f4fb; font-weight: 650; }
-.home-page .hero-actions { margin-top: 1.6rem; }
+.home-page .hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.6rem; }
+.home-page .hero-actions .submit-link { background: #afc4ff; color: #132545; }
+.home-page .hero-actions .submit-link:hover { background: #c8d6ff; }
+.home-page .hero-actions .contact-link { background: transparent; border-color: #75859e; color: #edf2fb; }
+.home-page .hero-actions .contact-link:hover { background: #273751; border-color: #b5c4db; }
 .home-page .hero-art { display: grid; place-items: center; min-width: 0; pointer-events: none; }
 .home-page .hero-art svg { display: block; width: min(100%, 28rem); height: auto; }
-.home-page .quick-strip { background: #f4f6fa; border-bottom: 1px solid var(--line); }
-.home-page .quick-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.home-page .quick-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 4.75rem;
-  padding: .9rem 0;
-  color: var(--ink);
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-.home-page .quick-item:first-child { margin-right: 2rem; }
-.home-page .quick-item + .quick-item { padding-left: 2rem; border-left: 1px solid #d9e1ec; }
-.home-page .quick-item:hover { color: var(--blue); }
-.home-page .quick-icon, .home-page .disclosure-indicator, .home-page .column-row > summary::after {
+.home-page .disclosure-indicator, .home-page .column-row > summary::after {
   display: inline-block;
   flex: none;
   width: .5rem;
@@ -169,7 +157,6 @@ html { scroll-padding-top: 1rem; }
   border: solid currentColor;
   border-width: 0 1.5px 1.5px 0;
 }
-.home-page .quick-icon { margin: 0 .2rem; transform: rotate(-45deg); }
 
 .home-page .section { padding: var(--section-space) 0; }
 .home-page .section-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.8rem; }
@@ -179,6 +166,7 @@ html { scroll-padding-top: 1rem; }
 .home-page .course-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .home-page .course-grid.single-course { grid-template-columns: 1fr; }
 .home-page .course {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -188,7 +176,7 @@ html { scroll-padding-top: 1rem; }
   background: #f2f5fa;
 }
 .home-page .course.dark { border-color: #263858; background: #263858; color: #fff; }
-.home-page .course h3 { margin: .85rem 0 1.5rem; font-size: clamp(1.55rem, 2.45vw, 2.05rem); font-weight: 650; }
+.home-page .course h3 { margin: .85rem 0 1.5rem; font-size: 1.125rem; font-size: clamp(1rem, 7.35cqi, 2.05rem); font-weight: 650; }
 .home-page .course > p:last-child { margin-top: auto; color: var(--muted); font-size: 1rem; line-height: 1.75; }
 .home-page .course.dark .eyebrow { color: #b7cbff; }
 .home-page .course.dark > p:last-child { color: #d3deef; }
@@ -278,9 +266,6 @@ html { scroll-padding-top: 1rem; }
   .home-page .hero-lead { grid-area: lead; margin-top: 1.2rem; }
   .home-page .hero-credentials { grid-area: credentials; margin-top: 1.1rem; padding-top: .85rem; }
   .home-page .hero-actions { grid-area: actions; margin-top: 1.15rem; }
-  .home-page .quick-item { min-height: 3.8rem; gap: .5rem; font-size: .9375rem; }
-  .home-page .quick-item:first-child { margin-right: 1rem; }
-  .home-page .quick-item + .quick-item { padding-left: 1rem; }
   .home-page .section-top { margin-bottom: 1.25rem; }
   .home-page .course-grid { grid-template-columns: 1fr; gap: .75rem; }
   .home-page .course h3 { margin: .6rem 0 1rem; }
@@ -290,10 +275,6 @@ html { scroll-padding-top: 1rem; }
   .home-page .columns .section-top { margin-bottom: 1.1rem; }
   .home-page .article-body { font-size: 1rem; }
   .home-page .contact-inner { flex-wrap: wrap; }
-}
-@media (max-width: 380px) {
-  .home-page .quick-row { grid-template-columns: .78fr 1.22fr; }
-  .home-page .quick-item + .quick-item { padding-left: .8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
