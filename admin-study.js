@@ -6,7 +6,9 @@
   const escape = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = value => Number(value || 0).toLocaleString('ko-KR');
   const dateText = date => `${Number(date.slice(5,7))}.${Number(date.slice(8,10))}`;
-  const weekday = date => ['일','월','화','수','목','금','토'][new Date(`${date}T12:00:00+09:00`).getUTCDay()];
+  const weekdays = ['월','화','수','목','금','토','일'];
+  const weekdayIndex = date => (new Date(`${date}T12:00:00+09:00`).getUTCDay() + 6) % 7;
+  const weekday = date => weekdays[weekdayIndex(date)];
   const timeText = value => new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul', hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
   let db, catalog = [], initialized = false, generation = 0, report, historyFilter = 'all', historyLimit = 30;
 
@@ -86,11 +88,27 @@
   function renderCalendar(summary) {
     const today = M.kstDate(new Date());
     const max = Math.max(1,...summary.daily.map(d=>d.total));
-    if (summary.daily.length <= 7) return `<div class="study-calendar">${summary.daily.map(d=>{
-      const active = d.firstCount + d.retryCount > 0;
-      const future = d.date > today;
-      return `<div class="study-day${active?'':' empty'}${future?' future':''}"><time datetime="${d.date}">${dateText(d.date)} ${weekday(d.date)}</time><strong>${active?`${num(d.total)}<small style="display:inline">문항</small>`:future?'예정':'—'}</strong><small>${active?`일반 풀이 ${d.firstCount}회`:future?'아직 오지 않은 날':'채점 기록 없음'}</small>${d.retryCount?`<small class="retry-text">재풀이 ${d.retryCount}회</small>`:'<small aria-hidden="true">&nbsp;</small>'}<div class="study-day-bar"><span style="width:${Math.round(d.total/max*100)}%"></span></div></div>`;
-    }).join('')}</div>`;
+    if (summary.daily.length <= 7) {
+      const selected = summary.daily.find(day=>day.date === today) ||
+        summary.daily.slice().reverse().find(day=>day.firstCount + day.retryCount > 0) || summary.daily[0];
+      let selectedDetail = '';
+      const cells = summary.daily.map(day=>{
+        const {date, firstCount, retryCount, total} = day;
+        const active = firstCount + retryCount > 0;
+        const future = date > today;
+        const fullDate = `${dateText(date)} (${weekday(date)})`;
+        const count = active ? num(total) : future ? '예정' : '—';
+        const first = active ? `일반 풀이 ${num(firstCount)}회` : future ? '아직 오지 않은 날' : '채점 기록 없음';
+        const retry = retryCount ? `재풀이 ${num(retryCount)}회` : '';
+        const detail = [fullDate, active ? count + '문항' : '', first, retry].filter(Boolean).join(' · ');
+        if (day === selected) selectedDetail = detail;
+        return `<div class="study-day-slot" style="grid-column:${weekdayIndex(date) + 1}">
+          <div class="study-day${active?'':' empty'}${future?' future':''}"><time datetime="${date}">${fullDate}</time><strong>${count}${active?'<small class="study-day-unit">문항</small>':''}</strong><small>${first}</small>${retry?`<small class="retry-text">${retry}</small>`:''}<div class="study-day-bar" aria-hidden="true"><span style="width:${Math.round(total/max*100)}%"></span></div></div>
+          <label class="study-day-pick"><input class="study-sr-only" type="radio" name="studyDay" value="${date}" aria-label="${fullDate} · ${active?count+'문항':first}" aria-controls="studyDayDetail" data-detail="${detail}"${day===selected?' checked':''}><time datetime="${date}">${dateText(date)}</time><strong>${count}</strong></label>
+        </div>`;
+      }).join('');
+      return `<div class="study-calendar" id="studyWeek" role="group" aria-label="날짜별 학습량">${weekdays.map(day=>`<span class="study-weekday" aria-hidden="true">${day}</span>`).join('')}${cells}</div><p class="study-day-detail" id="studyDayDetail" aria-live="polite" aria-atomic="true">${selectedDetail}</p>`;
+    }
     return `<div class="study-daily-long" tabindex="0" aria-label="날짜별 학습량">${summary.daily.map(d=>`<div class="study-daily-row"><time datetime="${d.date}">${dateText(d.date)} (${weekday(d.date)})</time><div class="study-day-bar" aria-hidden="true"><span style="width:${Math.round(d.total/max*100)}%"></span></div><span>${num(d.total)}문항 · 재풀이 ${d.retryCount}회</span></div>`).join('')}</div>`;
   }
 
@@ -160,6 +178,9 @@
       el('studyResults').querySelectorAll('[data-history]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
       renderHistory();
     }));
+    el('studyWeek')?.addEventListener('change',event=>{
+      if (event.target.name === 'studyDay') el('studyDayDetail').textContent = event.target.dataset.detail;
+    });
     renderHistory();
   }
 

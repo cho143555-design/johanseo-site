@@ -102,7 +102,7 @@
 .page-homework .field label { font-size: .875rem; font-weight: 600; }
 .page-homework .field input,
 .page-homework .field select {
-  border-color: #cbd4df;
+  border-color: var(--input-edge);
   border-radius: .5rem;
   background-color: #fff;
   font-size: 1rem;
@@ -136,6 +136,14 @@
 .page-homework .student-answer-heading h2 { font-size: 1.25rem; font-weight: 650; }
 .page-homework #studentAnswerCount { font-size: .875rem; font-weight: 600; }
 .page-homework .bubble { font-weight: 600; }
+.page-homework .omr-row.ppajak-reason-row { display: grid; }
+.page-homework .ppajak-reason-fields { grid-column: 1 / -1; }
+.page-homework .ppajak-reason-fields textarea:not([aria-invalid="true"]),
+.page-homework .part-row input,
+.page-homework .keep-pin input,
+.page-homework .keep-extra input[type=number],
+.page-homework .keep-form textarea,
+.page-homework .ask-box textarea { border-color: var(--input-edge); }
 .page-homework .result { background: #f4f7fc; border-color: #d6e1f0; }
 .page-homework .student-result-label { font-size: .875rem; font-weight: 650; letter-spacing: 0; }
 .page-homework .result #scoreLabel { font-size: clamp(2.5rem, 6vw, 3rem); font-weight: 700; letter-spacing: -.035em; }

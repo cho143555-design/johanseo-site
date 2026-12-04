@@ -60,8 +60,9 @@
   const featuredTitles = ['사설 모의고사', '무너짐은 이상과 현실의 괴리에서', '모의고사 직후 15분'];
 
   function columnHtml(item, number, prefix) {
-    const title = prefix === 'featured' ? plainTitle(item.title) : item.title.replace('모의고사가 직후 15분', '모의고사 직후 15분');
-    return `<details class="column-row" id="${prefix}-${number}"><summary><span class="num">${String(number).padStart(2, '0')}</span><h3>${format(title)}</h3></summary><div class="article-body">${paragraphHtml(item.paragraphs)}</div></details>`;
+    const authoredNumber = prefix === 'article' && item.title.match(/^(\d+)\.\s*/);
+    const label = String(authoredNumber ? authoredNumber[1] : number).padStart(2, '0');
+    return `<details class="column-row" id="${prefix}-${number}"><summary><span class="num">${label}</span><h3>${format(plainTitle(item.title))}</h3></summary><div class="article-body">${paragraphHtml(item.paragraphs)}</div></details>`;
   }
 
   function columnsHtml(content) {

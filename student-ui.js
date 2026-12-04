@@ -15,15 +15,20 @@
       setText(byId('studentAnswerTitle'), retry ? '오답 다시 풀기' : '답안 입력');
       byId('studentAnswerProgress').style.width = rows.length ? `${count / rows.length * 100}%` : '0%';
       rows.forEach(row => {
-        const label = row.querySelector('.qno').textContent;
+        const number = row.querySelector('.qno');
+        const missing = row.hasAttribute('data-check-answer') && !row.querySelector('.bubble.on');
+        const question = /^\d+$/.test(number.textContent) ? `${number.textContent}번 문항` : `${number.textContent} 문항`;
+        row.classList.toggle('is-missing', missing);
+        number.setAttribute('aria-hidden', 'true');
+        if (missing) number.dataset.status = '미입력';
+        else delete number.dataset.status;
         const group = row.querySelector('.bubbles');
         group.setAttribute('role', 'group');
-        group.setAttribute('aria-label', `${label}번 문항`);
+        group.setAttribute('aria-label', missing ? `${question}, 미입력` : question);
         row.querySelectorAll('.bubble').forEach(button => {
           button.setAttribute('aria-pressed', String(button.classList.contains('on')));
-          button.setAttribute('aria-label', `${label}번 문항 ${button.dataset.c}번 답`);
+          button.setAttribute('aria-label', `${question} ${button.dataset.c}번 답`);
         });
-        if (row.querySelector('.bubble.on') && row.classList.contains('is-missing')) row.classList.remove('is-missing');
       });
       setText(byId('studentSelection'), wrap.dataset.studySelection || '');
       const step = result.classList.contains('show') ? '3' : wrap.style.display !== 'none' && rows.length ? '2' : '1';
@@ -44,10 +49,10 @@
     observer.observe(result, { attributes:true, attributeFilter:['class'] });
     document.addEventListener('change', scheduleRefresh);
     byId('submitBtn').addEventListener('click', () => {
-      if (!byId('name').value.trim()) return;
-      const missing = [...omr.querySelectorAll('.omr-row')].filter(row => !row.querySelector('.bubble.on'));
-      missing.forEach(row => row.classList.add('is-missing'));
-      if (missing.length) missing[0].querySelector('.bubble').focus();
+      if (!byId('name').value.trim() || wrap.style.display === 'none') return;
+      omr.querySelectorAll('.omr-row').forEach(row => { row.dataset.checkAnswer = ''; });
+      refreshAnswers();
+      omr.querySelector('.is-missing .bubble')?.focus();
     });
     refreshAnswers();
   }
