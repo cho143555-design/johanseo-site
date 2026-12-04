@@ -185,7 +185,7 @@ html { scroll-padding-top: 1rem; }
 .home-page .teacher-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: center; gap: clamp(2.4rem, 6vw, 5.7rem); }
 .home-page .portrait { overflow: hidden; border-radius: .9rem; background: #e2e7ef; aspect-ratio: 4 / 4.8; }
 .home-page .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.home-page .teacher-copy h2 { margin: .75rem 0 1.2rem; }
+.home-page .teacher-copy h2 { margin: .75rem 0 1.2rem; text-wrap: balance; }
 .home-page .teacher-copy h2 b { color: var(--blue); font-weight: inherit; }
 .home-page .teacher-points > div { display: flex; gap: 1.5rem; padding: .9rem 0; border-top: 1px solid #d6dfe9; color: var(--ink-soft); font-size: 1rem; line-height: 1.7; }
 .home-page .teacher-points > div > b { color: var(--ink); flex: 0 0 auto; }

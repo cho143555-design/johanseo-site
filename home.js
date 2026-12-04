@@ -83,7 +83,7 @@
     if (!fields['이름']?.length) return '';
     const name = fields['이름'][0];
     const catches = fields['캐치'] || [];
-    const catchHtml = catches.map(line => lineBreaks(line).replace(/(<\/b>에게 배우면)\s+(다릅니다\.)/, '$1<br>$2')).join('<br>');
+    const catchHtml = catches.map(lineBreaks).join('<br>');
     const points = (fields['설명'] || []).map(line => {
       const split = line.match(/^\*\*(.+?)\*\*\s*[—–-]\s*(.*)$/);
       return split ? `<div><b>${escape(split[1])}</b><p>${lineBreaks(split[2])}</p></div>` : `<div><p>${lineBreaks(line)}</p></div>`;
