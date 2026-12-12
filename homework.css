@@ -189,3 +189,245 @@
   .page-homework .field select { appearance: auto; background-image: none; }
   .page-homework .student-steps li[aria-current="step"] span { outline: 1px solid; }
 }
+
+/* Loaded answer sheets use a single work area with a persistent progress control. */
+body.student-page.page-homework {
+  --ink: #101d34;
+  --blue: #2959d5;
+  --blue-hover: #2047ac;
+  --ink-soft: #54647a;
+  --input-edge: #abb9cb;
+  --line: #dce4ee;
+  --paper: #f4f7fb;
+}
+.page-homework .hw-title { letter-spacing: -.045em; }
+.page-homework .student-work-card {
+  --card-inset: clamp(1rem, 4vw, 2rem);
+  background: #fff;
+  border-color: #dce4ee;
+  box-shadow: 0 8px 32px -18px rgb(16 29 52 / 18%);
+}
+.page-homework .student-steps li { letter-spacing: -.02em; }
+.page-homework .student-steps li[aria-current="step"] { color: var(--blue); }
+.page-homework .student-steps li[aria-current="step"] span { background: var(--blue); }
+.page-homework .field input:focus,
+.page-homework .field select:focus { border-color: var(--blue); }
+.page-homework .field input,
+.page-homework .field select { min-width: 0; color: var(--ink); }
+.page-homework .field select { overflow: hidden; }
+.page-homework .tabs { padding: .25rem; }
+.page-homework .tabs .tab { min-height: 2.875rem; }
+.page-homework .tabs .tab.on { color: var(--blue); }
+.page-homework .btn { font-weight: 650; min-height: 2.75rem; line-height: 1.35; }
+.page-homework .btn.ghost { border-color: #c8d5e7; color: #344b6c; }
+.page-homework .btn.ghost:hover { background: #f1f5ff; color: var(--blue); }
+.page-homework #loadBtn,
+.page-homework #sectionOpen,
+.page-homework #setOpen {
+  display: flex;
+  width: 100%;
+  min-height: 3.125rem;
+  color: #fff;
+  background: var(--ink);
+  border-color: var(--ink);
+  font-size: 1rem;
+}
+.page-homework #loadBtn:hover,
+.page-homework #sectionOpen:hover,
+.page-homework #setOpen:hover { background: #21385d; }
+.page-homework .hw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#chooseExercise { margin: 0; padding: 0; border: 0; min-width: 0; }
+#chooseExercise[disabled] .field,
+#chooseExercise[disabled] .tabs { opacity: .55; }
+#rangeInputs + #sectionPick { margin-top: 1.125rem; }
+.hw-inline,
+.hw-actions { display: flex; align-items: center; gap: .625rem; }
+.hw-inline .btn { flex: 0 0 auto; min-height: 3rem; }
+.hw-actions { margin-top: .875rem; flex-wrap: wrap; }
+.hw-actions > .btn { flex: 1 1 auto; white-space: nowrap; }
+.hw-link {
+  color: var(--blue);
+  padding: .25rem 0;
+  font-size: .875rem;
+  font-weight: 600;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  cursor: pointer;
+}
+.hw-message,
+#restorePanel,
+.page-homework .keep-lead { font-size: .875rem; color: var(--ink-soft); line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
+.hw-message:not(:empty) { margin: .625rem 0; }
+.hw-message:empty { display: none; }
+#retryLoad { margin-top: .5rem; }
+#restorePanel {
+  margin-top: 1rem;
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 1rem;
+  border-radius: .75rem;
+  background: #eff5ff;
+}
+#restoreText { flex: 1 1 12rem; }
+#hwAssignments {
+  margin: 0 0 1rem;
+  padding: 1.125rem clamp(1rem, 4vw, 2rem);
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+#hwAssignments h2 { font-size: 1.125rem; letter-spacing: -.025em; margin-bottom: .25rem; }
+.hw-assignment {
+  width: 100%;
+  text-align: left;
+  color: var(--ink);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: .875rem 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+  cursor: pointer;
+}
+.hw-assignment:first-child { border-top: 0; }
+.hw-assignment-title { word-break: keep-all; overflow-wrap: anywhere; }
+.hw-assignment small { display: block; font-weight: 400; color: var(--ink-soft); }
+.hw-assignment:hover .hw-assignment-title { color: var(--blue); }
+.hw-badge {
+  flex: none;
+  background: #edf3ff;
+  color: #224fba;
+  padding: .25rem .625rem;
+  font-size: .8125rem;
+  font-weight: 650;
+  border-radius: .5rem;
+}
+.hw-assignment[data-status="retry"] .hw-badge { background: #fff1e7; color: #984412; }
+.hw-assignment[data-status="submitted"] .hw-badge { background: #eaf6f0; color: #1f694b; }
+.hw-done summary { cursor: pointer; padding: .625rem 0; color: var(--ink-soft); font-size: .9375rem; }
+#activeSelection { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: 1rem; }
+#activeSelection .btn { flex: none; }
+.hw-kicker { font-size: .8125rem; font-weight: 600; color: var(--blue); }
+.page-homework #studentSelection { font-size: 1.125rem; line-height: 1.5; margin: .125rem 0 0; color: var(--ink); font-weight: 650; overflow-wrap: anywhere; }
+.page-homework .student-answer-heading { flex-wrap: wrap; align-items: center; gap: .5rem; }
+.page-homework #studentAnswerTitle { font-size: 1.125rem; }
+.page-homework #studentAnswerCount { color: var(--blue); }
+.page-homework .student-progress { margin-block: .75rem; }
+.page-homework .omr-row { padding-block: .625rem; }
+.page-homework .omr-row:nth-child(5n):not(:last-child) { border-bottom: 1px solid #bdcadc; }
+.page-homework .omr-row .qno { color: #3a4c67; font-size: .9375rem; }
+.page-homework .omr-row .bubbles { justify-content: space-between; }
+.page-homework .bubble { max-width: 6rem; flex: 1 1 0; min-height: 2.875rem; font-size: 1rem; }
+.page-homework .bubble.on { background: var(--blue); border-color: var(--blue); color: white; box-shadow: none; }
+.page-homework .bubble:disabled { cursor: wait; }
+.page-homework .omr-row.is-missing .qno { color: #993924; }
+.page-homework .ppajak-reason-row { row-gap: .625rem; }
+.ppajak-reason-fields { min-width: 0; padding-block: 0 .375rem; }
+.page-homework .ppajak-reason-fields label { font-weight: 500; font-size: .875rem; margin-bottom: .375rem; }
+.page-homework .ppajak-reason-fields textarea,
+.page-homework .ask-box textarea,
+.page-homework .keep-form textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  resize: vertical;
+  border-radius: .5rem;
+  background: #fff;
+  padding: .65rem .75rem;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.ppajak-reason-fields textarea + label { margin-top: .75rem; }
+.ppajak-reason-fields textarea[aria-invalid="true"] { border: 2px solid #b13f2e; }
+.ppajak-reason-previous { margin-bottom: .75rem; background: #f4f7fd; font-size: .875rem; padding: .625rem .875rem; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: .5rem; }
+#hwProgress {
+  position: sticky;
+  bottom: max(.625rem, env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: .875rem;
+  padding: .625rem .75rem .625rem 1rem;
+  border-radius: .875rem;
+  color: #fff;
+  background: #101d34;
+  box-shadow: 0 .25rem 1.25rem #12244528;
+}
+#hwProgress > div { min-width: 0; }
+#progressLabel { display: block; font-size: .8125rem; color: #c5d2e9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#progressCount { display: block; font-size: .9375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+#jumpMissing { flex: none; padding: .6rem .8rem; }
+.page-homework .omr :is(button,textarea) { scroll-margin-block: 6rem; }
+.page-homework .part-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .625rem 1.25rem; }
+.page-homework .part-row { min-width: 0; }
+.page-homework .part-row .nm { white-space: normal; overflow-wrap: anywhere; }
+.page-homework .part-row .part-min { width: 5rem; min-height: 2.75rem; }
+.page-homework .result { margin-top: 1rem; background: #f6f8fc; border-radius: .875rem; padding: 1.25rem; }
+.page-homework .student-result-heading { margin-bottom: .25rem; }
+.page-homework .result #scoreLabel > span { color: #566782; }
+.page-homework .result .wrong-list:empty { display: none; }
+.page-homework .keep-box { padding: 1.1rem; border-radius: .75rem; }
+.page-homework .keep-box h3 { margin-bottom: .375rem; font-size: 1rem; }
+.page-homework .keep-chip { min-height: 2.75rem; min-width: 2.75rem; font-size: .9375rem; }
+.page-homework .keep-chip.on { color: #fff; background: var(--blue); }
+.page-homework .keep-extra { margin-top: .4rem; }
+.page-homework .keep-extra summary { font-size: .875rem; padding-block: .625rem; }
+.page-homework #keepTopic { display: block; margin-bottom: .5rem; font-size: .875rem; font-weight: 650; }
+.page-homework .keep-box .keep-link { font-size: .875rem; margin: 0; }
+.page-homework .keep-box .hw-actions { justify-content: space-between; }
+.page-homework #songCard .lyr, .page-homework #songCard .song-title { white-space: normal; overflow-wrap: anywhere; word-break: keep-all; }
+.page-homework #songCard .lyr { font-size: .9rem; }
+.page-homework .tool-stack > .faq-item:not([open]) { border-radius: 0; }
+.page-homework .tool-stack { overflow: hidden; }
+@media (max-width: 640px) {
+  .page-homework .student-steps { margin-bottom: 1rem; }
+  .page-homework .btn { padding-inline: .875rem; }
+  .page-homework .omr-row { padding-block: .5rem; }
+  .page-homework .omr-row .qno { font-size: .8125rem; }
+  .page-homework .omr-row .bubbles { gap: .375rem; }
+  .page-homework .result { padding: 1rem .75rem; }
+  .page-homework .keep-box { padding: .875rem; }
+  .page-homework .hw-actions { gap: .5rem; }
+  .page-homework #result .hw-actions .btn { font-size: .875rem; padding-inline: .625rem; }
+  #hwProgress { gap: .5rem; padding: .5rem .625rem .5rem .75rem; }
+  #progressCount { font-size: .8125rem; }
+  .page-homework .hw-inline .btn, .page-homework #changeExercise { font-size: .875rem; padding-inline: .75rem; }
+}
+@media (max-width: 360px) {
+  .page-homework .student-steps li { font-size: .75rem; gap: .25rem; }
+  .page-homework .student-steps li:not(:last-child)::after { margin-inline: .25rem; }
+  .page-homework #studentSelection { font-size: 1rem; }
+  #hwProgress { margin-inline: -.25rem; }
+  .page-homework .hw-inline input { padding-inline: .625rem; }
+  .page-homework .hw-inline .btn { padding-inline: .5rem; }
+}
+.hw-retry-assignment { display: flex; gap: .75rem; align-items: center; border-top: 1px solid var(--line); }
+.hw-retry-assignment .btn { flex: none; padding-inline: .7rem; }
+@media (max-width: 460px) {
+  .hw-retry-assignment { flex-wrap: wrap; gap: 0; padding: 0 0 .75rem; }
+  .hw-retry-assignment .btn { width: 100%; }
+  .hw-retry-assignment .hw-assignment { padding-bottom: .375rem; }
+}
+.submitted-answers { margin-top: .875rem; font-size: .875rem; color: var(--ink-soft); }
+.submitted-answers summary { cursor: pointer; min-height: 2.75rem; padding-block: .625rem; }
+#answerReview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .375rem; max-height: 20rem; overflow: auto; }
+#answerReview > div { display: flex; align-items: center; justify-content: space-between; gap: .375rem; padding: .5rem .625rem; background: #fff; border-radius: .5rem; font-variant-numeric: tabular-nums; }
+#answerReview .review-wrong { color: #9c322a; background: #fff1ef; }
+#answerReview strong { font-size: 1rem; }

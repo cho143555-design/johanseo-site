@@ -3,275 +3,137 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex,nofollow" />
   <title>문제 보관함 — 조한서 국어</title>
   <meta property="og:type" content="website" />
   <meta property="og:title" content="문제 보관함 — 조한서 국어" />
   <meta property="og:description" content="채점할 때 담아 둔 문제와 메모를 확인하고 복습한 문제를 표시할 수 있습니다." />
-  <meta property="og:image" content="https://johanseo.com/brand/og-20260919.png" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
-<meta property="og:image:type" content="image/png" />
-<meta property="og:image:alt" content="조한서 국어 — 사고과정의 완전한 교정" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:image" content="https://johanseo.com/brand/og-20260919.png" />
-<meta name="twitter:image:alt" content="조한서 국어 — 사고과정의 완전한 교정" />
+  <meta property="og:image" content="https://johanseo.com/brand/study.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:alt" content="조한서 국어 — 과제 채점과 복습" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://johanseo.com/brand/study.png" />
+  <meta name="twitter:image:alt" content="조한서 국어 — 과제 채점과 복습" />
   <meta property="og:url" content="https://johanseo.com/notebox" />
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20260919-brand2" />
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" />
   <link rel="manifest" href="/manifest.json?v=20260919-brand2" />
-  <meta name="theme-color" content="#f5f7fa" />
+  <meta name="theme-color" content="#f4f5f8" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="조한서 국어" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon-20260919.png" />
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="brand.css?v=20260919-brand2" />
-  <link rel="stylesheet" href="student.css?v=20261204" />
-  <link rel="stylesheet" href="notebox.css?v=20261204" />
-  <link rel="stylesheet" href="/student-shell.css?v=20261120" />
+  <link rel="stylesheet" href="style.css?v=20261212a" />
+  <link rel="stylesheet" href="brand.css?v=20261212a" />
+  <link rel="stylesheet" href="student.css?v=20261212a" />
+  <link rel="stylesheet" href="/student-shell.css?v=20261212a" />
+  <link rel="stylesheet" href="notebox.css?v=20261212a" />
 </head>
 <body class="student-page page-notebox">
   <a class="student-skip" href="#studentContent">본문 바로가기</a>
   <div class="topbar">
     <div class="wrap">
-      <a class="brand-line student-wordmark" href="index.html" aria-label="조한서 국어 홈">조한서 <span class="brand-subject">국어</span></a>
+      <a class="brand-line student-wordmark" href="/" aria-label="조한서 국어 홈">조한서 <span class="brand-subject">국어</span></a>
       <nav class="nav" aria-label="학생 메뉴">
-        <a href="index.html">홈</a>
-        <a href="homework.html">과제 채점</a>
-        <a href="notebox.html" aria-current="page">보관함</a>
+        <a href="/">홈</a>
+        <a href="/homework">과제 채점</a>
+        <a href="/notebox" aria-current="page">보관함</a>
       </nav>
     </div>
   </div>
 
   <main class="student-main" id="studentContent" tabindex="-1">
     <div class="wrap student-shell">
-      <h1 class="hw-title">문제 보관함</h1>
+      <h1 class="hw-title" id="nbTitle">문제 보관함</h1>
+      <p class="nb-welcome">틀렸거나 헷갈렸던 문제를 다시 풀고 메모를 확인하세요.</p>
+      <div id="studentSession"></div>
+      <p id="nbInit" role="status">보관함을 준비하고 있습니다.</p>
+      <noscript>보관함을 열려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
 
-      <div class="panel nb-gate" id="nbGate">
-        <div class="nb-access-fields">
-          <div class="field">
-            <label for="nbName">이름</label>
-            <input id="nbName" type="text" autocomplete="off" list="nbNameList" />
-            <datalist id="nbNameList"></datalist>
+      <section id="nbView" aria-label="나의 복습 문제" hidden>
+        <div class="nb-toolbar">
+          <div class="student-note-filters" role="group" aria-label="복습 상태별 보기">
+            <button type="button" data-note-filter="live" aria-pressed="true">다시 볼 문제 <span id="studentLiveCount">0</span></button>
+            <button type="button" data-note-filter="done" aria-pressed="false">복습 완료 <span id="studentDoneCount">0</span></button>
           </div>
-          <div class="field">
-            <label for="nbPin">확인번호</label>
-            <input id="nbPin" type="tel" inputmode="numeric" maxlength="4" placeholder="숫자 4자리" aria-describedby="nbPinHelp" />
-          </div>
-          <p class="nb-pin-help" id="nbPinHelp">선생님께 받은 확인번호는 이 기기에서 한 번만 입력하면 돼요.</p>
-          <button class="btn jumuk" id="nbOpen">보관함 열기</button>
+          <button type="button" class="nb-link" id="nbReload">새로고침</button>
         </div>
-        <p class="msg" id="nbMsg" role="status" style="display:none"></p>
-      </div>
-
-      <!-- 목록 -->
-      <div id="nbView" style="display:none">
-        <div class="student-note-filters" role="group" aria-label="복습 상태별 보기">
-          <button type="button" data-note-filter="live" aria-pressed="true">다시 볼 문제 <span id="studentLiveCount">0</span></button>
-          <button type="button" data-note-filter="done" aria-pressed="false">복습 완료 <span id="studentDoneCount">0</span></button>
+        <div class="nb-filters" id="nbFilters">
+          <input type="search" id="nbSearch" aria-label="교재, 문항 번호, 메모 검색" placeholder="교재, 문항 번호, 메모 검색" autocomplete="off" />
+          <select id="nbMaterial" aria-label="교재별 보기"><option value="">모든 교재</option></select>
+          <select id="nbKind" aria-label="문제 유형별 보기">
+            <option value="">모든 유형</option>
+            <option value="wrong">오답</option>
+            <option value="unsure">맞았지만 헷갈림</option>
+          </select>
         </div>
+        <div id="nbMatch" hidden>
+          <span id="nbMatches" role="status"></span>
+          <button type="button" id="nbReset" class="nb-link">필터 초기화</button>
+        </div>
+        <p id="nbStatus" role="status"></p>
         <div id="nbList"></div>
-        <p class="nb-empty student-filter-empty" id="studentFilterEmpty" hidden></p>
-        <div class="nb-view-links">
-          <a class="btn ghost" href="homework.html">과제 채점으로</a>
-          <button type="button" class="btn ghost" id="nbLogout">다른 사람으로 열기</button>
+        <div class="nb-empty" id="nbEmpty" hidden>
+          <strong id="nbEmptyTitle"></strong>
+          <p id="nbEmptyHelp"></p>
+          <a href="/homework" class="btn ghost" id="nbStart">과제 채점하기</a>
         </div>
-      </div>
+      </section>
 
-      <details class="faq-item" id="nbGuideBox" style="display:none">
+      <details class="faq-item" id="nbGuideBox" hidden>
         <summary id="nbGuideTitle">보관함 이용 안내</summary>
         <div class="faq-body"><div id="nbGuide"></div></div>
       </details>
     </div>
   </main>
-
   <footer>
-    <div class="wrap" style="justify-content:flex-end"><span class="footer-wordmark">조한서 국어</span></div>
+    <div class="wrap"><span class="footer-wordmark">조한서 국어</span></div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
-  <script>
-    const $ = (id) => document.getElementById(id);
-    const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
-    const esc = (t) => String(t == null ? "" : t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-    const nbKey = (name) => "nb_pin_" + name;
-    let ME = { name: "", pin: "" };
+  <template id="nbCard">
+    <details class="nb-item">
+      <summary class="nb-head">
+        <span class="nb-no"></span>
+        <span class="nb-src"></span>
+        <span class="nb-type"></span>
+        <span class="nb-chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="nb-body">
+        <div class="nb-practice">
+          <p class="nb-instruction"></p>
+          <div class="nb-choices" role="group"></div>
+          <div class="nb-ans" role="status"></div>
+        </div>
+        <details class="nb-editor">
+          <summary>복습 메모 <span class="nb-draft"></span></summary>
+          <textarea class="nb-note" rows="3" maxlength="500" placeholder="놓친 근거와 다음에 바꿀 풀이 습관을 적어 보세요."></textarea>
+          <div class="nb-save-row">
+            <span class="nb-save-state" role="status"></span>
+            <span class="nb-length" aria-hidden="true"></span>
+            <button type="button" class="btn ghost act-save">메모 저장</button>
+          </div>
+        </details>
+        <p class="nb-error" role="alert"></p>
+        <div class="nb-acts">
+          <button type="button" class="nb-link act-del">보관함에서 빼기</button>
+          <button type="button" class="btn act-toggle">복습 완료</button>
+        </div>
+      </div>
+      <div class="nb-confirm" hidden>
+        <p>문제와 메모를 삭제할까요? 삭제하면 복구할 수 없어요.</p>
+        <button type="button" class="btn ghost act-undo">되돌리기</button>
+        <button type="button" class="btn act-remove">삭제</button>
+        <p class="nb-error" role="alert"></p>
+      </div>
+    </details>
+  </template>
 
-    const call = (body) => fetch(`${window.SUPABASE_URL}/functions/v1/notebox`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${window.SUPABASE_ANON_KEY}` },
-      body: JSON.stringify(body)
-    }).then(async (r) => ({ ok: r.ok, data: await r.json() }));
-
-    function say(msg, bad) {
-      const m = $("nbMsg");
-      if (!msg) { m.style.display = "none"; return; }
-      m.style.display = ""; m.className = "msg " + (bad ? "err" : "ok"); m.textContent = msg;
-    }
-
-    // 이름 자동완성
-    (async () => {
-      try {
-        const { data } = await sb.from("student_names").select("name").order("name");
-        if (data) $("nbNameList").innerHTML = data.map(r => `<option value="${esc(r.name)}">`).join("");
-      } catch (e) {}
-    })();
-
-    // 안내문
-    (async () => {
-      try {
-        const { data } = await sb.from("site_content").select("content").eq("key", "notebox_guide").maybeSingle();
-        if (!data || !data.content) return;
-        $("nbGuide").innerHTML = renderGuide(data.content);
-        const first = data.content.split("\n").find(l => l.trim().startsWith("# "));
-        if (first) $("nbGuideTitle").textContent = first.replace(/^#\s*/, "").trim();
-        $("nbGuideBox").style.display = "";
-      } catch (e) {}
-    })();
-
-    function renderGuide(text) {
-      const bold = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
-      let html = "";
-      text.replace(/\r/g,"").split(/\n\s*\n/).forEach(bl => {
-        const lines = bl.split("\n").map(l => l.trim()).filter(Boolean);
-        if (!lines.length) return;
-        if (lines.length === 1 && lines[0] === "---") {
-          html += '<div style="border-top:1px dashed var(--line);margin:20px 0"></div>'; return;
-        }
-        if (lines[0].startsWith("# ")) {
-          html += `<h4>${bold(lines[0].slice(2))}</h4>`; lines.shift();
-          if (!lines.length) return;
-        }
-        html += `<p>${bold(lines.join(" "))}</p>`;
-      });
-      return html;
-    }
-
-    // ── 열기 ──
-    async function openBox(name, pin, quiet) {
-      const r = await call({ action: "list", student_name: name, pin });
-      if (!r.ok) {
-        if (!quiet) say(r.data.error || "열지 못했어.", true);
-        localStorage.removeItem(nbKey(name));
-        return false;
-      }
-      ME = { name, pin };
-      localStorage.setItem(nbKey(name), pin);
-      $("nbGate").style.display = "none";
-      $("nbView").style.display = "";
-      render(r.data.notes || []);
-      return true;
-    }
-
-    $("nbOpen").addEventListener("click", async () => {
-      const name = $("nbName").value.trim(), pin = $("nbPin").value.trim();
-      say("");
-      if (!name) return say("이름을 입력해줘.", true);
-      if (!/^\d{4}$/.test(pin)) return say("숫자 4자리를 입력해줘.", true);
-      $("nbOpen").disabled = true; $("nbOpen").textContent = "여는 중…";
-      await openBox(name, pin);
-      $("nbOpen").disabled = false; $("nbOpen").textContent = "보관함 열기";
-    });
-    $("nbPin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("nbOpen").click(); });
-
-    $("nbLogout").addEventListener("click", () => {
-      if (ME.name) localStorage.removeItem(nbKey(ME.name));
-      ME = { name: "", pin: "" };
-      $("nbView").style.display = "none"; $("nbGate").style.display = "";
-      $("nbPin").value = ""; say("");
-    });
-
-    // ── 목록 그리기 ──
-    function render(notes) {
-      const live = notes.filter(n => !n.resolved);
-      const done = notes.filter(n => n.resolved);
-      const card = (n) => {
-        const src = [n.material, n.chapter, n.section].filter(Boolean).join(" ");
-        const ansLine = n.was_correct
-          ? "맞았지만 헷갈렸던 문제"
-          : `정답 <b>${n.correct_answer ?? "?"}</b>번 · 내가 고른 답 <b>${n.picked_answer ?? "?"}</b>번`;
-        return `<div class="nb-item ${n.resolved ? "resolved" : ""}" data-id="${n.id}">
-          <div class="nb-head"><span class="nb-no">${n.question_no}번</span>
-            <span class="nb-src">${esc(n.source_label || src)}</span></div>
-          <div class="nb-ans">${ansLine}</div>
-          <textarea class="nb-note" aria-label="${n.question_no}번 문제 메모" placeholder="왜 틀렸는지, 뭘 배웠는지 한 줄만">${esc(n.note)}</textarea>
-          <div class="nb-acts">
-            <button type="button" class="btn ghost tiny act-save">메모 저장</button>
-            <button type="button" class="btn ghost tiny act-toggle">${n.resolved ? "다시 볼래" : "이제 맞출 수 있어"}</button>
-            <span class="grow"></span>
-            <button type="button" class="btn ghost tiny act-del">빼기</button>
-            <span class="mini act-msg" role="status"></span>
-          </div></div>`;
-      };
-      let html = "";
-      if (!notes.length) {
-        html = `<div class="nb-empty">아직 담아둔 문제가 없어.<br />채점하고 나서 <b>기억해둘 문제</b>를 골라 담아봐.</div>`;
-      } else {
-        if (live.length) html += `<section class="nb-group" data-note-group="live" aria-label="다시 볼 문제">${live.map(card).join("")}</section>`;
-        if (done.length) html += `<section class="nb-group" data-note-group="done" aria-label="복습 완료">${done.map(card).join("")}</section>`;
-      }
-      $("nbList").innerHTML = html;
-      bind();
-    }
-
-    function bind() {
-      $("nbList").querySelectorAll(".nb-item").forEach(el => {
-        const id = el.dataset.id;
-        const msg = el.querySelector(".act-msg");
-        const flash = (t) => { msg.textContent = t; setTimeout(() => { msg.textContent = ""; }, 2200); };
-        el.querySelector(".act-save").addEventListener("click", async () => {
-          const r = await call({ action: "update", student_name: ME.name, pin: ME.pin, id,
-                                 note: el.querySelector(".nb-note").value });
-          flash(r.ok ? "저장했어" : (r.data.error || "실패"));
-        });
-        el.querySelector(".act-toggle").addEventListener("click", async () => {
-          const now = el.classList.contains("resolved");
-          const r = await call({ action: "update", student_name: ME.name, pin: ME.pin, id, resolved: !now });
-          if (r.ok) reload(); else flash(r.data.error || "실패");
-        });
-        el.querySelector(".act-del").addEventListener("click", async () => {
-          const r = await call({ action: "remove", student_name: ME.name, pin: ME.pin, id });
-          if (r.ok) reload(); else flash(r.data.error || "실패");
-        });
-      });
-    }
-
-    async function reload() {
-      const r = await call({ action: "list", student_name: ME.name, pin: ME.pin });
-      if (r.ok) render(r.data.notes || []);
-    }
-
-    // 저장된 번호가 있으면 바로 열기
-    (async () => {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith("nb_pin_")) {
-          const name = k.slice(7), pin = localStorage.getItem(k);
-          $("nbName").value = name;
-          if (await openBox(name, pin, true)) return;
-        }
-      }
-    })();
-  </script>
-
-  <script>
-    /* 홈 화면 앱(standalone)은 나갔다 들어와도 페이지를 새로 열지 않아서 옛 화면이 그대로 남는다.
-       화면이 다시 보일 때 최신 내용을 가져오게 한다. */
-    (() => {
-      const STALE_MS = 60 * 1000;   // 1분 이상 나가 있었으면 오래된 것으로 본다
-      let hiddenAt = 0;
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) { hiddenAt = Date.now(); return; }
-        if (!hiddenAt || Date.now() - hiddenAt < STALE_MS) return;
-        hiddenAt = 0;
-        try { if (window.__refreshContent) { window.__refreshContent(); return; } } catch (e) {}
-        location.reload();
-      });
-    })();
-  </script>
-  <script src="student-ui.js?v=20261204"></script>
+  <script src="config.js?v=20261212a"></script>
+  <script src="student-session.js?v=20261212a"></script>
+  <script src="note-ui.js?v=20261212a"></script>
 </body>
 </html>

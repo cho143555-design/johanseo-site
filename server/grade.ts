@@ -1,138 +1,236 @@
-// Existing smooth-task behavior plus append-only reasoning for two books.
-// verify_jwt must remain true; service-role credentials stay in Edge secrets.
+// verify_jwt must remain enabled. The project's anon key identifies the site,
+// while the student session protects enrolled students' records.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import "./reasoning-core.js";
+import "./session.js";
 const reasoningCore = globalThis.PpajakReasoningCore;
-const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type"};
+const auth = globalThis.StudentSessionServer;
+const {fail,result} = auth;
+const corsHeaders={
+  "Access-Control-Allow-Origin":"*",
+  "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods":"POST, OPTIONS",
+  "Cache-Control":"no-store"
+};
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,"Content-Type":"application/json"}});
-const CIRC=["①","②","③","④","⑤"];
-const mark=v=>v?(CIRC[v-1]||String(v)):"무응답";
+const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const validText=v=>typeof v==='string' && !!v.trim() && v.length<=300;
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
 function cleanPartTimes(raw){
   if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
-  const out={};let n=0;
+  const out=Object.create(null);
+  let n=0;
   for(const [k,v] of Object.entries(raw)){
-    if(n>=20)break;const key=String(k).trim().slice(0,30),min=Number(v);
+    if(n>=20)break;
+    const key=k.trim().slice(0,30),min=Number(v);
     if(!key||!Number.isFinite(min)||min<=0||min>300)continue;
     out[key]=Math.round(min*10)/10;n++;
-  }return n?out:null;
+  }
+  return n?out:null;
 }
-const timesLine=pt=>{
-  if(!pt)return "";
-  const parts=Object.entries(pt).map(([k,v])=>`${k} ${v}`).join(" · ");
-  const sum=Object.values(pt).reduce((a,b)=>a+b,0);
-  return `\n⏱ ${parts} (합 ${Math.round(sum*10)/10}분)`;
-};
-async function notifyDiscord({student_name,label,score,total,wrong_detail,part_times}){
-  const url=Deno.env.get("DISCORD_WEBHOOK_URL");if(!url)return;
-  const detail=wrong_detail.length?wrong_detail.map(w=>`${w.n}번 ${mark(w.p)} → 정답 ${mark(w.a)}`).join("\n"):"없음";
-  const head=score===total?`🎉 **${student_name}** ${score}/${total} 만점`:`📝 **${student_name}** ${score}/${total}`;
-  const content=`${head}\n${label}\n틀린 문항: ${detail}${timesLine(part_times)}`;
-  try{await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content,allowed_mentions:{parse:[]}})});}catch(_){}
+const timePairs=times=>Object.entries(times||{}).sort(([a],[b])=>a.localeCompare(b));
+// Do not forward user input, scores, answers, student identifiers or assignment titles.
+async function notifyDiscord(question=false){
+  const url=Deno.env.get("DISCORD_WEBHOOK_URL");
+  if(!url)return;
+  const content=(question?"새 질문이 도착했습니다.":"새 답안이 제출되었습니다.")+"\nhttps://johanseo.com/admin";
+  try{
+    await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},
+      signal:AbortSignal.timeout(4000),body:JSON.stringify({content,allowed_mentions:{parse:[]}})});
+  }catch{ /* A webhook failure does not invalidate a committed submission. */ }
 }
-async function notifyQuestion({student_name,label,question}){
-  const url=Deno.env.get("DISCORD_WEBHOOK_URL");if(!url)return;
-  const content=`❓ **${student_name}** 질문\n${label||"(과제 정보 없음)"}\n> ${String(question).replace(/\n/g,"\n> ")}`;
-  try{await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content,allowed_mentions:{parse:[]}})});}catch(_){}
-}
-async function fetchKeys(supabase,filters,startNo,endNo){
-  let q=supabase.from("answer_bank").select("question_no, correct_answer, is_plus").eq("material",filters.material).eq("chapter",filters.chapter);
-  q=filters.section?q.eq("section",filters.section):q.is("section",null);
-  if(startNo!=null)q=q.gte("question_no",startNo).lte("question_no",endNo);
-  const {data,error}=await q.order("question_no",{ascending:true});
-  if(error)throw error;
-  if(!data||!data.length)return json({error:"해당 범위의 정답이 등록되어 있지 않습니다."},404);
-  if(startNo!=null){const found=new Set(data.map(r=>r.question_no)),missing=[];for(let n=startNo;n<=endNo;n++)if(!found.has(n))missing.push(n);if(missing.length)return json({error:`정답이 등록되지 않은 문항: ${missing.join(", ")}번`},404);}
+
+async function fetchKeys(db,scope){
+  let q=db.from("answer_bank").select("question_no,correct_answer,is_plus")
+    .eq("material",scope.material).eq("chapter",scope.chapter);
+  q=scope.section?q.eq("section",scope.section):q.is("section",null);
+  if(scope.start_no!=null)q=q.gte("question_no",scope.start_no).lte("question_no",scope.end_no);
+  const data=result(await q.order("question_no",{ascending:true}));
+  if(!data.length)fail(404,"해당 범위의 정답이 등록되어 있지 않습니다.");
+  if(scope.start_no!=null){
+    const found=new Set(data.map(r=>r.question_no)),missing=[];
+    for(let n=scope.start_no;n<=scope.end_no;n++)if(!found.has(n))missing.push(n);
+    if(missing.length)fail(404,"정답이 등록되지 않은 문항: "+missing.join(", ")+"번");
+  }
   return data.map(r=>({no:r.question_no,answer:r.correct_answer,plus:r.is_plus}));
 }
+
+// A textbook submission counts toward an assignment only if exactly one
+// current assignment has the same complete range / section. Compare before
+// narrowing to wrong questions. A passed due date still permits late work.
+async function assignedSet(db,student,scope,count){
+  if(!student)return null;
+  const matches=new Map();
+  for(let start=0;;start+=500){
+    const targets=result(await db.from('assignment_targets').select('set_code').eq('student_name',student.name)
+      .order('set_code').range(start,start+499));
+    for(let offset=0;offset<targets.length;offset+=40){
+      const codes=targets.slice(offset,offset+40).map(t=>t.set_code);
+      const sets=result(await db.from('problem_sets').select('set_code,section,start_no,choice_count')
+        .in('set_code',codes).eq('material',scope.material).eq('chapter',scope.chapter).eq('question_count',count));
+      for(const set of sets){
+        if(scope.section ? set.section!==scope.section : (set.section || set.start_no!==scope.start_no))continue;
+        matches.set(set.set_code,set);
+        if(matches.size>1)return null;
+      }
+    }
+    if(targets.length<500)return [...matches.values()][0]||null;
+  }
+}
+
+async function exercise(db,body,student,verified){
+  const scope={material:null,chapter:null,section:null,start_no:null,end_no:null,set_code:null};
+  let label,keys,assignment=null;
+  if(body.set_code){
+    if(!validText(body.set_code))fail(400,"과제 코드를 확인해 주세요.");
+    const set=result(await db.from('problem_sets')
+      .select('set_code,title,material,chapter,section,start_no,question_count,choice_count')
+      .eq('set_code',body.set_code).maybeSingle());
+    if(!set)fail(404,"과제를 찾을 수 없습니다.");
+    await auth.checkAccess(db,student,verified,set.material,set.set_code);
+    assignment=set;
+    label=set.title;
+    Object.assign(scope,{material:set.material||null,chapter:set.chapter||null,section:set.section||null,set_code:set.set_code});
+    if(set.section)keys=await fetchKeys(db,scope);
+    else if(set.chapter && set.start_no){
+      scope.start_no=set.start_no;
+      scope.end_no=set.start_no+set.question_count-1;
+      keys=await fetchKeys(db,scope);
+    }else{
+      const rows=result(await db.from("answer_keys").select("question_no,correct_answer")
+        .eq("set_code",set.set_code).order("question_no",{ascending:true}));
+      if(!rows.length)fail(404,"과제의 정답이 아직 등록되지 않았습니다.");
+      keys=rows.map(r=>({no:r.question_no,answer:r.correct_answer,plus:false}));
+    }
+    if(set.question_count!=null && keys.length!==set.question_count)fail(409,'과제의 문항 수가 변경되었습니다. 선생님께 확인해 주세요.');
+  }else{
+    const {material,chapter,section}=body;
+    if(!validText(material)||!validText(chapter))fail(400,"교재와 단원을 확인해 주세요.");
+    Object.assign(scope,{material,chapter});
+    if(section){
+      if(!validText(section))fail(400,"세트를 확인해 주세요.");
+      scope.section=section;
+      label=[material,chapter,section].join(' ');
+    }else{
+      const start=Number(body.start_no),end=Number(body.end_no);
+      if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<1||end<start||end>2147483647||end-start>=200)
+        fail(400,"교재/단원/범위를 확인해 주세요.");
+      scope.start_no=start;scope.end_no=end;
+      const p3=n=>String(n).padStart(3,"0");
+      label=material+" "+chapter+" "+p3(start)+"~"+p3(end);
+    }
+    await auth.checkAccess(db,student,verified,material,null);
+    keys=await fetchKeys(db,scope);
+    assignment=await assignedSet(db,student,scope,keys.length);
+    scope.set_code=assignment?.set_code||null;
+  }
+  if(new Set(keys.map(k=>k.no)).size!==keys.length)fail(409,'중복된 문항이 있습니다. 선생님께 확인해 주세요.');
+  return {scope,label,keys,choice_count:assignment?.choice_count===4?4:5};
+}
+
+const receipt=row=>json({
+  score:row.score,total:row.total,wrong_questions:row.wrong_questions,
+  plus_no:row.study_scope?.plus_no??null,submission_id:row.id,
+  set_code:row.set_code||null,reasoning_saved:!!row.reasoning
+});
+const sameOwner=(a,b)=>a.student_name===b.student_name && (a.student_id??null)===b.student_id;
+async function findDuplicate(db,row,clean){
+  const fields='id,student_name,student_id,request_id,answers,part_times,score,total,wrong_questions,reasoning,study_scope,set_code';
+  const by=field=>db.from('submissions').select(fields).eq(field,row.request_id).maybeSingle();
+  let prior=result(await by('request_id'));
+  // Reasoning-only clients predate the general request_id column.
+  if(!prior&&clean)prior=result(await by('reasoning_request_id'));
+  if(!prior)return null;
+  const past=prior.study_scope||prior.reasoning,now=row.study_scope;
+  if(!sameOwner(prior,row)||!past||!reasoningCore.sameScope(past,now)||
+    !same(prior.answers,row.answers)||!same(timePairs(prior.part_times),timePairs(row.part_times))||
+    (prior.study_scope&&(!same(past.question_nos,now.question_nos)||past.parent_id!==now.parent_id))||
+    (clean?!reasoningCore.sameRequest(prior,clean,now,row.answers,row.student_name):!!prior.reasoning))
+    fail(409,"제출 식별자가 다른 답안에 사용되었습니다. 다시 제출해 주세요.");
+  return receipt(prior.study_scope?prior:{...prior,study_scope:now});
+}
+
+async function retryParent(db,row){
+  const scope=row.study_scope;
+  const parent=result(await db.from('submissions')
+    .select('id,student_id,student_name,set_code,wrong_questions,study_scope,reasoning')
+    .eq('id',scope.parent_id).maybeSingle());
+  if(!parent||!sameOwner(parent,row))fail(400,'이전 제출 기록을 찾지 못했습니다.');
+  const past=parent.study_scope||parent.reasoning;
+  // Earlier registered assignments may not have study_scope yet.
+  if(past?!reasoningCore.sameScope(past,scope):(!row.set_code||parent.set_code!==row.set_code))
+    fail(400,'이전 제출과 같은 과제로 다시 풀어 주세요.');
+  if(!same(parent.wrong_questions,scope.question_nos))fail(400,'바로 전 제출에서 틀린 문항만 다시 풀어 주세요.');
+  return parent;
+}
+
 Deno.serve(async req=>{
   if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
   if(req.method!=="POST")return json({error:"POST 요청만 지원합니다."},405);
   try{
-    const body=await req.json();
-    const supabase=createClient(Deno.env.get("SUPABASE_URL"),Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
-    if(body.type==="question"){
-      const name=String(body.student_name||"").trim(),question=String(body.question||"").trim();
-      if(!name||!question)return json({error:"이름과 질문 내용이 필요합니다."},400);
-      if(question.length>1000)return json({error:"질문이 너무 깁니다. (1000자 이내)"},400);
-      const label=body.label?String(body.label).slice(0,200):null;
-      const {error}=await supabase.from("questions").insert({student_name:name,label,question});if(error)throw error;
-      await notifyQuestion({student_name:name,label,question});return json({ok:true});
-    }
+    let body;
+    try{body=await req.json();}catch{fail(400,'요청 내용을 확인해 주세요.');}
+    if(!body||typeof body!=='object')fail(400,'요청 내용을 확인해 주세요.');
+    const db=createClient(Deno.env.get("SUPABASE_URL"),Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false,autoRefreshToken:false}});
     const student_name=typeof body.student_name==="string"?body.student_name.trim():"";
-    const answers=body.answers;
-    if(!student_name||!Array.isArray(answers)||!answers.length)return json({error:"이름과 답안이 필요합니다."},400);
-    let keys,label,set_code=null;
-    const scope={material:null,chapter:null,section:null,start_no:null,end_no:null,set_code:null};
-    const p3=n=>String(n).padStart(3,"0");
-    if(body.set_code){
-      set_code=body.set_code;
-      const {data:set,error}=await supabase.from("problem_sets").select("*").eq("set_code",set_code).single();
-      if(error||!set)return json({error:"과제를 찾을 수 없습니다."},404);
-      label=set.title;
-      Object.assign(scope,{material:set.material||null,chapter:set.chapter||null,section:set.section||null,set_code});
-      if(set.section)keys=await fetchKeys(supabase,scope,null,null);
-      else if(set.chapter&&set.start_no){scope.start_no=set.start_no;scope.end_no=set.start_no+set.question_count-1;keys=await fetchKeys(supabase,scope,scope.start_no,scope.end_no);}
-      else{
-        const {data,error}=await supabase.from("answer_keys").select("question_no, correct_answer").eq("set_code",set_code).order("question_no",{ascending:true});
-        if(error)throw error;
-        if(!data||!data.length)return json({error:"과제의 정답이 아직 등록되지 않았습니다."},404);
-        keys=data.map(r=>({no:r.question_no,answer:r.correct_answer,plus:false}));
-      }
-    }else if(body.section){
-      const {material,chapter,section}=body;
-      if(!material||!chapter)return json({error:"교재/단원/세트를 확인해 주세요."},400);
-      Object.assign(scope,{material,chapter,section});label=`${material} ${chapter} ${section}`;
-      keys=await fetchKeys(supabase,scope,null,null);
-    }else{
-      const material=body.material,chapter=body.chapter,startNo=Number(body.start_no),endNo=Number(body.end_no);
-      if(!material||!chapter||!Number.isInteger(startNo)||!Number.isInteger(endNo)||startNo<1||endNo<startNo||endNo-startNo+1>200)return json({error:"교재/단원/범위를 확인해 주세요."},400);
-      Object.assign(scope,{material,chapter,start_no:startNo,end_no:endNo});label=`${material} ${chapter} ${p3(startNo)}~${p3(endNo)}`;
-      keys=await fetchKeys(supabase,scope,startNo,endNo);
+    const {student,verified}=await auth.authorize(db,body,student_name);
+    const student_id=student?.id??null;
+    if(body.type==="question"){
+      const question=typeof body.question==='string'?body.question.trim():'';
+      if(!question||question.length>1000)fail(400,'질문을 1000자 이내로 입력해 주세요.');
+      const label=typeof body.label==='string'?body.label.slice(0,200):null;
+      result(await db.from("questions").insert({student_id,student_name,label,question}));
+      await notifyDiscord(true);
+      return json({ok:true});
     }
-    if(keys instanceof Response)return keys;
+    const answers=body.answers;
+    if(!Array.isArray(answers)||!answers.length)fail(400,"이름과 답안이 필요합니다.");
+    let {scope,label,keys,choice_count}=await exercise(db,body,student,verified);
+    if(answers.some(a=>!Number.isInteger(a)||a<1||a>choice_count))fail(400,"답은 1~"+choice_count+" 중에서 선택해 주세요.");
     const retry=Array.isArray(body.retry_questions)&&body.retry_questions.length>0;
     if(retry){
-      const want=new Set(body.retry_questions.map(Number)),sub=keys.filter(k=>want.has(k.no));
-      if(sub.length!==want.size)return json({error:"재풀이 문항 번호가 올바르지 않습니다."},400);
-      keys=sub;label+=" · 오답 재풀이";
+      const requested=new Set(body.retry_questions);
+      keys=keys.filter(k=>requested.has(k.no));
+      if(!same(keys.map(k=>k.no),body.retry_questions))fail(400,"재풀이 문항 번호가 올바르지 않습니다.");
+      label+=" · 오답 재풀이";
     }
-    if(answers.length!==keys.length)return json({error:`답안 개수(${answers.length})와 문항 수(${keys.length})가 다릅니다.`},400);
-    let reasoning=null,clean=null;
+    if(answers.length!==keys.length)fail(400,"답안 개수와 문항 수가 다릅니다.");
+    const clean=reasoningCore.isTarget(scope.material)?reasoningCore.input(body.reasoning,keys,retry):null;
+    const request_id=body.request_id??clean?.request_id??crypto.randomUUID();
+    if(typeof request_id!=='string'||!uuid.test(request_id)||(clean&&request_id!==clean.request_id))
+      fail(400,'제출 정보를 확인해 주세요.');
+    const parent_id=body.parent_id??clean?.parent_id??null;
+    if(retry?(typeof parent_id!=='string'||!uuid.test(parent_id)||(clean&&parent_id!==clean.parent_id)):parent_id!==null)
+      fail(400,'이전 채점 결과에서 오답 재풀이를 시작해 주세요.');
     const id=crypto.randomUUID();
-    const targeted=reasoningCore.isTarget(scope.material);
-    const savedResponse=row=>json({score:row.score,total:row.total,wrong_questions:row.wrong_questions,plus_no:keys.find(k=>k.plus)?.no||null,submission_id:row.id,reasoning_saved:true});
-    async function findDuplicate(){
-      const {data,error}=await supabase.from("submissions").select("id,student_name,answers,score,total,wrong_questions,reasoning").eq("reasoning_request_id",clean.request_id).maybeSingle();
-      if(error)throw error;return data;
+    const study_scope={...scope,question_nos:keys.map(k=>k.no),choice_count,plus_no:keys.find(k=>k.plus)?.no??null,parent_id};
+    const row={id,student_id,student_name,set_code:scope.set_code,request_id,study_scope,label,answers,
+      part_times:cleanPartTimes(body.part_times),score:0,total:keys.length,wrong_questions:[],wrong_detail:[]};
+    const duplicate=await findDuplicate(db,row,clean);
+    if(duplicate)return duplicate;
+    const parent=retry?await retryParent(db,row):null;
+    if(clean){
+      row.reasoning=reasoningCore.record(clean,scope,keys,answers,parent,student_name,id);
+      row.reasoning_request_id=clean.request_id;
     }
-    if(targeted){
-      if(answers.some(a=>!Number.isInteger(a)||a<1||a>5))return json({error:"답은 1~5 중에서 선택해 주세요."},400);
-      clean=reasoningCore.input(body.reasoning,keys,retry);
-      const duplicate=await findDuplicate();
-      if(duplicate)return reasoningCore.sameRequest(duplicate,clean,scope,answers,student_name)?savedResponse(duplicate):json({error:"제출 식별자가 다른 답안에 사용되었습니다. 새로고침해 주세요."},409);
-      let parent=null;
-      if(retry){
-        const {data,error}=await supabase.from("submissions").select("id,student_name,wrong_questions,reasoning").eq("id",clean.parent_id).maybeSingle();
-        if(error)throw error;
-        if(!data)return json({error:"이전 제출 기록을 찾지 못했습니다."},400);parent=data;
+    keys.forEach((k,i)=>{
+      if(answers[i]===k.answer)row.score++;
+      else{row.wrong_questions.push(k.no);row.wrong_detail.push({n:k.no,p:answers[i],a:k.answer});}
+    });
+    const {error}=await db.from("submissions").insert(row);
+    if(error){
+      // Only the unique-index winner is allowed to send a notification.
+      if(error.code==="23505"){
+        const prior=await findDuplicate(db,row,clean);
+        if(prior)return prior;
       }
-      reasoning=reasoningCore.record(clean,scope,keys,answers,parent,student_name,id);
+      throw error;
     }
-    let score=0,plus_no=null;const total=keys.length,wrong_questions=[],wrong_detail=[];
-    keys.forEach((k,i)=>{if(k.plus)plus_no=k.no;if(answers[i]===k.answer)score++;else{wrong_questions.push(k.no);wrong_detail.push({n:k.no,p:answers[i],a:k.answer});}});
-    const part_times=cleanPartTimes(body.part_times);
-    const row={id,set_code,label,student_name,answers,score,total,wrong_questions,wrong_detail,part_times};
-    if(targeted){row.reasoning=reasoning;row.reasoning_request_id=clean.request_id;}
-    const {error:insErr}=await supabase.from("submissions").insert(row);
-    if(insErr){
-      if(targeted&&insErr.code==="23505"){
-        const duplicate=await findDuplicate();
-        if(duplicate&&reasoningCore.sameRequest(duplicate,clean,scope,answers,student_name))return savedResponse(duplicate);
-      }
-      throw insErr;
-    }
-    // Preserve existing score notifications, but do not forward the new free-text reasons.
-    await notifyDiscord({student_name,label,score,total,wrong_detail,part_times});
-    return json({score,total,wrong_questions,plus_no,submission_id:id,reasoning_saved:targeted});
-  }catch(err){return json({error:err.message||String(err)},err.status||500);}
+    await notifyDiscord();
+    return receipt(row);
+  }catch(err){
+    return err?.status>=400&&err.status<500?json({error:err.message},err.status):
+      json({error:"처리하지 못했습니다. 같은 답안으로 다시 시도해 주세요."},err?.status===503?503:500);
+  }
 });
