@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon-20260919.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://abstebkaqdqhpopxusfg.supabase.co" crossorigin>
-<link rel="stylesheet" href="/home.css?v=20261213c">
+<link rel="stylesheet" href="/home.css?v=20261213d">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="/config.js" defer></script>
 <script src="/column-model.js?v=20261212e" defer></script>
@@ -59,10 +59,17 @@
        <stop stop-color="white"/><stop offset=".2" stop-color="white" stop-opacity=".85"/>
        <stop offset=".65" stop-color="white" stop-opacity=".22"/><stop offset="1" stop-color="white" stop-opacity="0"/>
       </linearGradient>
+      <linearGradient id="bevel" x2="0" y2="1">
+       <stop stop-color="#4976b8"/><stop offset=".19" stop-color="#9abfeb"/>
+       <stop offset=".35" stop-color="#fbfdff"/><stop offset=".42" stop-color="#e0eeff"/>
+       <stop offset=".68" stop-color="#678cbe"/><stop offset=".85" stop-color="#afcaec"/>
+       <stop offset="1" stop-color="#e1eeff"/>
+      </linearGradient>
       <mask id="reflection"><rect width="240" height="640" fill="url(#turn)"/></mask>
      </defs>
      <path fill="url(#studio)" d="M172 0H240V640H0Z"/>
      <path fill="url(#steel)" mask="url(#reflection)" d="M172 0H240V640H0Z"/>
+     <path fill="url(#bevel)" d="M172 0H188L16 640H0Z"/>
     </svg>
     <img id="photo" src="/profile.webp?v=0e3e853d1da0" width="1365" height="2048" alt="조한서 선생님" fetchpriority="high">
    </div>

@@ -64,7 +64,7 @@ nav svg,.student-links svg,.inquiry svg{width:1em;height:1em}
 .intro{grid-row:1;align-self:end;padding-top:24px}
 .proof{grid-row:2;align-self:start;padding-bottom:24px}
 .byline{font-weight:600;font-size:clamp(16px,1.38vw,19px);letter-spacing:.015em;line-height:1.5;color:var(--ice)}
-h1{font-weight:800;font-size:clamp(48px,6.55vw,88px);line-height:1.15;letter-spacing:-.062em;margin:20px 0 0 -.035em}
+h1{font-weight:800;font-size:clamp(48px,6.55vw,88px);line-height:1.17;letter-spacing:-.046em;margin:20px 0 0 -.035em}
 h1 strong{font-weight:inherit}
 #lead{margin-top:15px;font-size:18px}
 #credentials{padding:0;margin:clamp(24px,2.35vw,32px) 0 36px;list-style:none;font-weight:400;color:#ccd9f0;font-size:clamp(16px,1.28vw,18px);letter-spacing:-.022em;line-height:1.78}
@@ -81,7 +81,7 @@ h1 strong{font-weight:inherit}
 h2{font-size:clamp(29px,2.48vw,34px);line-height:1.35;font-weight:750;letter-spacing:-.05em}
 h3{font-size:clamp(20px,1.8vw,24px);line-height:1.42;letter-spacing:-.04em;font-weight:700}
 .courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,60px)}
-.eyebrow{font-weight:700;color:var(--accent);font-size:16px;letter-spacing:-.01em}
+.courses .eyebrow{font-weight:700;color:var(--accent);font-size:16px;letter-spacing:-.01em;line-height:1.6}
 .courses h3{margin:9px 0 14px}
 .courses article>p,#subjects p,.sub{font-size:clamp(16px,1.33vw,18px);line-height:1.78;color:var(--text)}
 .courses strong{font-weight:590}
@@ -193,7 +193,7 @@ footer .brand{font-size:21px}
  #credentials b{color:var(--accent)}
  .btn:focus-visible{outline-color:var(--action)}
  .byline{font-size:clamp(13px,3.5vw,16px);letter-spacing:.025em}
- h1{font-size:min(8.65vw,54px);margin-top:10px;line-height:1.2;letter-spacing:-.06em}
+ h1{font-size:min(8.65vw,54px);margin-top:10px;line-height:1.22;letter-spacing:-.04em}
  #lead{font-size:15px}
  #credentials{font-size:clamp(14px,3.72vw,17px);margin:23px 0 20px;line-height:1.74;letter-spacing:-.032em}
  #credentials li:first-child{font-size:clamp(14px,4.04vw,19px);margin-bottom:4px}
@@ -201,7 +201,7 @@ footer .brand{font-size:21px}
  .courses{grid-template-columns:minmax(0,1fr);gap:30px}
  .courses h3{font-size:22px;margin:5px 0 9px}
  .courses article>p{font-size:17px}
- .eyebrow{font-size:15px}
+ .courses .eyebrow{font-size:15px}
 }
 @media(max-width:520px){
  .brand{font-size:21px}
@@ -232,6 +232,7 @@ footer .brand{font-size:21px}
  .sub{font-size:15px}
 }
 @media(max-width:340px){
+ h1{font-size:8.3vw}
  .student-links{justify-content:space-between;gap:0 7px}
  .courses article>p,#subjects p{font-size:15px}
 }
