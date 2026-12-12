@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex,nofollow,noarchive">
   <title>관리자 — 조한서 국어</title>
   <link rel="icon" href="/favicon.svg?v=20260919-brand2" type="image/svg+xml" />
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="brand.css?v=20260919-brand2" />
-  <link rel="stylesheet" href="admin-study.css?v=20261204" />
+  <link rel="stylesheet" href="admin-study.css?v=20261212" />
   <style>
     textarea { width:100%; min-height:220px; font-family:ui-monospace,Consolas,monospace; font-size:13px;
       padding:12px 14px; border:1.5px solid var(--line); border-radius:var(--radius); background:var(--paper); color:var(--ink); }
@@ -33,7 +34,9 @@
     .note-card .no { font-family:var(--serif); font-weight:800; color:var(--jumuk); margin-right:8px; }
     .note-card .aside { display:block; margin-top:8px; font-size:13px; color:var(--ink-soft); }
   </style>
-  <link rel="stylesheet" href="admin-page.css?v=20261120" />
+  <link rel="stylesheet" href="admin-page.css?v=20261212" />
+  <link rel="stylesheet" href="editorial.css?v=20261212" />
+  <link rel="stylesheet" href="keys-admin.css?v=20261212" />
 </head>
 <body class="admin-page">
   <a class="admin-skip-link" href="#adminMain">본문으로 이동</a>
@@ -49,13 +52,13 @@
 
       <!-- 로그인 -->
       <div id="loginView">
-        <div class="panel">
+        <form class="panel" id="loginForm">
           <h1 class="section-title">관리자 로그인</h1>
-          <div class="field"><label for="email">이메일</label><input id="email" type="email" autocomplete="username" /></div>
-          <div class="field"><label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" /></div>
-          <button class="btn" id="loginBtn" style="width:100%">로그인</button>
+          <div class="field"><label for="email">이메일</label><input id="email" type="email" required autocomplete="username" /></div>
+          <div class="field"><label for="pw">비밀번호</label><input id="pw" type="password" required autocomplete="current-password" /></div>
+          <button class="btn" type="submit" id="loginBtn" style="width:100%">로그인</button>
           <p class="msg err" id="loginErr" role="alert" style="display:none"></p>
-        </div>
+        </form>
       </div>
 
       <!-- 관리 -->
@@ -64,14 +67,20 @@
           <h1 class="admin-page-title">수업 관리</h1>
           <a class="admin-student-link" href="homework.html">학생 채점 화면</a>
         </div>
+        <p id="adminAlert" role="alert" class="admin-alert"></p>
         <div class="admin-layout">
         <nav id="adminQuickNav" class="admin-quick-nav" aria-label="관리 도구 바로가기" hidden></nav>
         <div class="admin-grid" id="adminTools">
 
           <div id="studyDashboard" class="study-dashboard" aria-labelledby="studyTitle">
+            <div class="admin-workload" aria-label="전체 수업 현황">
+              <a href="#setList"><span>미제출·확인 필요</span><strong id="sumTodo">—</strong><small>모든 배정 과제</small></a>
+              <a href="#qList"><span>미답변 질문</span><strong id="sumQuestions">—</strong><small>질문함 열기</small></a>
+              <a href="#stuName"><span>수업 중</span><strong id="sumStudents">—</strong><small>학생 관리</small></a>
+            </div>
             <div class="study-heading">
               <h2 id="studyTitle">학생별 숙제 확인</h2>
-              <span class="study-zone">한국 시간 기준</span>
+              <button type="button" class="admin-action" id="studyArchive">이전 학생 기록 추가</button>
             </div>
             <form id="studyForm" class="study-controls">
               <div class="study-fields">
@@ -85,6 +94,8 @@
                 <button type="button" data-period="lastWeek" aria-pressed="false">지난주</button>
                 <button type="button" data-period="month" aria-pressed="false">이번 달</button>
                 <button type="button" data-period="last30" aria-pressed="false">최근 30일</button>
+                <button type="button" id="studyLatest" title="마지막 채점, 질문 또는 보관함 기록까지 30일간 조회">마지막 기록까지 30일</button>
+                <span class="study-zone">한국 시간 기준</span>
               </div>
             </form>
             <p id="studyStatus" class="study-status" role="status" aria-live="polite">학생을 선택하면 기간별 학습 기록을 볼 수 있어요.</p>
@@ -95,10 +106,16 @@
           <details class="faq-item" id="subFold">
             <summary>채점 제출 기록</summary>
             <div class="faq-body" style="padding-top:6px">
-              <div style="display:grid;grid-template-columns:1fr auto;gap:14px">
-                <div class="field" style="margin-bottom:0"><input id="subFilter" placeholder="학생 이름으로 검색" /></div>
-                <button class="btn ghost" id="csvBtn">CSV 내보내기</button>
+              <div class="admin-subactions">
+                <div class="field"><input id="subFilter" placeholder="학생 이름 전체 입력" /></div>
+                <button class="btn ghost" id="csvBtn">전체 CSV 내보내기</button>
               </div>
+              <div class="admin-dates">
+                <div class="field"><label for="subFrom">시작일</label><input id="subFrom" type="date"></div>
+                <div class="field"><label for="subTo">종료일</label><input id="subTo" type="date"></div>
+                <button class="btn ghost" id="subReset">필터 초기화</button>
+              </div>
+              <p class="admin-help">이름은 정확히 일치하는 학생만 조회합니다. CSV에는 아래 조건의 모든 페이지가 포함됩니다.</p>
               <div id="subChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
               <div id="subList" class="admin-grid"></div>
               <div id="subPager" style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px"></div>
@@ -115,44 +132,45 @@
 
           <!-- 대량 등록 -->
           <details class="faq-item">
-            <summary>교재 대량 등록</summary>
+            <summary>교재 대량 등록 · 교체</summary>
             <div class="faq-body" style="padding-top:6px">
             <div class="panel">
               <div class="field">
-                <label for="bulkText">등록 텍스트</label>
+                <label for="bulkText">교재 한 권의 정답표</label>
+                <p class="mini key-tip">한 번에 한 권만 붙여 넣으세요. 기존 교재와 이름이 같으면 책 전체를 교체합니다. 일부 문항만 고칠 때는 정답 수정을 이용하세요.</p>
                 <textarea id="bulkText" placeholder="교재: 2028 이감으로 기출 문학
 [현대시]
 01 · 2027 6모: 3 5 5 4
-02 · 2026 6모: 5 4 3 3 | +2   ← '| +2' 는 이감+ 정답
-
-── 세트 안에서 교재 번호를 그대로 쓰려면(자이스토리식) ──
-교재: 2027 고1 자이스토리 비문학 독해
+02 · 2026 6모: 5 4 3 3 | +2   ← '| +2' 는 이감+ 정답"></textarea>
+                <details class="key-examples"><summary>교재 번호로 세트 등록하기</summary>
+                  <p class="mini">세트 이름을 한 줄에 쓰고, 줄마다 실제 시작 번호를 붙입니다. 예시에서 9번은 제외됩니다.</p>
+                  <pre>교재: 2027 고1 자이스토리 비문학 독해
 [STEP 1 핵심어 찾기, 중심 문장 찾기]
-DAY 01                 ← 콜론 없는 줄 = 세트 이름
-2: 2 2 3 3 1 4 2       ← 02~08번
-10: 2 5 2 5 2 4 5 5    ← 10~17번 (서술형 09번은 자동으로 빠짐)
-[사회]
-…
-
-── 범위형(마더텅식)은 이렇게 ──
-교재: 2028 고3 마더텅 문학
+DAY 01
+2: 2 2 3 3 1 4 2
+10: 2 5 2 5 2 4 5 5</pre>
+                </details>
+                <details class="key-examples"><summary>연속 번호로 범위 등록하기</summary>
+                  <p class="mini">시작 번호 뒤에 정답을 차례로 적습니다. 빠진 번호가 있으면 검사에서 알려드립니다.</p>
+                  <pre>교재: 2028 고3 마더텅 문학
 [현대시]
 1: 2 4 4 3 4 2 2 2 1
-10: 3 5 5 4 5 …   ← 10번부터 이어짐"></textarea>
+10: 3 5 5 4 5</pre>
+                </details>
               </div>
               <p class="mini" style="margin-bottom:12px">'교재:' 줄 아래에 <b>분류: 실전 모의고사</b> 를 넣으면 채점 화면 교재 목록에서 그 머리글 아래로 묶입니다. (비우면 일반 교재)</p>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
                 <button class="btn ghost" id="previewBtn">미리보기 (검사)</button>
                 <button class="btn jumuk" id="bulkBtn" disabled>등록하기</button>
               </div>
-              <div class="preview" id="previewBox"></div>
+              <div class="preview" id="previewBox" role="status" aria-live="polite"></div>
             </div>
             </div>
           </details>
 
           <!-- 정답 수정 -->
           <details class="faq-item">
-            <summary>문항 정답 수정</summary>
+            <summary>정답 수정 · 검증 · 이력</summary>
             <div class="faq-body" style="padding-top:6px">
             <div class="panel">
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
@@ -161,9 +179,27 @@ DAY 01                 ← 콜론 없는 줄 = 세트 이름
               </div>
               <div class="field" id="edSecWrap" style="display:none"><label for="edSec">지문 세트</label><select id="edSec"></select></div>
               <button class="btn ghost" id="edLoadBtn" style="width:100%">정답 불러오기</button>
-              <p class="mini" style="margin-top:10px">불러온 뒤 다른 번호를 누르면 즉시 저장됩니다.</p>
+              <p class="mini" style="margin-top:10px">번호를 바꾼 뒤 아래에서 변경 내역을 확인하고 저장하세요. 세트를 바꾸기 전에 수정 내용을 저장해 주세요.</p>
+              <p class="key-focus" id="keyContext" role="status"></p>
               <div class="omr" id="edOmr" style="margin-top:14px"></div>
-              <p class="msg err" id="edErr" style="display:none"></p>
+              <div id="keyPending" hidden>
+                <div class="key-changes" id="keyDiff" aria-live="polite"></div>
+                <div class="key-actions">
+                  <button type="button" class="btn ghost" id="keyUndo">변경 취소</button>
+                  <button type="button" class="btn" id="keySave">변경 사항 저장</button>
+                </div>
+              </div>
+              <p class="msg err" id="edErr" role="alert" style="display:none"></p>
+              <section class="key-history" aria-labelledby="keyAuditTitle">
+                <h3 id="keyAuditTitle">교재 검증과 변경 이력</h3>
+                <p class="mini">정답표를 수정해도 기존 점수는 유지됩니다. 재채점할 때는 먼저 교재 원본과 대조하고 기록별로 승인하세요.</p>
+                <div class="key-bar">
+                  <div class="field"><label for="keyBook">검증할 교재 · 보관 교재 포함</label><select id="keyBook"></select></div>
+                  <button type="button" class="btn ghost" id="keyRead">검증 현황 조회</button>
+                </div>
+                <div id="keyReviewBox"></div>
+                <p id="keyStatus" role="status"></p>
+              </section>
             </div>
             </div>
           </details>
@@ -542,13 +578,16 @@ Q: 다음 질문
             <div class="faq-body" style="padding-top:6px">
             <div class="panel">
               <div style="display:grid;grid-template-columns:1fr auto;gap:14px">
-                <div class="field" style="margin-bottom:0"><input id="stuName" placeholder="학생 이름 (세 글자 정자)" /></div>
+                <div class="field" style="margin-bottom:0"><input id="stuName" maxlength="40" placeholder="학생 이름" /></div>
                 <button class="btn" id="stuAddBtn">추가</button>
               </div>
+              <p class="admin-help">학생을 추가한 뒤 확인번호와 교재를 설정하세요. 확인번호를 설정하지 않으면 이름만으로 일반 과제를 조회하고 제출할 수 있습니다.</p>
+              <div class="admin-subactions"><label><input type="checkbox" id="includeArchived"> 수업이 끝난 학생도 표시</label><button type="button" class="admin-action" id="loadArchive">이전 기록 조회</button></div>
+              <div id="legacyNames" class="admin-subactions" aria-live="polite"></div>
               <div id="stuList" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"></div>
               <div id="stuBooks" style="display:none;margin-top:14px;border-top:1px dashed var(--line);padding-top:14px"></div>
               <p class="mini" style="margin-top:12px">이름 옆 <b>교재</b>를 누르면 그 학생이 지금 푸는 교재를 정할 수 있습니다.
-                지정해두면 채점 화면에서 <b>그 교재만</b> 뜹니다. (지정 안 하면 지금까지처럼 전체가 뜹니다)</p>
+                지정한 교재가 학생 화면에 우선 표시됩니다. 수업 종료 처리는 이전 기록을 보존합니다.</p>
               <p class="msg err" id="stuMsg" style="display:none"></p>
             </div>
             </div>
@@ -569,6 +608,7 @@ Q: 다음 질문
               </div>
               <div class="field" id="bkSecWrap" style="display:none"><label for="bkSec">지문 세트</label><select id="bkSec"></select></div>
               <div class="field"><label for="bkTitle">과제 이름 <span class="mini">— 비워두면 자동</span></label><input id="bkTitle" placeholder="예: 7월 4주차 문학" /></div>
+              <div class="field"><label for="bkDue">마감 시각 <span class="mini">한국 시간 · 선택 사항</span></label><input id="bkDue" type="datetime-local"></div>
               <div class="field">
                 <label>대상 학생 <span class="mini">— 지목한 학생의 제출 여부가 추적됩니다</span>
                   <button type="button" class="btn ghost" id="bkAllBtn" style="padding:3px 10px;font-size:12px;margin-left:8px">전체 선택/해제</button></label>
@@ -592,6 +632,8 @@ Q: 다음 질문
                   <select id="choiceCount"><option value="5">5지선다</option><option value="4">4지선다</option></select></div>
                 <div class="field"><label for="qCount">문항 수</label><input id="qCount" type="number" min="1" max="50" value="6" /></div>
               </div>
+              <div class="field"><label for="customDue">마감 시각 <span class="mini">한국 시간 · 선택 사항</span></label><input id="customDue" type="datetime-local"></div>
+              <div class="field"><label>대상 학생</label><div id="customStudents" class="admin-subactions"></div></div>
               <div class="field"><label>정답 입력</label><div class="omr" id="keyOmr"></div></div>
               <button class="btn" id="saveBtn" style="width:100%">등록하기</button>
               <p class="msg" id="saveMsg" style="display:none"></p>
@@ -605,7 +647,7 @@ Q: 다음 질문
             <div class="faq-body" style="padding-top:6px">
             <div class="panel">
               <div style="display:grid;grid-template-columns:1fr auto;gap:14px">
-                <div class="field" style="margin-bottom:0"><input id="rpName" placeholder="학생 이름 (세 글자 정자)" /></div>
+                <div class="field" style="margin-bottom:0"><input id="rpName" list="rpRoster" placeholder="학생 이름 전체 입력" /><datalist id="rpRoster"></datalist></div>
                 <button class="btn" id="rpBtn">리포트 보기</button>
               </div>
               <div id="rpBox" style="margin-top:16px"></div>
@@ -619,7 +661,9 @@ Q: 다음 질문
             <div class="faq-body" style="padding-top:6px">
             <div class="panel">
               <div class="field"><label for="stSel">과제/세트 선택 <span class="mini">— 제출이 있는 것만 표시</span></label>
+                <p class="admin-help">학생별로 처음 제출한 일반 풀이 한 건만 집계합니다. 과제 코드가 다르면 따로 표시합니다.</p>
                 <select id="stSel"><option value="">불러오는 중…</option></select></div>
+              <button type="button" class="admin-action" id="reloadStats">통계 새로고침</button>
               <div id="stBox"></div>
             </div>
             </div>
@@ -629,6 +673,7 @@ Q: 다음 질문
           <details class="faq-item">
             <summary>등록된 과제</summary>
             <div class="faq-body" style="padding-top:6px">
+            <div class="admin-subactions"><div class="field"><input id="setFilter" aria-label="과제 검색" placeholder="과제명, 학생 또는 교재 검색"></div><label><input id="pendingOnly" type="checkbox">미제출·확인 필요만</label><button class="admin-action" id="refreshTasks">새로고침</button></div>
             <div id="setList" class="admin-grid"></div>
             </div>
           </details>
@@ -639,6 +684,7 @@ Q: 다음 질문
             <div class="faq-body" style="padding-top:6px">
             <div class="panel">
               <p class="mini" style="margin-bottom:14px">질문이 오면 디스코드로도 알림이 갑니다. 답변은 카톡으로 하고, 처리한 질문은 [완료] 처리하세요.</p>
+              <div class="admin-subactions"><label><input id="qPending" type="checkbox" checked>미답변만</label><button class="admin-action" id="refreshQuestions">새로고침</button></div>
               <div id="qList" class="admin-grid"></div>
               <div style="display:flex;justify-content:center;margin-top:14px">
                 <button class="btn ghost" id="qMoreBtn" style="display:none;padding:8px 18px;font-size:13px">더 보기</button>
@@ -653,13 +699,31 @@ Q: 다음 질문
     </div>
   </main>
 
-  <div class="toast" id="toast"></div>
+  <dialog id="pinDialog" aria-labelledby="pinTitle">
+    <form id="pinForm">
+      <h2 id="pinTitle">학생 확인번호</h2>
+      <div class="field"><label for="pinEntry">새 확인번호 · 숫자 4자리</label>
+        <input type="password" inputmode="numeric" pattern="[0-9]{4}" id="pinEntry" minlength="4" maxlength="4" required autocomplete="new-password" />
+      </div>
+      <p class="admin-help">변경하면 이 학생은 모든 기기에서 다시 로그인해야 합니다.</p>
+      <p class="msg err" id="pinErr" role="alert"></p>
+      <div class="admin-subactions">
+        <button type="button" id="pinClear" class="admin-action warn">번호 해제</button>
+        <button type="button" id="pinClose" class="admin-action">취소</button>
+        <button type="submit" class="btn">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" role="status" aria-live="polite" id="toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="admin-study-model.js"></script>
-  <script src="admin-study.js?v=20261204"></script>
-  <script src="admin-nav.js?v=20260919"></script>
+  <script src="keys-model.js?v=20261212"></script>
+  <script src="keys-admin.js?v=20261212"></script>
+  <script src="admin-study-model.js?v=20261212"></script>
+  <script src="admin-study.js?v=20261212"></script>
+  <script src="admin-nav.js?v=20261212"></script>
   <script>
     const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
     const $ = (id) => document.getElementById(id);
@@ -673,57 +737,109 @@ Q: 다음 질문
     let idx = [];        // answer_bank_index 원본
     let bank = {};       // 범위형 전용: material -> [chapter]
     let full = {};       // 전체: material -> chapter -> {range, sections[]}
-    let parsed = null;   // 대량등록 파싱 결과
 
-    function msg(el, text, isErr) { el.textContent=text; el.style.display=text?"block":"none"; el.className="msg"+(isErr?" err":""); }
-    function toast(t) { const e=$("toast"); e.textContent=t; e.classList.add("show"); setTimeout(()=>e.classList.remove("show"),1800); }
+    const AM = window.AdminStudyModel;
+    const adminEsc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const kstText = date => new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'}).format(new Date(date));
+    const adminWarn = message => { $("adminAlert").textContent = message || ""; };
+    window.adminRPC = async (name, parameters = {}) => {
+      const {error,data}=await sb.rpc(name,parameters);
+      if (error) throw new Error(error.message);
+      return data;
+    };
 
-    // ---- 로그인 ----
-    $("loginBtn").addEventListener("click", async () => {
+    function msg(el, text, isErr) { el.textContent=text; el.style.display=text?"block":"none"; el.className="msg"+(isErr?" err":""); el.setAttribute('role',isErr?'alert':'status'); }
+    let toastTimer;
+    function toast(t) { const e=$("toast"); clearTimeout(toastTimer); e.textContent=t; e.classList.add("show"); toastTimer=setTimeout(()=>e.classList.remove("show"),3200); }
+
+    $("loginForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      if ($("loginBtn").disabled) return;
       msg($("loginErr"), "", true);
-      const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pw").value });
-      if (error) return msg($("loginErr"), "로그인 실패: 이메일/비밀번호를 확인하세요.", true);
-      showAdmin();
+      $("loginBtn").disabled=true;
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pw").value });
+        if (error) return msg($("loginErr"), "로그인할 수 없습니다. 이메일과 비밀번호를 확인해 주세요.", true);
+        $("pw").value='';
+        await showAdmin();
+      } catch (_) { msg($("loginErr"),'로그인 서버에 연결할 수 없습니다. 다시 시도해 주세요.',true); }
+      finally { $("loginBtn").disabled=false; }
     });
-    $("logoutLink").addEventListener("click", async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
-
+    $("logoutLink").addEventListener("click", async e => {
+      e.preventDefault();
+      const {error}=await sb.auth.signOut({scope:'local'});
+      if (error) adminWarn("로그아웃에 실패했습니다. 다시 시도해 주세요.");
+      else location.replace('admin.html');
+    });
+    sb.auth.onAuthStateChange(event=>{
+      if (event==='SIGNED_OUT' && $("adminView").style.display==='block') {
+        $("adminView").style.display="none";
+        location.replace("admin.html");
+      }
+    });
+    let started=false;
     async function showAdmin() {
+      if(started) return;
+      started=true;
+      try {
+        if (await window.adminRPC('admin_access') !== true) throw new Error();
+      } catch (_) {
+        started=false;
+        msg($("loginErr"),"관리자 권한을 확인하지 못했습니다. 계정과 연결 상태를 확인해 주세요.",true);
+        return;
+      }
       $("loginView").style.display = "none";
       $("adminView").style.display = "block";
+      document.title="수업 관리 — 조한서 국어";
       $("logoutLink").style.display = "inline";
       buildKeyOmr();
-      await refreshIndex();
-      window.AdminStudyDashboard.init(sb, idx);
-      await refreshSets();
-      await refreshSubs();
-      await loadStats();
-      await loadGuideEditor();
-      await loadStudents();
-      await loadHeroEditor();
-      await loadTeacherEditor();
-      await loadFaqEditor();
-      await loadColumnEditor();
-      await loadPerfectEditor();
-      await loadSongEditor();
-      await loadQuestions();
-      await loadAskEditor();
-      await loadAskMockEditor();
-      await loadPartsEditor();
-      await loadExEditor();
-      await loadHabitEditor();
-      await loadNotebox();
-      await loadNoteboxEditor();
-      await loadLessonsEditor();
+      const busy=$("adminTools");
+      busy.setAttribute("aria-busy","true");
+      $("studyStatus").textContent="학생과 과제 정보를 불러오는 중입니다.";
+      busy.inert=true;
+      const primary=await Promise.allSettled([refreshIndex(),loadStudents(),refreshSets(),loadQuestions()]);
+      window.AdminStudyDashboard.init(sb, idx, roster);
+      if (primary.some(x=>x.status==='rejected')) adminWarn("일부 관리 정보를 읽지 못했습니다. 새로고침 후 다시 확인해 주세요.");
+      busy.inert=false;
+      busy.removeAttribute('aria-busy');
+      const editors={result_guide:"guideText",hero:"heroText",teacher:"teacherText",faq:"faqText",columns:"colText",perfect_msgs:"perfText",song_requests:"songText",ask_box:"askText2",ask_box_mock:"askMockText",mock_parts:"partsText",mock_examples:"exText",habit_guide:"habitText2",notebox_guide:"nbGuideText",lessons:"lessonsText"};
+      const area=["admin-home","admin-guides"].map($).filter(Boolean);
+      area.forEach(el=>el.inert=true);
+      window.AdminNavigation.refresh();
+      const task=document.getElementById(location.hash.slice(1))?.closest('details');
+      if(task?.open) {
+        for(const [id,fn] of [['subFilter',refreshSubs],['stSel',loadStats],['nbAdminList',loadNotebox]]) if(task.contains($(id)))fn();
+      }
+      try {
+        const {data,error}=await sb.from("site_content").select("key,content").in("key",Object.keys(editors));
+        if(error||!data) throw error || new Error();
+        data.forEach(row=>{ if(Object.hasOwn(editors,row.key))$(editors[row.key]).value=row.content||""; });
+        spRefresh();
+        area.forEach(el=>el.inert=false);
+      } catch (_) {
+        adminWarn("편집 원문을 불러오지 못해 홈페이지와 학습 안내의 저장을 잠갔습니다. 페이지를 새로고침해 주세요.");
+      }
+      document.dispatchEvent(new CustomEvent("admin:ready"));
     }
+
+    function onOpen(id, fn) {
+      const section=$(id).closest("details");
+      section.addEventListener("toggle",()=>{ if(section.open && started) fn(); });
+    }
+    onOpen("subFilter",refreshSubs);
+    onOpen("stSel",loadStats);
+    onOpen("nbAdminList",loadNotebox);
+    onOpen("qList",loadQuestions);
+    onOpen("setList",refreshSets);
 
     let MATS = [];
     // ---- 인덱스 로딩 (현황판 + 드롭다운 전부) ----
     async function refreshIndex() {
-      const { data } = await sb.from("answer_bank_index").select("*");
-      idx = data || [];
-      bank = {}; full = {};
+      idx = await AM.readAll(()=>sb.from("answer_bank_index").select("*",{count:"exact"}).order("material").order("chapter").order("section"));
+      window.AdminStudyDashboard.setCatalog(idx);
+      bank = Object.create(null); full = Object.create(null);
       idx.forEach(r => {
-        const m = (full[r.material] = full[r.material] || {});
+        const m = (full[r.material] = full[r.material] || Object.create(null));
         const c = (m[r.chapter] = m[r.chapter] || { range:null, sections:[] });
         if (r.section) c.sections.push(r); else c.range = r;
         if (!r.section) (bank[r.material] = bank[r.material] || []).push(r.chapter);
@@ -744,21 +860,21 @@ Q: 다음 질문
           return info.range ? `${c} ${pad3(info.range.min_no)}~${pad3(info.range.max_no)}` : `${c} ${info.sections.length}세트`;
         }).join(" · ");
         return `<div><div class="set-item">
-          <div class="mat-head" onclick="toggleAns(${i})" title="누르면 빠른정답이 펼쳐집니다">
-            <div class="code"><span class="mat-caret" id="caret${i}">▸</span> ${m} <span class="pill">${q}문항${secN?` · ${secN}세트`:""}</span></div>
-            <div class="meta">${detail}</div></div>
-          <button class="btn ghost" style="padding:8px 14px;font-size:13px" onclick="delMaterial(${i})">삭제</button>
+          <div class="mat-head" role="button" tabindex="0" aria-expanded="false" aria-controls="ansBox${i}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="toggleAns(${i})" title="누르면 빠른정답이 펼쳐집니다">
+            <div class="code"><span class="mat-caret" id="caret${i}">▸</span> ${adminEsc(m)} <span class="pill">${q}문항${secN?` · ${secN}세트`:""}</span></div>
+            <div class="meta">${adminEsc(detail)}</div></div>
+          <button class="btn ghost" style="padding:8px 14px;font-size:13px" onclick="delMaterial(${i})">보관</button>
         </div><div class="ans-wrap" id="ansBox${i}" style="display:none"></div></div>`;
       }).join("") || '<p class="meta">등록된 교재가 없습니다.</p>';
 
       // 과제내기(범위형만) / 정답수정(전체) 드롭다운 — 분류별로 묶어서
       const grouped = () => {
-        const cat = {};
+        const cat = Object.create(null);
         idx.forEach(r => { if (r.category && !cat[r.material]) cat[r.material] = r.category; });
         const sil = mats.filter(m => cat[m] === "실전 모의고사");
         const bok = mats.filter(m => cat[m] !== "실전 모의고사");
-        const g = (label, arr) => arr.length ? `<optgroup label="${label}">${arr.map(m=>`<option>${m}</option>`).join("")}</optgroup>` : "";
-        return sil.length ? g("실전 모의고사", sil) + g("교재", bok) : mats.map(m=>`<option>${m}</option>`).join("");
+        const g = (label, arr) => arr.length ? `<optgroup label="${label}">${arr.map(m=>`<option>${adminEsc(m)}</option>`).join("")}</optgroup>` : "";
+        return sil.length ? g("실전 모의고사", sil) + g("교재", bok) : mats.map(m=>`<option>${adminEsc(m)}</option>`).join("");
       };
       $("bkMaterial").innerHTML = mats.length ? grouped() : '<option value="">교재 없음</option>';
       fillBkChapters();
@@ -766,277 +882,156 @@ Q: 다음 질문
       fillEdChapters();
     }
 
-    window.delMaterial = async (i) => {
-      const m = typeof i === "number" ? MATS[i] : i;
-      if (!m) return;
-      if (!confirm(`'${m}' 교재의 정답 전체를 삭제할까요?\n(제출 기록은 남습니다)`)) return;
-      const { error } = await sb.from("answer_bank").delete().eq("material", m);
-      if (error) return alert("삭제 실패: " + error.message);
-      toast("삭제 완료"); await refreshIndex();
-    };
-
-    // ---- 교재 빠른정답 (현황판에서 교재 이름을 누르면 펼쳐짐) ----
-    const CIRCLED = ["", "①", "②", "③", "④", "⑤"];
-    window.toggleAns = async (i) => {
-      const m = MATS[i], box = $("ansBox" + i), caret = $("caret" + i);
-      if (!m || !box) return;
-      if (box.style.display !== "none") { box.style.display = "none"; if (caret) caret.textContent = "▸"; return; }
-      box.style.display = "block";
-      if (caret) caret.textContent = "▾";
-      if (box.dataset.loaded) return;
-      box.innerHTML = '<p class="meta">불러오는 중…</p>';
-      const { data, error } = await sb.from("answer_bank")
-        .select("chapter, section, question_no, correct_answer, is_plus")
-        .eq("material", m).limit(5000);
-      if (error) { box.innerHTML = '<p class="meta">불러오기 실패: ' + error.message + '</p>'; return; }
-      const byCh = {};
-      (data || []).forEach(r => {
-        const c = (byCh[r.chapter] = byCh[r.chapter] || {});
-        (c[r.section || ""] = c[r.section || ""] || []).push(r);
-      });
-      let html = "";
-      Object.keys(byCh).sort(chCmp).forEach(c => {
-        html += `<h4 class="ans-ch">${c}</h4>`;
-        Object.keys(byCh[c]).sort((a, b) => a.localeCompare(b, "ko")).forEach(secName => {
-          const rows = byCh[c][secName].sort((a, b) =>
-            (a.is_plus === b.is_plus) ? a.question_no - b.question_no : (a.is_plus ? 1 : -1));
-          if (secName) html += `<div class="ans-sec">${secName}</div>`;
-          html += '<div class="ansgrid">' + rows.map(r =>
-            `<span class="ansq"><b>${r.is_plus ? "＋" : (secName ? r.question_no : pad3(r.question_no))}</b>${CIRCLED[r.correct_answer] || r.correct_answer}</span>`
-          ).join("") + '</div>';
-        });
-      });
-      box.innerHTML = html || '<p class="meta">등록된 정답이 없습니다.</p>';
-      box.dataset.loaded = "1";
-    };
-
-    // ---- 대량 등록 ----
-    function parseBulk(text) {
-      const out = { material:null, category:null, rows:[], summary:[], errors:[] };
-      let ch = null, rangeQs = {}, chMode = null;
-      const flushRange = () => {
-        if (!ch || chMode!=="range") return;
-        const ns = Object.keys(rangeQs).map(Number).sort((a,b)=>a-b);
-        if (!ns.length) return;
-        const holes = []; for (let n=ns[0]; n<=ns[ns.length-1]; n++) if (!(n in rangeQs)) holes.push(n);
-        if (holes.length) out.errors.push(`[${ch}] 빠진 번호: ${holes.join(", ")}`);
-        ns.forEach(n => out.rows.push({ chapter:ch, section:null, question_no:n, correct_answer:rangeQs[n], is_plus:false }));
-        out.summary.push(`${ch}: ${pad3(ns[0])}~${pad3(ns[ns.length-1])} (${ns.length}문항)`);
-      };
-      const lines = text.split("\n");
-      let secCount = 0, curSec = null;
-      lines.forEach((raw, li) => {
-        const line = raw.trim();
-        if (!line || line.startsWith("──") || line.startsWith("//")) return;
-        const L = li + 1;
-        let m;
-        if ((m = line.match(/^교재\s*:\s*(.+)$/))) { out.material = m[1].trim(); return; }
-        if ((m = line.match(/^분류\s*:\s*(.+)$/))) { out.category = m[1].trim() || null; return; }
-        if ((m = line.match(/^\[(.+)\]$/))) { flushRange(); ch = m[1].trim(); rangeQs = {}; chMode = null; secCount = 0; curSec = null; return; }
-        if (!ch) { out.errors.push(`${L}행: 단원([단원명]) 지정 전에 내용이 있습니다.`); return; }
-        const ci = line.indexOf(":");
-        if (ci < 0) {
-          // 콜론 없는 줄 = 세트 이름 (다음 줄부터 '번호: 답' 형식으로 채움)
-          if (chMode === "range") { out.errors.push(`${L}행: [${ch}] 안에 세트형과 범위형이 섞여 있습니다.`); return; }
-          chMode = "set"; curSec = line; secCount++;
-          const prevI = out.summary.findIndex(s => s.startsWith(ch + ":") && s.includes("세트"));
-          const lbl = `${ch}: ${secCount}세트`;
-          if (prevI >= 0) out.summary[prevI] = lbl; else out.summary.push(lbl);
-          return;
-        }
-        const head = line.slice(0, ci).trim();
-        let body = line.slice(ci + 1).replace(/←.*$/, "").trim();
-        let plus = null;
-        const pm = body.match(/[|]?\s*\+\s*([1-5])\s*$/);
-        if (pm) { plus = +pm[1]; body = body.slice(0, pm.index).replace(/[|]\s*$/, "").trim(); }
-        const digits = body.replace(/[\s,]/g, "");
-        if (!/^[1-5]+$/.test(digits)) { out.errors.push(`${L}행: 정답은 1~5만 가능합니다 — "${body}"`); return; }
-        if (/^\d+$/.test(head) && curSec) {
-          // 세트 안의 실제 교재 번호 (예: "10: 2 5 2 5")
-          let n = +head;
-          for (const d of digits) {
-            out.rows.push({ chapter:ch, section:curSec, question_no:n, correct_answer:+d, is_plus:false });
-            n++;
-          }
-          if (plus !== null) out.rows.push({ chapter:ch, section:curSec, question_no:n, correct_answer:plus, is_plus:true });
-          return;
-        }
-        if (/^\d+$/.test(head)) {
-          // 범위형
-          if (chMode === "set") { out.errors.push(`${L}행: [${ch}] 안에 세트형과 범위형이 섞여 있습니다.`); return; }
-          chMode = "range";
-          let n = +head;
-          for (const d of digits) {
-            if (n in rangeQs) out.errors.push(`${L}행: ${n}번이 중복 입력되었습니다.`);
-            rangeQs[n] = +d; n++;
-          }
-        } else {
-          // 세트형
-          if (chMode === "range") { out.errors.push(`${L}행: [${ch}] 안에 세트형과 범위형이 섞여 있습니다.`); return; }
-          chMode = "set"; secCount++; curSec = head;
-          digits.split("").forEach((d, i) => out.rows.push({ chapter:ch, section:head, question_no:i+1, correct_answer:+d, is_plus:false }));
-          if (plus !== null) out.rows.push({ chapter:ch, section:head, question_no:digits.length+1, correct_answer:plus, is_plus:true });
-          const prev = out.summary.findIndex(s => s.startsWith(ch + ":") && s.includes("세트"));
-          const label = `${ch}: ${secCount}세트`;
-          if (prev >= 0) out.summary[prev] = label; else out.summary.push(label);
-        }
-      });
-      flushRange();
-      if (!out.material) out.errors.unshift("첫 줄에 '교재: 이름' 이 필요합니다.");
-      if (!out.rows.length) out.errors.push("등록할 문항이 없습니다.");
-      // 세트 내 중복 검사
-      const seen = new Set();
-      out.rows.forEach(r => {
-        const k = `${r.chapter}|${r.section||""}|${r.question_no}`;
-        if (seen.has(k)) out.errors.push(`중복: [${r.chapter}] ${r.section||""} ${r.question_no}번`);
-        seen.add(k);
-      });
-      return out;
-    }
-
-    $("previewBtn").addEventListener("click", () => {
-      parsed = parseBulk($("bulkText").value);
-      const box = $("previewBox");
-      box.style.display = "block";
-      if (parsed.errors.length) {
-        box.className = "preview err";
-        box.textContent = "⚠ 문제 발견 — 수정 후 다시 검사하세요\n" + parsed.errors.map(e=>"· "+e).join("\n");
-        $("bulkBtn").disabled = true;
-      } else {
-        box.className = "preview";
-        box.textContent = `✓ 검사 통과\n교재: ${parsed.material}${parsed.category ? `  (분류: ${parsed.category})` : ""}\n` + parsed.summary.map(s=>"· "+s).join("\n") + `\n총 ${parsed.rows.length}문항`;
-        $("bulkBtn").disabled = false;
+    const keyTools = window.mountAnswerKeys({
+      db: sb, books:()=>MATS, chapters:()=>full, chCmp, refreshIndex, toast,
+      refreshScores: async () => {
+        await Promise.allSettled([refreshSubs(), loadStats(), window.AdminStudyDashboard?.refresh?.()]);
       }
     });
-
-    $("bulkBtn").addEventListener("click", async () => {
-      if (!parsed || parsed.errors.length) return;
-      const m = parsed.material;
-      const existing = idx.filter(r => r.material === m).reduce((s,r)=>s+r.q_count,0);
-      if (existing > 0 && !confirm(`'${m}' 교재가 이미 ${existing}문항 등록되어 있습니다.\n기존 정답을 모두 지우고 새로 등록할까요?`)) return;
-      $("bulkBtn").disabled = true; $("bulkBtn").textContent = "등록 중…";
-      try {
-        if (existing > 0) {
-          const { error } = await sb.from("answer_bank").delete().eq("material", m);
-          if (error) throw error;
-        }
-        const rows = parsed.rows.map(r => ({ material:m, category:parsed.category, ...r }));
-        for (let i = 0; i < rows.length; i += 400) {
-          const { error } = await sb.from("answer_bank").insert(rows.slice(i, i+400));
-          if (error) throw error;
-        }
-        toast(`'${m}' ${rows.length}문항 등록 완료`);
-        $("bulkText").value = ""; $("previewBox").style.display = "none";
-        await refreshIndex();
-      } catch (e) {
-        alert("등록 실패: " + e.message + "\n(부분 등록되었을 수 있으니 현황판 확인 후, 필요하면 교재 삭제 후 재등록하세요)");
-      } finally {
-        $("bulkBtn").disabled = false; $("bulkBtn").textContent = "등록하기";
-      }
-    });
-
-    // ---- 정답 수정 ----
-    function fillEdChapters() {
-      const m = $("edMat").value;
-      const chs = Object.keys(full[m] || {}).sort(chCmp);
-      $("edCh").innerHTML = chs.map(c=>`<option>${c}</option>`).join("");
-      fillEdSections();
-    }
-    function fillEdSections() {
-      const m = $("edMat").value, c = $("edCh").value;
-      const info = (full[m]||{})[c];
-      $("edOmr").innerHTML = "";
-      if (info && info.sections.length) {
-        $("edSecWrap").style.display = "block";
-        $("edSec").innerHTML = info.sections.map(s=>`<option>${s.section}</option>`).join("");
-      } else {
-        $("edSecWrap").style.display = "none";
-      }
-    }
-    $("edMat").addEventListener("change", fillEdChapters);
-    $("edCh").addEventListener("change", fillEdSections);
-
-    $("edLoadBtn").addEventListener("click", async () => {
-      msg($("edErr"), "", true);
-      const m = $("edMat").value, c = $("edCh").value;
-      const info = (full[m]||{})[c];
-      if (!info) return;
-      const sec = info.sections.length ? $("edSec").value : null;
-      let q = sb.from("answer_bank").select("question_no, correct_answer, is_plus")
-        .eq("material", m).eq("chapter", c);
-      q = sec ? q.eq("section", sec) : q.is("section", null);
-      const { data, error } = await q.order("question_no");
-      if (error) return msg($("edErr"), "불러오기 실패: " + error.message, true);
-      const wrap = $("edOmr"); wrap.innerHTML = "";
-      (data||[]).forEach(r => {
-        const row = document.createElement("div");
-        row.className = "edit-row";
-        let b = "";
-        for (let i=1;i<=5;i++) b += `<button type="button" class="bubble ${r.correct_answer===i?"on":""}" data-n="${r.question_no}" data-a="${i}">${i}</button>`;
-        row.innerHTML = `<div class="qno">${r.is_plus ? "이감+" : (sec ? r.question_no : pad3(r.question_no))}</div><div class="bubbles">${b}</div>`;
-        wrap.appendChild(row);
-      });
-      wrap.querySelectorAll(".bubble").forEach(btn => btn.addEventListener("click", async () => {
-        if (btn.classList.contains("on")) return;
-        const n = +btn.dataset.n, a = +btn.dataset.a;
-        let uq = sb.from("answer_bank").update({ correct_answer: a })
-          .eq("material", m).eq("chapter", c).eq("question_no", n);
-        uq = sec ? uq.eq("section", sec) : uq.is("section", null);
-        const { error } = await uq;
-        if (error) return msg($("edErr"), "저장 실패: " + error.message, true);
-        btn.parentElement.querySelectorAll(".bubble").forEach(x=>x.classList.remove("on"));
-        btn.classList.add("on");
-        toast(`${btn.closest(".edit-row").querySelector(".qno").textContent}번 → ${a} 저장됨`);
-      }));
-    });
+    function fillEdChapters() { keyTools.fillChapters(); }
+    window.delMaterial = keyTools.archive;
+    window.toggleAns = keyTools.toggle;
 
     // ---- 학생 명단 ----
-    let students = [];
-    async function loadStudents() {
-      const { data } = await sb.from("students").select("*").order("name");
-      students = data || [];
-      $("stuList").innerHTML = students.length ? students.map(s =>
-        `<span class="pill" style="padding:6px 12px;font-size:13px">${s.name}
-          <a href="#" onclick="setPin('${s.id}','${s.name}','${s.pin || ""}');return false" title="보관함 확인번호" style="color:${s.pin ? "var(--ink-soft)" : "var(--jumuk)"};margin-left:7px;font-weight:700;letter-spacing:.08em">${s.pin || "번호없음"}</a>
-          <a href="#" onclick="setBooks('${s.id}');return false" title="이 학생이 지금 푸는 교재" style="color:${(s.materials||[]).length ? "var(--ink-soft)" : "var(--jumuk)"};margin-left:7px;font-weight:700">교재 ${(s.materials||[]).length || "―"}</a>
-          <a href="#" onclick="delStudent('${s.id}','${s.name}');return false" style="color:var(--jumuk);margin-left:6px;font-weight:700">×</a></span>`
-      ).join("") : '<span class="mini">아직 등록된 학생이 없습니다.</span>';
-      fillBkStudents();
-      if (typeof renderChips === "function") renderChips();
+    let students=[], roster=[], rosterReady=false, legacyNames=[];
+    async function archivedNames(){
+      const button=$('loadArchive');
+      button.disabled=true;
+      try {
+        const result=await Promise.all(['submissions','review_notes','questions'].map(table=>
+          AM.readAll(()=>sb.from(table).select('student_name',{count:'exact'}).order('student_name').order('id'))));
+        const current=new Set(students.map(s=>s.name));
+        legacyNames=[...new Set([...roster.filter(s=>s.archived_at).map(s=>s.name),...result.flat().map(r=>r.student_name)].filter(name=>name&&!current.has(name)))].sort((a,b)=>a.localeCompare(b,"ko"));
+        $("legacyNames").innerHTML=legacyNames.length?'<p class="mini">이전 기록 · 이름을 눌러 학생별 현황 확인</p>'+legacyNames.map((n,i)=>`<button type="button" data-old="${i}" class="admin-action">${adminEsc(n)}</button>`).join(""):'이전 명단의 기록이 없습니다.';
+        updateRosterChoices();
+        return true;
+      }catch(_){$("legacyNames").textContent="이전 기록을 불러오지 못했습니다.";toast("이전 기록을 불러오지 못했습니다.");return false;}
+      finally {button.disabled=false;}
     }
+    function updateRosterChoices(){
+      const names=new Set(students.map(s=>s.name));
+      const past=[...new Set([...roster.filter(s=>s.archived_at).map(s=>s.name),...legacyNames])].filter(n=>!names.has(n));
+      $("rpRoster").innerHTML=[...names,...past].map(name=>`<option value="${adminEsc(name)}"></option>`).join("");
+      window.AdminStudyDashboard.setStudents([...students,...past.map(name=>({name,archived_at:true}))]);
+    }
+    $("loadArchive").addEventListener("click",archivedNames);
+    $("studyArchive").addEventListener("click",async()=>{
+      const btn=$("studyArchive");
+      btn.disabled=true;
+      btn.textContent="조회 중…";
+      const ok=await archivedNames();
+      btn.textContent=ok?"이전 기록 새로고침":"다시 조회";
+      btn.disabled=false;
+      if(ok)toast(legacyNames.length?"학생 선택 목록에 이전 기록을 추가했습니다.":"명단에 없는 학생의 기록이 없습니다.");
+    });
+    $("legacyNames").addEventListener('click',event=>{
+      const btn=event.target.closest("button[data-old]");
+      if(!btn)return;
+      $("studyStudent").value=legacyNames[+btn.dataset.old];
+      location.hash="studyDashboard";
+      window.AdminStudyDashboard.latestPeriod();
+    });
+    async function loadStudents() {
+      try {
+        roster=await AM.readAll(()=>sb.from("students").select("id,name,materials,pin,archived_at",{count:"exact"}).order("name").order("id"));
+        students=roster.filter(r=>!r.archived_at);
+        rosterReady=true;
+      } catch (_) {
+        $("sumStudents").textContent='—';
+        $("stuList").textContent="학생 명단을 읽지 못했습니다. 새로고침해 주세요.";
+        rosterReady=false;
+        throw new Error("학생 명단 조회 실패");
+      }
+      $("sumStudents").textContent=students.length+'명';
+      $("rpRoster").innerHTML=roster.map(s=>`<option value="${adminEsc(s.name)}"></option>`).join("");
+      renderRoster();
+      fillBkStudents();
+      renderChips();
+      updateRosterChoices();
+    }
+    function renderRoster() {
+      const all=$("includeArchived").checked;
+      $("stuList").innerHTML=roster.map((s,i)=>{
+        if (s.archived_at&&!all) return "";
+        const btn=(action,label,warn=false)=>`<button type="button" class="admin-action${warn?' warn':''}" data-roster="${i}" data-action="${action}">${label}</button>`;
+        return `<div class="admin-student-row"><strong>${adminEsc(s.name)}</strong>
+          <span>${s.archived_at?'수업 종료':s.pin?'확인번호 설정됨':'확인번호 미설정'}</span>
+          <div class="admin-actions">${s.archived_at?btn('restore','수업 재개'):btn('pin',s.pin?'번호 재설정':'번호 설정')+btn('books','교재 '+(s.materials||[]).length+'종')+btn('archive','수업 종료',true)}</div></div>`;
+      }).join("") || '<p class="mini">수업 중인 학생이 없습니다.</p>';
+    }
+    $("includeArchived").addEventListener("change",renderRoster);
+    $("stuList").addEventListener("click",async event=>{
+      const btn=event.target.closest("button[data-roster]");
+      if (!btn||btn.disabled) return;
+      const st=roster[+btn.dataset.roster];
+      if (!st) return;
+      const action=btn.dataset.action;
+      if (action==="pin") return window.setPin(st.id,st.name);
+      if (action==="books") return window.setBooks(st.id);
+      const archive=action==="archive";
+      if(!confirm(`${st.name} 학생의 수업을 ${archive?'종료':'재개'}할까요? 기존 제출 내역은 보존됩니다.`)) return;
+      btn.disabled=true;
+      try {
+        const {data,error}=await sb.from("students").update({archived_at:archive?new Date().toISOString():null}).eq("id",st.id).select("id").single();
+        if (error||!data) throw error||new Error();
+        $("stuBooks").style.display="none";
+        await loadStudents(); await refreshSets();
+        toast(archive?"수업 종료 처리했습니다.":"수업을 재개했습니다.");
+      } catch (_) { msg($("stuMsg"),'처리 결과를 확인할 수 없습니다. 명단을 다시 확인해 주세요.',true); }
+      finally { btn.disabled=false; }
+    });
     $("stuAddBtn").addEventListener("click", async () => {
       msg($("stuMsg"), "", true);
       const name = $("stuName").value.trim();
-      if (!name) return;
-      const { error } = await sb.from("students").insert({ name });
-      if (error) return msg($("stuMsg"), error.message.includes("duplicate") ? "이미 등록된 이름입니다." : "등록 실패: " + error.message, true);
-      $("stuName").value = ""; toast(`${name} 추가됨`);
-      await loadStudents();
+      if ([...name].length>40) return msg($("stuMsg"),"학생 이름은 40자 이내로 입력해 주세요.",true);
+      if (!name) return msg($("stuMsg"),'학생 이름을 입력해 주세요.',true);
+      if(roster.some(s=>s.name===name)) return msg($("stuMsg"),'이미 등록된 학생입니다. 수업 종료 명단도 확인해 주세요.',true);
+      $("stuAddBtn").disabled=true;
+      try {
+        const { error } = await sb.from("students").insert({ name });
+        if (error) return msg($("stuMsg"), error.code==="23505" ? "이미 등록된 이름입니다." : "등록에 실패했습니다.", true);
+        $("stuName").value=""; await loadStudents();
+        toast(`${name} 학생을 추가했습니다. 확인번호를 설정해 주세요.`);
+      } catch (_) { msg($("stuMsg"),'등록 결과를 확인할 수 없습니다. 명단을 새로고침해 주세요.',true); }
+      finally { $("stuAddBtn").disabled=false; }
     });
-    $("stuName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("stuAddBtn").click(); });
-    window.delStudent = async (id, name) => {
-      if (!confirm(`'${name}' 학생을 명단에서 삭제할까요?\n(제출 기록은 남고, 과제 지목에서만 빠집니다)`)) return;
-      await sb.from("assignment_targets").delete().eq("student_name", name);
-      await sb.from("students").delete().eq("id", id);
-      await loadStudents(); await refreshSets();
-    };
+    $("stuName").addEventListener("keydown", (e) => { if (e.key === "Enter"&&!e.isComposing) $("stuAddBtn").click(); });
     function fillBkStudents() {
-      $("bkStudents").innerHTML = students.length ? students.map(s =>
-        `<label style="font-size:14px;display:inline-flex;align-items:center;gap:5px;cursor:pointer">
-          <input type="checkbox" class="bkStu" value="${s.name}"> ${s.name}</label>`
-      ).join("") : '<span class="mini">학생 명단을 먼저 등록하세요. (지목 없이도 과제 등록은 가능)</span>';
+      for (const [id,cls] of [["bkStudents","bkStu"],["customStudents","customStu"]]) {
+        const selected=new Set([...$(id).querySelectorAll("input:checked")].map(x=>x.value));
+        $(id).innerHTML = students.map(s=>`<label><input type="checkbox" class="${cls}" value="${adminEsc(s.name)}" ${selected.has(s.name)?"checked":""}> ${adminEsc(s.name)}</label>`).join("") || '<span class="mini">등록된 학생이 없습니다.</span>';
+      }
     }
     $("bkAllBtn").addEventListener("click", () => {
       const boxes = [...document.querySelectorAll(".bkStu")];
       const allOn = boxes.every(b => b.checked);
       boxes.forEach(b => b.checked = !allOn);
     });
+    async function saveAssignment(set, targets, keys, dueId, output) {
+      try {
+        if (!rosterReady) throw new Error("학생 명단을 먼저 확인해 주세요.");
+        const field=$(dueId);
+        if (!field.validity.valid) throw new Error("마감일과 시간을 확인해 주세요.");
+        set.due_at=AM.dueISO(field.value);
+        if (set.due_at && Date.parse(set.due_at)<Date.now() && !confirm('이미 지난 마감 시각입니다. 그대로 등록할까요?')) return false;
+        if (!targets.length && !confirm('대상 학생이 없습니다. 일반 과제 목록에 공개해도 될까요?')) return false;
+        const result=await window.adminRPC("create_assignment",{p_set:set,p_targets:targets,p_keys:keys});
+        if (result!==set.set_code) throw new Error("등록된 과제 목록을 확인해 주세요.");
+        msg($(output),`등록 완료 · ${targets.length?targets.join(', '):'지목 없음'} · 코드 ${result}`,false);
+        field.value='';
+        return true;
+      } catch (error) {
+        msg($(output),"과제를 등록할 수 없습니다. "+error.message,true);
+        return false;
+      }
+    }
+
 
     // ---- 과제 내기 (범위/세트 겸용) ----
     function fillBkChapters() {
       const m = $("bkMaterial").value;
       const chs = Object.keys(full[m] || {}).sort(chCmp);
-      $("bkChapter").innerHTML = chs.map(c=>`<option>${c}</option>`).join("");
+      $("bkChapter").innerHTML = chs.map(c=>`<option>${adminEsc(c)}</option>`).join("");
       onBkChapter();
     }
     function bkInfo() { return ((full[$("bkMaterial").value] || {})[$("bkChapter").value]) || null; }
@@ -1045,7 +1040,7 @@ Q: 다음 질문
       if (info && info.sections.length) {
         $("bkRangeWrap").style.display = "none";
         $("bkSecWrap").style.display = "block";
-        $("bkSec").innerHTML = info.sections.map(s => `<option value="${s.section}">${s.section} (${s.q_count}문항${s.has_plus ? ", 이감+" : ""})</option>`).join("");
+        $("bkSec").innerHTML = info.sections.map(s => `<option value="${adminEsc(s.section)}">${adminEsc(s.section)} (${s.q_count}문항${s.has_plus ? ", 이감+" : ""})</option>`).join("");
       } else {
         $("bkSecWrap").style.display = "none";
         $("bkRangeWrap").style.display = "grid";
@@ -1059,6 +1054,8 @@ Q: 다음 질문
       const material = $("bkMaterial").value, chapter = $("bkChapter").value;
       const info = bkInfo();
       if (!material || !chapter || !info) return msg($("bkMsg"), "교재와 단원을 선택하세요.", true);
+      $("bkSaveBtn").disabled=true;
+      try {
       const targets = [...document.querySelectorAll(".bkStu:checked")].map(b => b.value);
       const set_code = "hw-" + Date.now();
       let row;
@@ -1070,11 +1067,12 @@ Q: 다음 질문
                 choice_count: 5, chapter, section: sec.section, start_no: null };
       } else {
         const start = +$("bkStart").value, end = +$("bkEnd").value;
-        if (!start || !end || start < 1 || end < start) return msg($("bkMsg"), "번호 범위를 확인하세요. (시작 ≤ 끝)", true);
+        if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start) return msg($("bkMsg"), "번호 범위를 확인하세요. (시작 ≤ 끝)", true);
         if (end - start + 1 > 200) return msg($("bkMsg"), "한 과제는 200문항 이하로 해주세요.", true);
-        const { data: chk } = await sb.from("answer_bank").select("question_no")
+        const { data: chk, error: chkError } = await sb.from("answer_bank").select("question_no")
           .eq("material", material).eq("chapter", chapter).is("section", null)
           .gte("question_no", start).lte("question_no", end);
+        if(chkError) return msg($("bkMsg"),"정답을 조회할 수 없습니다. 다시 시도해 주세요.",true);
         const found = new Set((chk||[]).map(r=>r.question_no));
         const missing = []; for (let n=start;n<=end;n++) if (!found.has(n)) missing.push(n);
         if (missing.length) return msg($("bkMsg"), `정답 은행에 없는 문항: ${missing.join(", ")}번`, true);
@@ -1082,33 +1080,30 @@ Q: 다음 질문
         row = { set_code, title, material, category: chapter, question_count: end-start+1,
                 choice_count: 5, chapter, start_no: start };
       }
-      const { error } = await sb.from("problem_sets").insert(row);
-      if (error) return msg($("bkMsg"), "등록 실패: " + error.message, true);
-      if (targets.length) {
-        const { error: e2 } = await sb.from("assignment_targets")
-          .insert(targets.map(n => ({ set_code, student_name: n })));
-        if (e2) return msg($("bkMsg"), "과제는 등록됐지만 학생 지목 저장 실패: " + e2.message, true);
-      }
-      msg($("bkMsg"), targets.length ? `과제 등록 완료! (${targets.join(", ")} 지목)` : "과제 등록 완료! (지목 없음)", false);
+      if(!await saveAssignment(row,targets,[],"bkDue","bkMsg")) return;
       $("bkStart").value=""; $("bkEnd").value=""; $("bkTitle").value="";
       document.querySelectorAll(".bkStu:checked").forEach(b => b.checked = false);
-      await refreshSets();
+      await refreshSets(); window.AdminStudyDashboard.refresh();
+      } catch (_) { msg($("bkMsg"),"등록 결과를 확인할 수 없습니다. 과제 목록을 먼저 확인해 주세요.",true); }
+      finally { $("bkSaveBtn").disabled=false; }
     });
+
 
     // ---- 자작 학습지 ----
     function buildKeyOmr() {
       const n = Math.max(1, Math.min(50, +$("qCount").value || 1));
       const c = +$("choiceCount").value;
-      const wrap = $("keyOmr"); wrap.innerHTML = "";
+      const wrap = $("keyOmr");
+      const saved=new Map([...wrap.querySelectorAll(".bubble.on")].map(b=>[+b.dataset.q,+b.dataset.c]));
+      wrap.innerHTML = "";
       for (let q=1;q<=n;q++) {
         const row = document.createElement("div"); row.className = "omr-row";
-        let b = ""; for (let i=1;i<=c;i++) b += `<button type="button" class="bubble" data-q="${q}" data-c="${i}">${i}</button>`;
+        let b = ""; for (let i=1;i<=c;i++) b += `<button type="button" class="bubble ${saved.get(q)===i?"on":""}" aria-label="${q}번 문항 ${i}번" aria-pressed="${saved.get(q)===i}" data-q="${q}" data-c="${i}">${i}</button>`;
         row.innerHTML = `<div class="qno">${q}</div><div class="bubbles">${b}</div>`;
         wrap.appendChild(row);
       }
       wrap.querySelectorAll(".bubble").forEach(btn => btn.addEventListener("click", () => {
-        btn.parentElement.querySelectorAll(".bubble").forEach(x=>x.classList.remove("on"));
-        btn.classList.add("on");
+        btn.parentElement.querySelectorAll(".bubble").forEach(x=>{x.classList.toggle("on",x===btn);x.setAttribute("aria-pressed",String(x===btn));});
       }));
     }
     $("qCount").addEventListener("input", buildKeyOmr);
@@ -1119,55 +1114,107 @@ Q: 다음 질문
       const set_code = $("setCode").value.trim(), title = $("title").value.trim();
       const choice_count = +$("choiceCount").value, n = +$("qCount").value;
       if (!set_code || !title) return msg($("saveMsg"), "코드와 제목을 입력하세요.", true);
+      if (!Number.isInteger(n)||n<1||n>50) return msg($("saveMsg"),"문항 수는 1~50 사이의 정수로 입력해 주세요.",true);
+      if (!/^[a-zA-Z0-9_-]{1,64}$/.test(set_code)) return msg($("saveMsg"),"학습지 코드에는 영문, 숫자, 밑줄, 붙임표만 쓸 수 있습니다.",true);
       const keys = [];
       for (let q=1;q<=n;q++) {
         const on = $("keyOmr").querySelector(`.bubble.on[data-q="${q}"]`);
         if (!on) return msg($("saveMsg"), `${q}번 정답을 표기하세요.`, true);
         keys.push({ set_code, question_no:q, correct_answer:+on.dataset.c });
       }
-      const { error: e1 } = await sb.from("problem_sets").insert({
-        set_code, title, material:"자작", category:"자작", question_count:n, choice_count });
-      if (e1) return msg($("saveMsg"), "저장 실패: " + (e1.message.includes("duplicate") ? "이미 존재하는 코드입니다." : e1.message), true);
-      const { error: e2 } = await sb.from("answer_keys").insert(keys);
-      if (e2) return msg($("saveMsg"), "정답 저장 실패: " + e2.message, true);
-      msg($("saveMsg"), "등록 완료!", false);
-      $("setCode").value=""; $("title").value=""; buildKeyOmr();
-      await refreshSets();
+      const targets=[...document.querySelectorAll(".customStu:checked")].map(b=>b.value);
+      $("saveBtn").disabled=true;
+      try {
+        if (!await saveAssignment({set_code,title,material:"자작",category:"자작",question_count:n,choice_count},targets,keys.map(({question_no,correct_answer})=>({question_no,correct_answer})),"customDue","saveMsg")) return;
+        $("setCode").value=""; $("title").value=""; $("keyOmr").replaceChildren(); buildKeyOmr();
+        document.querySelectorAll(".customStu:checked").forEach(b=>b.checked=false);
+        await refreshSets(); window.AdminStudyDashboard.refresh();
+      } finally { $("saveBtn").disabled=false; }
     });
 
-    // ---- 과제 목록 / 제출 기록 ----
+    $("sumTodo").closest("a").addEventListener("click",()=>{$("pendingOnly").checked=true;$("setFilter").value='';renderSets();});
+    $("sumQuestions").closest("a").addEventListener("click",()=>{$("qPending").checked=true;loadQuestions();});
+    let assignmentData=null, taskGeneration=0;
     async function refreshSets() {
-      const { data } = await sb.from("problem_sets").select("*").order("created_at", { ascending: false });
-      const codes = (data||[]).map(s => s.set_code);
-      let targets = [], subs = [];
-      if (codes.length) {
-        const r1 = await sb.from("assignment_targets").select("set_code, student_name").in("set_code", codes);
-        targets = r1.data || [];
-        const r2 = await sb.from("submissions").select("set_code, student_name").in("set_code", codes);
-        subs = r2.data || [];
+      const ticket=++taskGeneration;
+      $("setList").textContent="과제와 제출 기록을 확인하고 있습니다.";
+      try {
+        const result=await window.AdminStudyDashboard.assignments(sb);
+        if(ticket!==taskGeneration) return;
+        assignmentData=result;
+        renderSets();
+        $("sumTodo").textContent=result.rows.filter(t=>!t.submission).length+'건';
+      } catch (_) {
+        if(ticket!==taskGeneration) return;
+        assignmentData=null;
+        $("sumTodo").textContent='—';
+        $("setList").textContent='과제 상태를 읽지 못했습니다. 새로고침해 주세요.';
       }
-      $("setList").innerHTML = (data||[]).map(s => {
-        const range = s.section ? `${s.chapter} ${s.section}`
-          : (s.chapter && s.start_no)
-            ? `${s.chapter} ${pad3(s.start_no)}~${pad3(s.start_no + s.question_count - 1)}`
-            : `${s.category} · ${s.question_count}문항`;
-        const tg = targets.filter(t => t.set_code === s.set_code);
-        const status = tg.length ? tg.map(t => {
-          const done = subs.some(x => x.set_code === s.set_code && x.student_name === t.student_name);
-          return `<span style="color:${done ? "var(--ok)" : "var(--jumuk)"};font-weight:600">${t.student_name}${done ? " ✓" : " ✗"}</span>`;
-        }).join(" · ") : '<span class="mini">지목 없음</span>';
-        return `<div class="set-item"><div>
-          <div class="code">${s.title}</div>
-          <div class="meta">${range}</div>
-          <div class="meta" style="margin-top:4px">제출: ${status}</div></div>
-          <button class="btn ghost" style="padding:8px 14px;font-size:13px" onclick="delSet('${s.set_code}')">삭제</button></div>`;
-      }).join("") || '<p class="meta">등록된 과제가 없습니다.</p>';
     }
-    window.delSet = async (code) => {
-      if (!confirm("이 과제를 삭제할까요? (제출 기록도 함께 삭제됩니다)")) return;
-      await sb.from("problem_sets").delete().eq("set_code", code);
-      await refreshSets();
-    };
+    function renderSets() {
+      if(!assignmentData)return;
+      const text=$("setFilter").value.trim().toLowerCase(), pending=$("pendingOnly").checked;
+      const {sets,rows}=assignmentData;
+      $("setList").innerHTML=sets.map((set,index)=>{
+        const targets=rows.filter(t=>t.set.set_code===set.set_code);
+        if(pending&&!targets.some(t=>!t.submission)) return '';
+        if(text && ![set.title,set.set_code,set.material,...targets.map(t=>t.name)].join(' ').toLowerCase().includes(text))return '';
+        const range=set.section || (set.start_no ? pad3(set.start_no)+'~'+pad3(set.start_no+set.question_count-1) : set.question_count+'문항');
+        const details=[set.material,set.chapter,range].filter(Boolean).join(' · ');
+        const states=targets.filter(t=>!pending||!t.submission).map(t=>`<span class="${t.submission?'admin-ok':'admin-bad'}">${adminEsc(t.name)} ${t.status}${t.submission&&t.remaining>0?` (오답 ${t.remaining}개)`:''}</span>`).join(' · ') || '지목 없음';
+        const due=set.due_at ? kstText(set.due_at)+' 마감' : '기한 없음';
+        const local=set.due_at?new Date(Date.parse(set.due_at)+9*3600000).toISOString().slice(0,16):'';
+        return `<article class="admin-task" data-task="${index}">
+          <h3>${adminEsc(set.title)}</h3><p class="meta">${adminEsc(details)} · ${due}</p>
+          <p class="admin-task-states">${states}</p>
+          <div class="admin-subactions"><code>${adminEsc(set.set_code)}</code>
+            <button class="admin-action" data-do="copy">코드 복사</button>
+            <button class="admin-action" data-do="edit" aria-expanded="false">마감 변경</button>
+            <button class="admin-action warn" data-do="delete">삭제</button></div>
+          <div class="admin-dates" hidden><div class="field"><label for="taskDue${index}">마감 시각 · 한국 시간</label><input type="datetime-local" id="taskDue${index}" value="${local}"></div>
+            <button data-do="save" class="admin-action">저장</button></div>
+          </article>`;
+      }).join('') || '<p class="mini">조건에 맞는 과제가 없습니다.</p>';
+    }
+    $("setFilter").addEventListener('input',renderSets);
+    $("pendingOnly").addEventListener('change',renderSets);
+    $("refreshTasks").addEventListener('click',refreshSets);
+    $("setList").addEventListener("click",async event=>{
+      const btn=event.target.closest("button[data-do]");
+      if(!btn||btn.disabled||!assignmentData) return;
+      const item=btn.closest("[data-task]"), set=assignmentData.sets[+item.dataset.task], action=btn.dataset.do;
+      if(!set) return;
+      if(action==="copy") {
+        try { await navigator.clipboard.writeText(set.set_code); toast("과제 코드를 복사했습니다."); }
+        catch (_) { toast("코드를 선택해 직접 복사해 주세요."); }
+        return;
+      }
+      if(action==="edit"){
+        const wrap=item.querySelector('.admin-dates');
+        wrap.hidden=!wrap.hidden;
+        btn.setAttribute("aria-expanded",String(!wrap.hidden));
+        if(!wrap.hidden) wrap.querySelector("input").focus();
+        return;
+      }
+      btn.disabled=true;
+      try {
+        let q;
+        if(action==="delete") {
+          if(!confirm(`‘${set.title}’ 과제와 연결된 제출 기록이 삭제될 수 있습니다. 삭제할까요?`))return;
+          q=sb.from("problem_sets").delete();
+        } else {
+          const field=item.querySelector('input');
+          if (!field.validity.valid) return toast("마감 시각을 확인해 주세요.");
+          const due_at=AM.dueISO(field.value);
+          q=sb.from("problem_sets").update({due_at});
+        }
+        const {data,error}=await q.eq("set_code",set.set_code).select('set_code').single();
+        if(error || !data) throw error||new Error();
+        await refreshSets(); window.AdminStudyDashboard.refresh();
+        toast(action==="delete"?"과제를 삭제했습니다.":"마감 시각을 변경했습니다.");
+      } catch (_) { alert("저장에 실패했습니다. 과제 목록을 다시 확인해 주세요."); }
+      finally { btn.disabled=false; }
+    });
 
     // ---- 안내문 렌더러 (간단 문법 → 화면) ----
     function renderGuide(text) {
@@ -1293,10 +1340,10 @@ Q: 다음 질문
       if (box.dataset.who === id && box.style.display !== "none") { box.style.display = "none"; box.dataset.who = ""; return; }
       box.dataset.who = id;
       const on = new Set(st.materials || []);
-      box.innerHTML = `<p class="mini" style="margin-bottom:10px"><b>${st.name}</b> 학생이 지금 푸는 교재 — 고른 것만 채점 화면에 뜹니다.</p>
+      box.innerHTML = `<p class="mini" style="margin-bottom:10px"><b>${adminEsc(st.name)}</b> 학생의 채점 화면에 우선 표시할 교재입니다.</p>
         <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:14px">${
           MATS.map(m => `<label style="font-size:14px;display:flex;align-items:center;gap:7px;cursor:pointer">
-            <input type="checkbox" class="stuBook" value="${m.replace(/"/g, "&quot;")}" ${on.has(m) ? "checked" : ""}> ${m}</label>`).join("")}</div>
+            <input type="checkbox" class="stuBook" value="${adminEsc(m)}" ${on.has(m) ? "checked" : ""}> ${adminEsc(m)}</label>`).join("")}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <button class="btn ghost" onclick="setBooksClear()">전부 해제</button>
           <button class="btn jumuk" onclick="saveBooks('${id}')">저장</button>
@@ -1306,33 +1353,56 @@ Q: 다음 질문
     window.setBooksClear = () => document.querySelectorAll(".stuBook").forEach(b => b.checked = false);
     window.saveBooks = async function (id) {
       const picked = [...document.querySelectorAll(".stuBook:checked")].map(b => b.value);
-      const { error } = await sb.from("students").update({ materials: picked.length ? picked : null }).eq("id", id);
+      const { error } = await sb.from("students").update({ materials: picked.length ? picked : null }).eq("id", id).select("id").single();
       if (error) return toast("저장 실패: " + error.message);
       toast(picked.length ? `담당 교재 ${picked.length}종 저장됨` : "담당 교재 지정 해제됨");
       $("stuBooks").style.display = "none"; $("stuBooks").dataset.who = "";
       await loadStudents();
     };
 
-    window.setPin = async function (id, name, cur) {
-      const v = prompt(`${name} 학생의 보관함 확인번호 (숫자 4자리).\n비우면 번호를 지웁니다.`, cur || "");
-      if (v === null) return;
-      const pin = v.trim();
-      if (pin && !/^\d{4}$/.test(pin)) return toast("숫자 4자리로 입력해 주세요.");
-      const { error } = await sb.from("students").update({ pin: pin || null }).eq("id", id);
-      if (error) return toast("저장 실패: " + error.message);
-      toast(pin ? `${name} 번호 ${pin} 로 설정` : `${name} 번호 삭제`);
-      loadStudents();
+    window.setPin = (id,name)=>{
+      const dlg=$("pinDialog");
+      $("pinTitle").textContent=name+" 학생 확인번호";
+      $("pinEntry").value="";
+      $("pinErr").textContent="";
+      dlg.dataset.student=id;
+      dlg.showModal();
+      $("pinEntry").focus();
     };
+    $("pinDialog").addEventListener("close",()=>{$("pinEntry").value="";delete $("pinDialog").dataset.student;});
+    $("pinClose").addEventListener("click",()=>$("pinDialog").close());
+    $("pinClear").addEventListener("click",()=>{
+      if(confirm("확인번호를 해제하면 이름만으로 일반 과제를 조회하고 제출할 수 있습니다. 해제할까요?")) savePin(null);
+    });
+    $("pinForm").addEventListener("submit",event=>{
+      event.preventDefault(); savePin($("pinEntry").value);
+    });
+    async function savePin(pin){
+      const dlg=$("pinDialog"),id=dlg.dataset.student;
+      if(!id||$("pinForm").inert)return;
+      $("pinForm").inert=true;
+      try {
+        const {error}=await sb.from("students").update({pin}).eq("id",id).select("id").single();
+        if(error)throw error;
+        if(dlg.dataset.student===id)dlg.close();
+        toast(pin?"학생 확인번호를 변경했습니다.":"학생 확인번호를 해제했습니다.");
+        await loadStudents();
+      }catch(_){
+        if(dlg.open)$("pinErr").textContent="저장 결과를 확인하지 못했습니다. 다시 시도해 주세요.";
+        else adminWarn("학생 명단을 새로고침해 주세요.");
+      }finally{$("pinForm").inert=false;}
+    }
 
     let nbAll = [];
     async function loadNotebox() {
-      const { data, error } = await sb.from("review_notes").select("*")
-        .order("created_at", { ascending: false });
-      if (error) { $("nbAdminList").innerHTML = `<p class="mini">불러오지 못했습니다: ${error.message}</p>`; return; }
-      nbAll = data || [];
+      const who=$("nbAdminWho").value;
+      try {
+        nbAll=await AM.readAll(()=>sb.from("review_notes").select("*",{count:"exact"}).order("created_at",{ascending:false}).order('id'));
+      } catch (_) {nbAll=[];$("nbAdminList").textContent="보관함을 불러오지 못했습니다.";return;}
       const names = [...new Set(nbAll.map(n => n.student_name))].sort();
       $("nbAdminWho").innerHTML = '<option value="">— 전체 —</option>' +
-        names.map(n => `<option value="${n}">${n}</option>`).join("");
+        names.map(n => `<option value="${adminEsc(n)}">${adminEsc(n)}</option>`).join("");
+      if(names.includes(who)) $("nbAdminWho").value=who;
       renderNotebox();
     }
     function renderNotebox() {
@@ -1354,6 +1424,7 @@ Q: 다음 질문
             <span class="mini">${src}</span>
             <span class="mini" style="margin-left:auto">${ans}${n.resolved ? " · 졸업" : ""}</span>
           </div>
+          ${n.reasoning?`<p class="mini">풀이 근거 · ${esc2(n.reasoning)}</p>`:''}
           ${n.note ? `<p style="margin:8px 0 0;font-size:14px;line-height:1.6">${esc2(n.note)}</p>`
                    : '<p class="mini" style="margin:8px 0 0">— 메모 없음 —</p>'}
         </div>`;
@@ -1405,35 +1476,56 @@ Q: 다음 질문
       toast("저장 완료 — 채점 화면에 즉시 반영됨");
     });
 
+    let questionsGen=0;
     async function loadQuestions() {
-      const { data, count } = await sb.from("questions")
-        .select("*", { count: "exact" })
-        .order("created_at", { ascending: false })
-        .range(0, qLimit - 1);
-      const rows = data || [];
-      $("qList").innerHTML = rows.length ? rows.map(q => `
-        <div class="set-item" style="${q.answered ? "opacity:.55" : ""}"><div>
-          <div class="code">${q.student_name}${q.answered ? ' <span class="pill">완료</span>' : ""}</div>
-          <div class="meta">${q.label || "(과제 정보 없음)"} · ${new Date(q.created_at).toLocaleString("ko-KR")}</div>
-          <div style="margin-top:7px;font-size:14.5px;line-height:1.7;white-space:pre-wrap">${
-            (q.question || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div></div>
-          <div style="display:flex;flex-direction:column;gap:7px">
-            <button class="btn ghost" style="padding:7px 13px;font-size:13px" onclick="qDone('${q.id}', ${!q.answered})">${q.answered ? "되돌리기" : "완료"}</button>
-            <button class="btn ghost" style="padding:7px 13px;font-size:13px" onclick="qDel('${q.id}')">삭제</button>
-          </div></div>`).join("") : '<p class="meta">아직 들어온 질문이 없습니다.</p>';
-      $("qMoreBtn").style.display = (count || 0) > qLimit ? "" : "none";
-      $("qMoreBtn").textContent = `더 보기 (총 ${count || 0}개)`;
+      const ticket=++questionsGen;
+      const pending=$("qPending").checked;
+      let query=sb.from("questions").select("id,student_name,label,question,answered,created_at",{count:"exact"});
+      if(pending) query=query.eq('answered',false);
+      const results=await Promise.allSettled([
+        query.order("created_at",{ascending:false}).order("id").range(0,qLimit-1),
+        pending?Promise.resolve(null):sb.from("questions").select("id",{count:"exact",head:true}).eq("answered",false)
+      ]);
+      if(ticket!==questionsGen)return;
+      const result=results[0].value;
+      const pendingResult=pending?result:results[1].value;
+      $("sumQuestions").textContent=pendingResult?.count==null?'—':pendingResult.count+'건';
+      $("qMoreBtn").hidden=true;
+      if(!result||result.error) { $("qList").textContent="질문 목록을 읽지 못했습니다. 다시 시도해 주세요."; return; }
+      const {data:rows,count}=result;
+      $("qList").innerHTML=rows.map(q=>`<div class="set-item"><div>
+        <div class="code">${adminEsc(q.student_name)} ${q.answered?'<span class="pill">완료</span>':''}</div>
+        <div class="meta">${adminEsc(q.label||'과제 정보 없음')} · ${kstText(q.created_at)}</div>
+        <p style="white-space:pre-wrap;margin-top:.45rem;">${adminEsc(q.question)}</p></div>
+        <div class="admin-subactions" data-question="${adminEsc(q.id)}">
+          <button class="admin-action" data-op="${q.answered?'undo':'done'}">${q.answered?'되돌리기':'완료'}</button>
+          <button class="admin-action warn" data-op="delete">삭제</button>
+        </div></div>`).join("")||`<p>${pending?'미답변 질문이':'등록된 질문이'} 없습니다.</p>`;
+      $("qMoreBtn").style.display="";
+      $("qMoreBtn").hidden=count<=qLimit;
+      $("qMoreBtn").textContent=`더 보기 (${rows.length} / ${count})`;
     }
-    $("qMoreBtn").addEventListener("click", () => { qLimit += 10; loadQuestions(); });
-    window.qDone = async (id, val) => {
-      await sb.from("questions").update({ answered: val }).eq("id", id);
-      toast(val ? "완료 처리됨" : "완료 해제됨"); loadQuestions();
-    };
-    window.qDel = async (id) => {
-      if (!confirm("이 질문을 삭제할까요?")) return;
-      await sb.from("questions").delete().eq("id", id);
-      toast("삭제됨"); loadQuestions();
-    };
+    $("qMoreBtn").addEventListener("click",()=>{qLimit+=10;loadQuestions();});
+    $("qPending").addEventListener("change",()=>{qLimit=10;loadQuestions();});
+    $("refreshQuestions").addEventListener("click",loadQuestions);
+    $("qList").addEventListener("click",async e=>{
+      const button=e.target.closest("button[data-op]");
+      if(!button || button.disabled)return;
+      const container=button.closest("[data-question]"),action=button.dataset.op;
+      const remove=action==='delete';
+      if(remove&&!confirm("이 질문을 삭제할까요?")) return;
+      container.querySelectorAll('button').forEach(btn=>btn.disabled=true);
+      try {
+        const q=remove?sb.from("questions").delete():sb.from("questions").update({answered:action==="done"});
+        const {data,error}=await q.eq("id",container.dataset.question).select("id").single();
+        if(error||!data)throw error||new Error();
+        toast(remove?"질문을 삭제했습니다.":action==="done"?"답변 완료로 변경했습니다.":"미답변으로 변경했습니다.");
+        await loadQuestions();
+        window.AdminStudyDashboard.refresh();
+      } catch (_) { alert("질문 상태를 저장하지 못했습니다. 다시 확인해 주세요."); }
+      finally { container.querySelectorAll('button').forEach(btn=>btn.disabled=false); }
+    });
+
 
     async function loadPerfectEditor() {
       const { data } = await sb.from("site_content").select("content").eq("key", "perfect_msgs").maybeSingle();
@@ -1637,181 +1729,177 @@ Q: 다음 질문
       toast("저장 완료 — 사이트에 즉시 반영됨");
     });
 
-    // ---- 학생별 리포트 ----
-    const rate = (s) => s.total ? Math.round(s.score / s.total * 100) : 0;
-    $("rpBtn").addEventListener("click", showReport);
-    $("rpName").addEventListener("keydown", (e) => { if (e.key === "Enter") showReport(); });
-    async function showReport() {
-      const name = $("rpName").value.trim();
-      const box = $("rpBox");
-      if (!name) { box.innerHTML = '<p class="meta">이름을 입력하세요.</p>'; return; }
-      const { data } = await sb.from("submissions").select("*")
-        .ilike("student_name", `%${name}%`).order("created_at", { ascending: true }).limit(500);
-      if (!data || !data.length) { box.innerHTML = '<p class="meta">제출 기록이 없습니다.</p>'; return; }
-      const avg = Math.round(data.reduce((x, s) => x + rate(s), 0) / data.length);
-      let trend = "추이 계산에는 4회 이상 필요";
-      if (data.length >= 4) {
-        const half = Math.floor(data.length / 2);
-        const a1 = Math.round(data.slice(0, half).reduce((x, s) => x + rate(s), 0) / half);
-        const a2 = Math.round(data.slice(half).reduce((x, s) => x + rate(s), 0) / (data.length - half));
-        trend = `전반 평균 ${a1}% → 후반 평균 ${a2}% (${a2 >= a1 ? "+" : ""}${a2 - a1}%p)`;
-      }
-      const wc = {};
-      data.forEach(s => (s.wrong_questions || []).forEach(n => {
-        const k = `${s.label || s.set_code || "?"} · ${n}번`;
-        wc[k] = (wc[k] || 0) + 1;
-      }));
-      const topWrong = Object.entries(wc).filter(([,c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 8);
-      const recent = data.slice(-15).reverse();
-      box.innerHTML = `
-        <div class="set-item"><div>
-          <div class="code">${name} <span class="pill">제출 ${data.length}회 · 평균 정답률 ${avg}%</span></div>
-          <div class="meta">${trend}</div></div></div>
-        ${recent.map(s => `
-          <div class="set-item"><div style="width:100%">
-            <div class="code">${s.score}/${s.total} <span class="mini">(${rate(s)}%)</span></div>
-            <div class="meta">${s.label || s.set_code || ""} · ${new Date(s.created_at).toLocaleDateString("ko-KR")}</div>
-            <div style="height:6px;background:var(--line);border-radius:3px;margin-top:6px"><div style="height:6px;width:${rate(s)}%;background:var(--jumuk);border-radius:3px"></div></div>
-          </div></div>`).join("")}
-        ${data.length > 15 ? `<p class="meta">최근 15회만 표시 (전체 ${data.length}회)</p>` : ""}
-        ${topWrong.length ? `<div class="set-item"><div><div class="code">반복해서 틀린 문항 (2회 이상)</div><div class="meta">${topWrong.map(([k, c]) => `${k} — ${c}회`).join("<br>")}</div></div></div>` : ""}`;
-    }
-
-    // ---- 오답 통계 ----
-    let statData = [];
-    async function loadStats() {
-      const { data } = await sb.from("submissions").select("label,set_code,wrong_questions")
-        .order("created_at", { ascending: false }).limit(1000);
-      statData = data || [];
-      const groups = {};
-      statData.forEach(s => { const k = s.label || s.set_code || "(무제)"; groups[k] = (groups[k] || 0) + 1; });
-      const opts = Object.entries(groups).sort((a, b) => b[1] - a[1]);
-      $("stSel").innerHTML = '<option value="">— 선택 —</option>' +
-        opts.map(([k, c]) => `<option value="${k.replace(/"/g, "&quot;")}">${k} (제출 ${c}회)</option>`).join("");
-      if (!opts.length) $("stSel").innerHTML = '<option value="">아직 제출 기록이 없습니다</option>';
-    }
-    $("stSel").addEventListener("change", () => {
-      const k = $("stSel").value, box = $("stBox");
-      if (!k) { box.innerHTML = ""; return; }
-      const subs = statData.filter(s => (s.label || s.set_code || "(무제)") === k);
-      const n = subs.length;
-      const miss = {};
-      subs.forEach(s => (s.wrong_questions || []).forEach(q => miss[q] = (miss[q] || 0) + 1));
-      const items = Object.entries(miss).map(([q, c]) => [+q, c]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-      box.innerHTML = items.length ? items.map(([q, c]) => {
-        const pct = Math.round(c / n * 100);
-        return `<div class="edit-row"><div class="qno">${q}번</div><div style="width:100%">
-          <div class="mini">${c}/${n}명 오답 (${pct}%)</div>
-          <div style="height:6px;background:var(--line);border-radius:3px;margin-top:4px"><div style="height:6px;width:${pct}%;background:${pct >= 50 ? "var(--jumuk)" : "var(--gold)"};border-radius:3px"></div></div>
-        </div></div>`;
-      }).join("") : '<p class="meta">이 과제에서 틀린 문항이 없습니다.</p>';
-    });
-
-    // ---- CSV 내보내기 ----
-    $("csvBtn").addEventListener("click", async () => {
-      $("csvBtn").disabled = true; $("csvBtn").textContent = "내보내는 중…";
-      try {
-        let all = [], from = 0;
-        while (true) {
-          const { data, error } = await sb.from("submissions").select("*")
-            .order("created_at", { ascending: true }).range(from, from + 999);
-          if (error) throw error;
-          all = all.concat(data || []);
-          if (!data || data.length < 1000) break;
-          from += 1000;
+    // Student report and item analysis use exact names and retain older records.
+    let reportVersion=0, statsVersion=0, stats=[];
+    $("rpBtn").addEventListener("click",showReport);
+    $("rpName").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)showReport();});
+    $("rpName").addEventListener("input",()=>{reportVersion++;$("rpBox").replaceChildren();});
+    async function showReport(){
+      const name=$("rpName").value.trim(), box=$("rpBox"), version=++reportVersion;
+      if(!name){box.textContent="조회할 학생 이름을 입력해 주세요.";return;}
+      box.textContent="전체 제출 내역을 집계하고 있습니다.";
+      try{
+        const rows=await AM.readAll(()=>sb.from("submissions").select("id,created_at,set_code,label,score,total,wrong_questions",{count:"exact"}).eq("student_name",name).order("created_at").order("id"));
+        if(version!==reportVersion)return;
+        if(!rows.length){box.textContent="이 이름으로 제출한 기록이 없습니다.";return;}
+        const ordinary=rows.filter(r=>!AM.isRetry(r)), half=Math.floor(ordinary.length/2);
+        const percent=r=>AM.weightedAccuracy(r)==null?'기록 없음':AM.weightedAccuracy(r)+'%';
+        const first=ordinary.slice(0,half), second=ordinary.slice(half);
+        const wrong=new Map();
+        for(const row of rows){
+          const label=AM.baseLabel(row);
+          for(const n of new Set(row.wrong_questions||[])){
+            const key=JSON.stringify([row.set_code||label,n]);
+            if(!wrong.has(key))wrong.set(key,{label,n,count:0});
+            wrong.get(key).count++;
+          }
         }
-        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-        const head = ["제출일시", "학생", "과제", "점수", "총문항", "정답률(%)", "틀린문항", "오답상세(문항:고른답→정답)", "제출답안"];
-        const lines = [head.join(",")].concat(all.map(s => [
-          esc(new Date(s.created_at).toLocaleString("ko-KR")), esc(s.student_name),
-          esc(s.label || s.set_code || ""), s.score, s.total,
-          s.total ? Math.round(s.score / s.total * 100) : 0,
-          esc((s.wrong_questions || []).join(" ")),
-          esc(Array.isArray(s.wrong_detail) ? s.wrong_detail.map(w => `${w.n}:${w.p}→${w.a}`).join(" ") : ""),
-          esc((s.answers || []).join(" "))
-        ].join(",")));
-        const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = `제출기록_${new Date().toISOString().slice(0, 10)}.csv`;
-        link.click(); URL.revokeObjectURL(link.href);
-        toast(`${all.length}건 내보내기 완료`);
-      } catch (e) {
-        alert("내보내기 실패: " + e.message);
-      } finally {
-        $("csvBtn").disabled = false; $("csvBtn").textContent = "CSV 내보내기";
-      }
+        const repeated=[...wrong.values()].filter(w=>w.count>1).sort((a,b)=>b.count-a.count);
+        box.innerHTML=`<article class="admin-task"><h3>${adminEsc(name)} · 일반 풀이 정답률 ${percent(ordinary)}</h3>
+          <p>일반 풀이 ${ordinary.length}회 · 재풀이 ${rows.length-ordinary.length}회</p>
+          <p class="mini">일반 풀이의 전체 정답 수를 전체 문항 수로 나눈 값입니다.</p>
+          ${half>=2?`<p>전반 ${percent(first)} → 후반 ${percent(second)}</p>`:''}
+          ${repeated.length?`<details><summary>두 번 이상 틀린 문항 · 재풀이 포함</summary>${repeated.map(w=>`<p>${adminEsc(w.label)} · ${adminEsc(w.n)}번 · ${w.count}회</p>`).join('')}</details>`:''}
+          </article><p class="mini">최근 ${Math.min(15,rows.length)}회 · 전체 ${rows.length}회</p>${rows.slice(-15).reverse().map(r=>`<div class="set-item"><div>${adminEsc(r.label||r.set_code)}<div class="meta">${kstText(r.created_at)}</div></div><strong>${adminEsc(r.score)}/${adminEsc(r.total)}</strong></div>`).join('')}`;
+      }catch(_){if(version===reportVersion)box.textContent='리포트를 읽지 못했습니다. 다시 시도해 주세요.';}
+    }
+
+    async function loadStats(){
+      const version=++statsVersion;
+      $("stSel").innerHTML='<option value="">통계 집계 중</option>';
+      $("stBox").replaceChildren();
+      try {
+        const rows=await AM.readAll(()=>sb.from("submissions").select("student_name,label,set_code,wrong_questions,created_at",{count:"exact"}).order("created_at").order("id"));
+        if(version!==statsVersion)return;
+        stats=AM.firstAttempts(rows);
+        $("stSel").innerHTML=`<option value="">${stats.length?'과제 또는 세트 선택':'제출 기록이 없습니다.'}</option>`+
+          stats.map((group,i)=>`<option value="${i}">${adminEsc(group.label)} · ${group.code?adminEsc(group.code):'교재'} · ${group.count}명</option>`).join('');
+      } catch (_) {if(version===statsVersion)$("stSel").innerHTML='<option value="">통계 조회 실패 · 다시 시도해 주세요.</option>';}
+    }
+    $("reloadStats").addEventListener("click",loadStats);
+    $("stSel").addEventListener("change",()=>{
+      const group=stats[$("stSel").value];
+      if(!group){$("stBox").replaceChildren();return;}
+      const {count,unknown,misses}=group;
+      $("stBox").innerHTML=(unknown?`<p class="mini">오답 정보가 없는 ${unknown}명은 집계에서 제외했습니다.</p>`:'')+
+        (misses.map(([q,c])=>{
+          const pct=Math.round(100*c/count);
+          return `<div class="edit-row"><strong>${q}번</strong><div><p>${c} / ${count}명 오답 (${pct}%)</p><progress style="width:100%" max="${count}" value="${c}"></progress></div></div>`;
+        }).join('')||`<p>${count?'틀린 문항이 없습니다.':'집계할 기록이 없습니다.'}</p>`);
     });
 
-    let subTimer = null;
-    const SUB_PAGE = 20;
-    let subPage = 0, subName = "";
-    const CIRC = ["①","②","③","④","⑤"];
-
-    $("subFilter").addEventListener("input", () => {
-      clearTimeout(subTimer);
-      subTimer = setTimeout(() => { subName = $("subFilter").value.trim(); subPage = 0; refreshSubs(); }, 300);
+    // CSV and results always share the same exact student and KST date filters.
+    let subTimer, subPage=0, subVersion=0;
+    const SUB_PAGE=20;
+    function submissionFilter() {
+      const name=$("subFilter").value.trim(), from=$("subFrom").value, to=$("subTo").value;
+      if(from && to && from>to)throw new Error("시작일과 종료일을 확인해 주세요.");
+      const start=from?AM.bounds(from,from).startISO:null, end=to?AM.bounds(to,to).endISO:null;
+      return {name,from,to,start,end};
+    }
+    function submissionQuery(filter, csv=false) {
+      let q=sb.from("submissions").select("id,student_name,created_at,label,set_code,score,total,wrong_questions,wrong_detail,part_times"+(csv?",answers":""),{count:"exact"});
+      if(filter.name)q=q.eq("student_name",filter.name);
+      if(filter.start)q=q.gte("created_at",filter.start);
+      if(filter.end)q=q.lt("created_at",filter.end);
+      return q.order("created_at",{ascending:csv}).order("id",{ascending:csv});
+    }
+    $("csvBtn").addEventListener("click",async()=>{
+      const btn=$("csvBtn");
+      if(btn.disabled)return;
+      btn.disabled=true;
+      try {
+        const f=submissionFilter();
+        const scope=`${f.name||'모든 학생'} · ${f.from||'처음'} - ${f.to||'현재'}`;
+        if(!confirm(`${scope}\n이 조건에 해당하는 모든 제출 기록과 답안을 CSV로 내보낼까요?`))return;
+        btn.textContent="내보내는 중…";
+        const all=await AM.readAll(()=>submissionQuery(f,true));
+        if(!all.length)return toast("내보낼 기록이 없습니다.");
+        const head=["제출일시(KST)","학생","과제","점수","총문항","정답률(%)","틀린문항","오답상세(문항·고른답→정답)","제출답안"];
+        const lines=[head,...all.map(s=>[
+          kstText(s.created_at),s.student_name,s.label||s.set_code,s.score,s.total,s.total?Math.round(100*s.score/s.total):"",
+          (s.wrong_questions||[]).join(" "), (s.wrong_detail||[]).map(w=>`${w.n}:${w.p}→${w.a}`).join(" "), (s.answers||[]).join(" ")
+        ])].map(row=>row.map(AM.csvField).join(","));
+        const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+        const link=document.createElement("a");
+        link.href=URL.createObjectURL(blob);
+        link.download=`제출기록_${f.name?'개인':'전체'}_${AM.kstDate(new Date())}.csv`;
+        link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+        toast(`${all.length}건을 내보냈습니다.`);
+      }catch(_){alert("내보내기에 실패했습니다. 필터와 연결 상태를 확인해 주세요.");}
+      finally{btn.disabled=false;renderChips();}
     });
-
-    function renderChips() {
-      const chip = (label, val) => `<button type="button" class="btn ghost" style="padding:6px 13px;font-size:13px${
-        subName === val ? ";background:var(--ink);color:var(--paper);border-color:var(--ink)" : ""}"
-        onclick="pickStudent('${val.replace(/'/g, "\\'")}')">${label}</button>`;
-      $("subChips").innerHTML = chip("전체", "") + students.map(s => chip(s.name, s.name)).join("");
+    function renderChips(){
+      const name=$("subFilter").value.trim();
+      const chip=(label,value)=>`<button class="admin-action" data-student="${adminEsc(value)}" aria-pressed="${value===name}">${adminEsc(label)}</button>`;
+      $("subChips").innerHTML=chip("전체","")+students.map(s=>chip(s.name,s.name)).join("");
+      if(!$("csvBtn").disabled)$("csvBtn").textContent=name||$("subFrom").value||$("subTo").value?"조회 결과 CSV":"전체 CSV 내보내기";
     }
-    window.pickStudent = (name) => {
-      subName = name; subPage = 0; $("subFilter").value = name; refreshSubs();
-    };
-
-    function wrongText(s) {
-      if (Array.isArray(s.wrong_detail) && s.wrong_detail.length) {
-        return s.wrong_detail.map(w =>
-          `${w.n}번 <b style="color:var(--jumuk)">${CIRC[w.p-1] || w.p}</b> → 정답 ${CIRC[w.a-1] || w.a}`).join(" · ");
-      }
-      return (s.wrong_questions && s.wrong_questions.length) ? s.wrong_questions.join(", ") + "번" : "없음";
-    }
-    // 실전 모의고사 파트별 소요 시간 — 학생이 적었을 때만 한 줄 붙는다
-    function timesText(s) {
-      const pt = s.part_times;
-      if (!pt || typeof pt !== "object" || !Object.keys(pt).length) return "";
-      const esc2 = (t) => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-      const items = Object.entries(pt).map(([k, v]) => `${esc2(k)} <b>${v}</b>`).join(" · ");
-      const sum = Object.values(pt).reduce((a, b) => a + (Number(b) || 0), 0);
-      return `<div class="meta" style="margin-top:3px">⏱ ${items} <span style="color:var(--jumuk);font-weight:600">— 합 ${Math.round(sum * 10) / 10}분</span></div>`;
-    }
-
+    function resetSubs() {clearTimeout(subTimer);subPage=0;refreshSubs();}
+    $("subFilter").addEventListener("input",()=>{clearTimeout(subTimer);subVersion++;renderChips();$("subList").textContent='검색 중…';$("subPager").replaceChildren();subTimer=setTimeout(resetSubs,280);});
+    ["subFrom","subTo"].forEach(id=>$(id).addEventListener("change",resetSubs));
+    $("subReset").addEventListener("click",()=>{["subFrom","subTo","subFilter"].forEach(id=>$(id).value="");resetSubs();});
+    $("subChips").addEventListener("click",event=>{
+      const btn=event.target.closest("button[data-student]");
+      if(!btn)return;
+      $("subFilter").value=btn.dataset.student;resetSubs();
+    });
     async function refreshSubs() {
+      const version=++subVersion;
       renderChips();
-      let q = sb.from("submissions").select("*", { count: "exact" }).order("created_at", { ascending: false });
-      if (subName) q = q.ilike("student_name", `%${subName}%`);
-      const { data, count } = await q.range(subPage * SUB_PAGE, subPage * SUB_PAGE + SUB_PAGE - 1);
-      const total = count || 0;
-      $("subList").innerHTML = (data || []).map(s => `
-        <div class="set-item"><div>
-          <div class="code">${s.student_name} <span class="pill">${s.score}/${s.total}</span></div>
-          <div class="meta">${s.label || s.set_code || ""} · ${new Date(s.created_at).toLocaleString("ko-KR")}</div>
-          <div class="meta" style="margin-top:3px">틀린 문항 ${wrongText(s)}</div>
-          ${timesText(s)}</div>
-          <button class="btn ghost" style="padding:8px 14px;font-size:13px" onclick="delSub('${s.id}')">삭제</button></div>`
-      ).join("") || '<p class="meta">기록이 없습니다.</p>';
-
-      const pages = Math.max(1, Math.ceil(total / SUB_PAGE));
-      $("subPager").innerHTML = total > SUB_PAGE
-        ? `<button class="btn ghost" style="padding:7px 14px;font-size:13px" ${subPage === 0 ? "disabled" : ""} onclick="subMove(-1)">← 이전</button>
-           <span class="mini">${subPage + 1} / ${pages} 페이지 · 총 ${total}건</span>
-           <button class="btn ghost" style="padding:7px 14px;font-size:13px" ${subPage >= pages - 1 ? "disabled" : ""} onclick="subMove(1)">다음 →</button>`
-        : (total ? `<span class="mini">총 ${total}건</span>` : "");
+      $("subPager").replaceChildren();
+      $("subList").textContent='제출 기록을 불러오는 중입니다.';
+      try {
+        const filter=submissionFilter();
+        const { data, count, error } = await submissionQuery(filter).range(subPage * SUB_PAGE, (subPage+1)*SUB_PAGE-1);
+        if(version!==subVersion)return;
+        if(error||!data)throw error||new Error();
+        const pages=Math.max(1,Math.ceil(count/SUB_PAGE));
+        if(subPage>=pages){subPage=pages-1;return refreshSubs();}
+        $("subList").innerHTML=data.map(s=>{
+          const wrong=Array.isArray(s.wrong_detail)&&s.wrong_detail.length?s.wrong_detail.map(w=>`${w.n}번 · ${w.p} → 정답 ${w.a}`).join(' / '):Array.isArray(s.wrong_questions)?s.wrong_questions.join(', ')||'없음':'기록 없음';
+          const times=Object.entries(s.part_times||{}).filter(([,v])=>Number.isFinite(+v)&&+v>0);
+          const total=Math.round(times.reduce((n,[,v])=>n+Number(v),0)*10)/10;
+          return `<div class="set-item"><div>
+            <div class="code">${adminEsc(s.student_name)} <span class="pill">${adminEsc(s.score)}/${adminEsc(s.total)}</span></div>
+            <div class="meta">${adminEsc(s.label||s.set_code)} · ${kstText(s.created_at)}</div>
+            <div class="meta">틀린 문항 · ${adminEsc(wrong)}</div>
+            ${times.length?`<div class="meta">${adminEsc(times.map(([k,v])=>k+' '+v+'분').join(' · '))} · 합 ${total}분</div>`:''}
+            </div><button class="admin-action warn" data-remove="${adminEsc(s.id)}">삭제</button></div>`;
+        }).join("")||'<p>조건에 맞는 제출 기록이 없습니다.</p>';
+        $("subPager").innerHTML=count>SUB_PAGE ? `<button class="admin-action" data-move="-1" ${subPage===0?'disabled':''}>이전</button><span class="mini">${subPage+1} / ${pages} · 총 ${count}건</span><button class="admin-action" data-move="1" ${subPage+1>=pages?'disabled':''}>다음</button>` : `<span class="mini">총 ${count}건</span>`;
+      }catch(_){if(version===subVersion)$("subList").textContent="조회할 수 없습니다. 날짜와 연결 상태를 확인해 주세요.";}
     }
-    window.subMove = (d) => { subPage = Math.max(0, subPage + d); refreshSubs(); window.scrollTo({ top: $("subList").offsetTop - 80, behavior: "smooth" }); };
+    $("subPager").addEventListener("click",e=>{
+      const btn=e.target.closest("button[data-move]");
+      if(!btn||btn.disabled)return;
+      subPage=Math.max(0,subPage+Number(btn.dataset.move));
+      refreshSubs();$("subFilter").scrollIntoView({block:"center"});
+    });
+    $("subList").addEventListener("click",async e=>{
+      const btn=e.target.closest("button[data-remove]");
+      if(!btn||btn.disabled||!confirm("이 제출 기록을 삭제할까요? 삭제하면 복구하기 어렵습니다."))return;
+      btn.disabled=true;
+      try {
+        const {data,error}=await sb.from("submissions").delete().eq("id",btn.dataset.remove).select("id").single();
+        if(error||!data)throw error||new Error();
+        toast("제출 기록을 삭제했습니다.");
+        await Promise.allSettled([refreshSubs(),refreshSets(),window.AdminStudyDashboard.refresh()]);
+      }catch(_){alert("삭제 결과를 확인하지 못했습니다. 제출 기록을 다시 조회해 주세요.");}
+      finally{btn.disabled=false;}
+    });
 
-    window.delSub = async (id) => {
-      if (!confirm("이 제출 기록을 삭제할까요?")) return;
-      const { error } = await sb.from("submissions").delete().eq("id", id);
-      if (error) return alert("삭제 실패: " + error.message + "\n(setup4.sql 실행이 필요할 수 있습니다)");
-      toast("기록 삭제됨"); await refreshSubs();
-    };
+    document.addEventListener("DOMContentLoaded",async()=>{
+      try {
+        const {data,error}=await sb.auth.getSession();
+        if(error)throw error;
+        if(data.session)await showAdmin();
+      } catch (_) {msg($("loginErr"),"로그인 상태를 확인하지 못했습니다. 다시 시도해 주세요.",true);}
+    });
 
-    sb.auth.getSession().then(({ data }) => { if (data.session) showAdmin(); });
   </script>
+  <script src="admin-reasons.js?v=20261212"></script>
+  <script src="column-model.js?v=20261212"></script>
+  <script src="editorial.js?v=20261212"></script>
 </body>
 </html>

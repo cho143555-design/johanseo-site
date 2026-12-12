@@ -7,7 +7,7 @@
   if (!tools || !nav) return;
 
   const groups = [
-    { id: 'admin-class', name: '수업 기록', description: '제출 내역부터 질문과 복습할 문제까지.', controls: ['subFilter', 'qList', 'nbAdminList', 'rpName', 'stSel'] },
+    { id: 'admin-class', name: '기록과 질문', description: '풀이 근거와 채점 내역, 미답변 질문을 확인합니다.', controls: ['subFilter', 'qList', 'nbAdminList', 'rpName', 'stSel'] },
     { id: 'admin-students', name: '학생과 과제', description: '학생별 교재를 정하고, 과제를 내고 확인하세요.', controls: ['stuName', 'bkMaterial', 'setList'] },
     { id: 'admin-materials', name: '교재 관리', description: '교재와 정답, 직접 만든 학습지를 관리하세요.', controls: ['matList', 'bulkText', 'edMat', 'setCode'] },
     { id: 'admin-home', name: '홈페이지 편집', description: '소개와 수업 안내, 칼럼을 관리하세요.', controls: ['heroText', 'teacherText', 'lessonsText', 'colText', 'faqText'] },
@@ -16,7 +16,7 @@
 
   const originalTools = [...tools.children].filter(node => node.matches('details.faq-item'));
   const groupedTools = new Set();
-  const navigation = [{ id: 'studyDashboard', name: '숙제 확인' }];
+  const navigation = [{ id: 'studyDashboard', name: '학생별 현황' }];
 
   groups.forEach(group => {
     const details = group.controls.map(id => document.getElementById(id)?.closest('details.faq-item'))
@@ -62,31 +62,30 @@
   nav.hidden = false;
 
   function markCurrent() {
-    const target = window.location.hash || '#studyDashboard';
-    nav.querySelectorAll('a').forEach(link => {
-      if (link.getAttribute('href') === target) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
+    const requested = document.getElementById(location.hash.slice(1));
+    const section = requested?.closest('.admin-tool-group, #studyDashboard');
+    const active = section || document.getElementById('studyDashboard');
+    [...tools.children].forEach(panel => {
+      if (panel.matches('.admin-tool-group, #studyDashboard')) panel.hidden = panel !== active;
     });
+    const details = requested?.closest('details');
+    if (details) details.open = true;
+    nav.querySelectorAll('a').forEach(link => {
+      if (link.hash === '#' + active.id) {
+        link.setAttribute('aria-current','page');
+        if(nav.scrollWidth > nav.clientWidth) nav.scrollLeft=link.offsetLeft - nav.offsetLeft - 10;
+      } else link.removeAttribute('aria-current');
+    });
+    document.dispatchEvent(new CustomEvent('admin:page',{detail:active.id}));
   }
-  window.addEventListener('hashchange', markCurrent);
+  window.addEventListener('hashchange', () => {
+    markCurrent();
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'});
+  });
   markCurrent();
-
+  window.AdminNavigation={refresh:markCurrent};
   [['subFilter', '제출 기록에서 학생 이름 검색'], ['stuName', '추가할 학생 이름'], ['rpName', '리포트를 조회할 학생 이름'], ['nbAdminWho', '보관함 학생 선택']].forEach(([id, label]) => {
     document.getElementById(id)?.setAttribute('aria-label', label);
   });
 })();
 
-/* Read-only reasoning review; existing admin handlers remain unchanged. */
-(() => {
-  if (!document.getElementById('adminTools')) return;
-  const script = document.createElement('script');
-  script.src = '/admin-reasons.js?v=ppajak-reasons-1';
-  script.async = false;
-  script.onerror = () => {
-    const note = document.createElement('p');
-    note.textContent = '풀이 근거 확인 기능을 불러오지 못했습니다. 새로고침해 주세요.';
-    note.setAttribute('role', 'alert');
-    document.getElementById('adminTools').prepend(note);
-  };
-  document.head.append(script);
-})();

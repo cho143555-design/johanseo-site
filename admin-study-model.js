@@ -277,5 +277,100 @@
     return result;
   }
 
-  return { kstDate: kstDate, addDays: addDays, period: period, bounds: bounds, isRetry: isRetry, baseLabel: baseLabel, summarize: summarize, homeworkOverview: homeworkOverview };
+  // Deterministic paging, even if PostgREST caps results below the requested range.
+  async function readAll(queryFactory, size = 500) {
+    const rows = [];
+    while (true) {
+      const { data, error, count } = await queryFactory().range(rows.length, rows.length + size - 1);
+      if (error) throw error;
+      if (!Array.isArray(data)) throw new Error('기록을 불러오지 못했습니다.');
+      rows.push(...data);
+      if (count != null && rows.length >= count) break;
+      if (!data.length) {
+        if (count != null && rows.length < count) throw new Error('일부 기록을 불러오지 못했습니다. 다시 조회해 주세요.');
+        break;
+      }
+      if (count == null && data.length < size) break;
+    }
+    return rows;
+  }
+
+  function dueISO(value) {
+    if (!value) return null;
+    if (!/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new Error('마감일과 시간을 확인해 주세요.');
+    dateValue(value.slice(0,10));
+    return new Date(value + ':00+09:00').toISOString();
+  }
+
+  function assignmentRows(sets, targets, attempts, name, now = Date.now()) {
+    const byCode = new Map(sets.map(set => [set.set_code, set]));
+    const submitted = new Map(), latest = new Map(), loose = new Map();
+    // A historical grade with the same scope is evidence to review, never an automatic match.
+    const scopeKey=(who, title, total)=>JSON.stringify([who,title,total]);
+    const pad=n=>String(n).padStart(3,'0');
+    for (const row of attempts) {
+      if (!row.set_code) {
+        if (!isRetry(row)) {
+          const k=scopeKey(row.student_name,row.label,row.total);
+          if (timestamp(row.created_at) > (loose.get(k) ?? -Infinity)) loose.set(k,timestamp(row.created_at));
+        }
+        continue;
+      }
+      const key = JSON.stringify([row.student_name, row.set_code]);
+      if (!latest.has(key) || timestamp(latest.get(key).created_at) <= timestamp(row.created_at)) latest.set(key,row);
+      if (isRetry(row)) continue;
+      const saved = submitted.get(key);
+      if (!saved || timestamp(row.created_at) < timestamp(saved.created_at)) submitted.set(key, row);
+    }
+    return targets.filter(t => (!name || t.student_name === name) && byCode.has(t.set_code)).map(t => {
+      const set = byCode.get(t.set_code);
+      const key=JSON.stringify([t.student_name, t.set_code]);
+      const submission = submitted.get(key);
+      const last=latest.get(key);
+      const remaining=last?wrongCount(last):null;
+      const due = timestamp(set.due_at);
+      const late = Number.isFinite(due) && (submission ? timestamp(submission.created_at) : timestamp(now)) > due;
+      const section=set.section || (set.start_no && (pad(set.start_no)+'~'+pad(set.start_no+set.question_count-1)));
+      const scope=[set.material,set.chapter,section].join(' ');
+      const candidate=!!(!submission && section && loose.get(scopeKey(t.student_name,scope,set.question_count)) >= timestamp(set.created_at));
+      const status = submission ? (late ? "기한 후 제출" : "제출") : candidate ? "동일 범위 채점 · 확인 필요" : (late ? "기한 지남" : "미제출");
+      return { set, name: t.student_name, submission, status, remaining, candidate, date: kstDate(set.due_at || set.created_at) };
+    }).sort((a,b) => Number(!!a.submission) - Number(!!b.submission) || a.date.localeCompare(b.date));
+  }
+
+  function weightedAccuracy(rows) {
+    const regular = rows.filter(row => !isRetry(row) && Number.isFinite(row.score) && Number.isFinite(row.total) && row.total > 0);
+    const total = regular.reduce((n, row) => n + row.total, 0);
+    return total ? Math.round(100 * regular.reduce((n, row) => n + scoreOf(row), 0) / total) : null;
+  }
+
+  function firstAttempts(rows) {
+    const groups = new Map();
+    for (const row of rows) {
+      if (!row.student_name || isRetry(row)) continue;
+      const key = JSON.stringify([row.set_code || null, row.set_code ? null : baseLabel(row)]);
+      if (!groups.has(key)) groups.set(key, { label: baseLabel(row), code: row.set_code, students: new Map() });
+      const group = groups.get(key);
+      const previous = group.students.get(row.student_name);
+      if (!previous || timestamp(row.created_at) < timestamp(previous.created_at)) group.students.set(row.student_name, row);
+    }
+    return [...groups.values()].map(group => {
+      const misses = new Map();
+      let count = 0;
+      for (const row of group.students.values()) {
+        const wrong = wrongQuestions(row);
+        if (!wrong) continue;
+        count++;
+        for (const n of wrong) misses.set(n, (misses.get(n) || 0) + 1);
+      }
+      return { label:group.label, code:group.code, count, unknown:group.students.size-count, misses:[...misses].sort((a,b)=>b[1]-a[1] || a[0]-b[0]) };
+    }).sort((a,b)=>b.count-a.count || koreanOrder(a.label,b.label));
+  }
+
+  function csvField(value) {
+    const s = String(value ?? "");
+    return '"' + (/^[\s\uFEFF]*[=+@-]/.test(s) ? "'" : "") + s.replace(/"/g,'""') + '"';
+  }
+
+  return { readAll, dueISO, assignmentRows, weightedAccuracy, firstAttempts, csvField, kstDate: kstDate, addDays: addDays, period: period, bounds: bounds, isRetry: isRetry, baseLabel: baseLabel, summarize: summarize, homeworkOverview: homeworkOverview };
 });
