@@ -19,7 +19,8 @@ function run(preview){
    getAttribute(k){return this.attrs[k]},setAttribute(k,v){this.attrs[k]=v},
    querySelectorAll(){return []},querySelector(){return null},addEventListener(){}};
  node('photo').attrs.src='/profile.webp?v=0e3e853d1da0';
- const document={getElementById:node,addEventListener:(k,f)=>listeners[k]=f};
+ const liveIds=new Set(Array.from(html.matchAll(/\sid="([^"]+)"/g),m=>m[1]));
+ const document={getElementById:id=>liveIds.has(id)?node(id):null,addEventListener:(k,f)=>listeners[k]=f};
  const location={origin:'https://johanseo.com',hash:'',search:preview?'?preview=1':''};
  const window={parent,ColumnModel,addEventListener:(k,f)=>listeners[k]=f,SUPABASE_URL:'https://content.invalid',SUPABASE_ANON_KEY:'test'};
  window.top=preview?parent:window;
@@ -52,29 +53,32 @@ test('Public view reads saved copy and click body contains just the event name',
  assert.deepEqual(JSON.parse(api.at(-1).options.body),{p_event:'consult_top'});
  assert.equal(api.at(-1).options.referrerPolicy,'no-referrer');
 });
-test('Static lesson follows the published column and both prompts work without a script',()=>{
- const archive=read('columns.html').replaceAll('<b>','<strong>').replaceAll('</b>','</strong>');
- for(const id of ['negativeText','positiveText','sampleRule']){
-   const quote=html.match(new RegExp('<p id="'+id+'">(.+?)</p>'))?.[1];
-   assert.ok(quote?.length>30 && archive.includes('<p>'+quote+'</p>'),id);
- }
- assert.equal(html.match(/id="sampleLink" href="([^"]+)"/)?.[1],ColumnModel.legacy('#article-5'));
- for(const id of ['negative','positive']){
-   assert.ok(html.includes('name="prompt" id="'+id+'" type="radio"'));
-   assert.ok(html.includes('<label for="'+id+'">'));
-   assert.ok(read('home.css').includes('#'+id+':checked~.sample-explanation #'+(id==='negative'?'positive':'negative')+'Text'));
- }
+test('Course rows stay informational, removing the preview also removes its handlers',()=>{
+ const courses=html.slice(html.indexOf('id="curriculum"'),html.indexOf('id="teacher"'));
+ assert.equal((courses.match(/<article>/g)||[]).length,2);
+ assert.doesNotMatch(courses,/<a\s|<button|<input|미리보기/);
+ for(const file of ['index.html','home.js','home.css']) assert.doesNotMatch(read(file),/시험\s*범위로\s*상담하기|문학\s*수업\s*미리보기|sampleJump|sampleTitle|id="sample"|#sample\b|\.sample\b|negativeText|positiveText/);
+ assert.ok(read('columns.html').includes('문학 시간 단축'));
 });
-test('Changing or retiring a column updates its teaching sample without publishing editor markup',async()=>{
+test('Only the instructor portrait and the school award appear as static images. Scores are separate, anonymous text.',()=>{
+ const images=[...html.matchAll(/<img [^>]*src="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(images,['/profile.webp?v=0e3e853d1da0','/brand/korean-awards.webp']);
+ const records=html.slice(html.indexOf('id="records"'),html.indexOf('id="curriculum"'));
+ assert.match(records,/강사<\/b>2026학년도 수능 국어[\s\S]*?표준점수 <strong>142<\/strong>[\s\S]*?백분위 99/);
+ assert.match(records,/수강생<\/b>9월 모의평가 국어[\s\S]*?백분위 <strong>98<\/strong>[\s\S]*?표준점수 133/);
+ assert.doesNotMatch(records,/수험번호|생년월일|성명|학생 이름|\d{7,}|image\(\d+\)|data:image/);
+ assert.match(records,/국어 교과우수상 <strong>2<\/strong>회/);
+ assert.match(records,/<form method="dialog">/);
+});
+test('Editor previews still update the masthead, courses, columns and FAQ after layout changes',async()=>{
  const {listeners,location,parent,node}=run(true);
+ const data={teacher:'이름: 선생님\n이력: 경력',courses:'수능: 독서\n내신: 문학',columns:'제목: 문학 시간 단축\n\n발문',faq:'Q: 질문\n답변'};
+ listeners.message({source:parent,origin:location.origin,data:{type:'jhs-preview',data}});
  await new Promise(r=>setImmediate(r));
- const preview=columns=>listeners.message({source:parent,origin:location.origin,data:{type:'jhs-preview',data:{columns}}});
- preview('제목: 문학 시간 단축\n\n적절하지 않은 것 <img>\n\n적절한 것 **핵심**\n\n한 사이클');
- assert.equal(node('sample').hidden,false);
- assert.equal(node('negativeText').innerHTML,'적절하지 않은 것 &lt;img&gt;');
- assert.equal(node('positiveText').innerHTML,'적절한 것 <strong>핵심</strong>');
- preview('제목: 문학 시간 단축\n\n적절한 것');
- assert.equal(node('sample').hidden,true);
- preview('');
- assert.equal(node('sampleJump').hidden,true);
+ assert.equal(node('heroName').textContent,'선생님');
+ assert.match(node('credentials').innerHTML,/경력/);
+ assert.match(node('examBody').innerHTML,/독서/);
+ assert.match(node('schoolBody').innerHTML,/문학/);
+ assert.match(node('featured').innerHTML,/문학 시간 단축/);
+ assert.match(node('questions').innerHTML,/답변/);
 });

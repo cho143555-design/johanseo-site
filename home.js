@@ -30,6 +30,7 @@
     show('credentials',teacher('이력').map(s=>'<li>'+fmt(s).replace(/100점/g,'<b>100점</b>')+'</li>').join(''));
     const name=teacher('이름')[0] || '조한서';
     $('name').textContent=name+' 선생님';
+    $('heroName').textContent=name;
     $('photo').alt=$('name').textContent;
     let picture;
     try {picture=JSON.parse(data.portrait || '{}');} catch {picture={};}
@@ -58,23 +59,6 @@
     if(C && typeof data.columns==='string'){
       const library=C.parse(data.columns).items;
       const items=C.featured(library,data.featured);
-      // Quotes belong to the original column. Retiring or replacing the
-      // lesson in the editor must also retire the example on the home page.
-      const source=library.find(item=>item.href===C.legacy('#article-5'));
-      const passages=source?.paragraphs||[];
-      const negative=passages.find(p=>p.includes('적절하지 않은 것'));
-      const positive=passages.find(p=>p.includes('적절한 것')&&p!==negative);
-      const rule=passages.find(p=>p.includes('한 사이클')&&p!==negative&&p!==positive);
-      const hasSample=Boolean(negative&&positive&&rule);
-      $('sample').hidden=!hasSample;
-      $('sampleJump').hidden=!hasSample;
-      if(hasSample){
-        $('sampleTitle').textContent=source.title;
-        $('sampleLink').href=source.href;
-        show('negativeText',fmt(negative));
-        show('positiveText',fmt(positive));
-        show('sampleRule',fmt(rule));
-      }
       show('featured',items.map(item=>'<a class="story" href="'+esc(item.href)+'"><div><span>'+esc(item.category.replace(/^[Ⅰ-Ⅹ]+\.\s*/,''))+'</span><h3>'+esc(item.title)+'</h3><p>'+esc(item.excerpt)+'</p></div><svg aria-hidden="true"><use href="#arrow"/></svg></a>').join(''));
     }
     if(typeof data.faq==='string'){
@@ -85,6 +69,21 @@
       }).join(''));
       $('questions').querySelectorAll('details').forEach(el=>el.open=previous.includes(el.querySelector('summary').textContent));
     }
+  }
+  const awardDialog=$('awardDialog');
+  if(typeof awardDialog?.showModal==='function'){
+    const trigger=$('awardOpen');
+    trigger.removeAttribute('target');
+    trigger.setAttribute('aria-haspopup','dialog');
+    trigger.addEventListener('click',event=>{
+      event.preventDefault();
+      if(!awardDialog.open)awardDialog.showModal();
+    });
+    awardDialog.addEventListener('click',event=>{
+      if(event.target!==awardDialog)return;
+      const box=awardDialog.getBoundingClientRect();
+      if(event.clientY<box.top||event.clientY>box.bottom||event.clientX<box.left||event.clientX>box.right)awardDialog.close();
+    });
   }
   const steps=$('steps');
   function select(button){

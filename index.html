@@ -6,7 +6,7 @@
 <title>조한서 국어 | 수능·내신 국어 수업</title>
 <meta name="description" content="고1 노베이스에서 2026학년도 수능 국어 100점까지. 조한서 선생님의 수능·내신 국어 수업과 공부법 칼럼, 과제 채점.">
 <link rel="canonical" href="https://johanseo.com/">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0b162d">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="조한서 국어 | 수능·내신 국어 수업">
@@ -18,22 +18,27 @@
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon-20260919.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://abstebkaqdqhpopxusfg.supabase.co" crossorigin>
-<link rel="stylesheet" href="/home.css?v=20261212c">
+<link rel="stylesheet" href="/home.css?v=20261212d">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="/config.js" defer></script>
 <script src="/column-model.js?v=20261212" defer></script>
-<script src="/home.js?v=20261212c" defer></script>
+<script src="/home.js?v=20261212d" defer></script>
 </head>
 <body id="top">
 <a href="#home" class="skip">본문 바로가기</a>
 <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="monogram" viewBox="0 0 42 36">
+  <path stroke="none" fill="#1535ac" d="M9 3h32l-4 7H5z"/>
+  <path stroke="none" fill="#2763f1" d="M20 3h10L11 33H1z"/>
+  <path stroke="none" fill="#102044" d="m26 14 12 19H27l-7-11z"/>
+ </symbol>
  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
  <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
  <symbol id="talk" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 3C5.9 3 1 6.8 1 11.6c0 3 2.1 5.7 5.3 7.2l-1.1 3.8c-.1.5.3.6.7.4l4.8-3a15 15 0 0 0 1.3.1c6.1 0 11-3.8 11-8.5S18.1 3 12 3Z"/></symbol>
  <symbol id="pen" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7l-4-4L4 16ZM14 6l4 4M13 21h8"/></symbol>
 </svg>
 <header><div class="wrap bar">
- <a class="brand" href="/">조한서 <span>국어</span></a>
+ <a class="brand" href="/"><svg aria-hidden="true"><use href="#monogram"/></svg><span>조한서 <b>국어</b></span></a>
  <nav aria-label="주요 메뉴">
   <a href="/homework" data-event="student_open"><svg aria-hidden="true"><use href="#pen"/></svg>과제 채점</a>
   <a class="small" href="https://pf.kakao.com/_xfxbxgfX/chat" data-event="consult_top" target="_blank" rel="noopener noreferrer">수업 상담</a>
@@ -42,9 +47,9 @@
 <main id="home" tabindex="-1">
  <section class="hero" aria-labelledby="headline">
   <div class="wrap stage">
-   <div class="portrait"><img id="photo" src="/profile.webp?v=0e3e853d1da0" width="1365" height="2048" alt="조한서 선생님" fetchpriority="high"></div>
+   <div class="visual"><div class="foil" aria-hidden="true"></div><div class="portrait"><img id="photo" src="/profile.webp?v=0e3e853d1da0" width="1365" height="2048" alt="조한서 선생님" fetchpriority="high"></div></div>
    <div class="intro">
-    <p class="eyebrow" id="eyebrow">수능 · 내신 국어</p>
+    <p class="byline"><span id="eyebrow">수능 · 내신 국어</span><span id="heroName">조한서</span></p>
     <h1 id="headline">사고과정의<br><strong>완전한</strong> 교정</h1>
     <p id="lead" hidden></p>
    </div>
@@ -61,41 +66,52 @@
    </div>
   </div>
  </section>
+ <section id="records" aria-label="국어 성적과 수상 내역">
+  <div class="wrap record-grid">
+   <div class="record">
+    <p class="record-label"><b>강사</b>2026학년도 수능 국어</p>
+    <p class="record-value">표준점수 <strong>142</strong></p>
+    <p class="record-meta"><span>화법과 작문</span> <i></i> 백분위 99 <i></i> 1등급</p>
+   </div>
+   <div class="record">
+    <p class="record-label"><b>수강생</b>9월 모의평가 국어</p>
+    <p class="record-value">백분위 <strong>98</strong></p>
+    <p class="record-meta"><span>언어와 매체</span> <i></i> 표준점수 133 <i></i> 1등급</p>
+   </div>
+   <div class="record award-record">
+    <p class="record-label"><b>강사</b>고등학교 수상 내역</p>
+    <p class="record-value">국어 교과우수상 <strong>2</strong>회</p>
+    <a id="awardOpen" class="record-meta" href="/brand/korean-awards.webp" target="_blank" rel="noopener">수상 내역 보기<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+   </div>
+  </div>
+  <dialog id="awardDialog" aria-labelledby="awardHeading">
+   <div class="award-top"><h2 id="awardHeading">국어 수상 내역</h2>
+    <form method="dialog"><button autofocus aria-label="수상 내역 닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button></form>
+   </div>
+   <p>서령고등학교 · 국어 교과우수상 2회</p>
+   <p class="dates">2020년 8월 19일 · 2021년 1월 5일</p>
+   <a class="award-scan" href="/brand/korean-awards.webp" target="_blank" rel="noopener" aria-label="수상 내역 원본을 새 창에서 크게 보기">
+    <img src="/brand/korean-awards.webp" alt="1학년 국어 교과우수상 두 건과 국어탐구대회 세 건이 수록된 수상 내역" width="640" height="225" loading="lazy">
+    <span>원본 크게 보기 <svg aria-hidden="true"><use href="#arrow"/></svg></span>
+   </a>
+  </dialog>
+ </section>
  <section id="curriculum" class="wrap section">
-  <div class="section-head"><h2>수업 안내</h2><a href="#study">과제 관리 방식 <svg aria-hidden="true"><use href="#down"/></svg></a></div>
+  <div class="section-head"><h2>수업 안내</h2></div>
   <div class="courses">
    <article>
-    <p class="eyebrow" id="examLabel">수능 국어</p>
+    <div class="course-title"><p class="eyebrow" id="examLabel">수능 국어</p></div>
     <h3 id="examTitle">흔들림 없는 실력을 향해</h3>
     <p id="examLead">노베이스·중하위권은 <strong>중상위권으로</strong>,<br>상위권은 <strong>만점에 가까운 최상위권으로</strong>.</p>
     <div id="examBody"><p>평가원 기출을 풀고, 답의 근거를 지문에서 찾습니다. 모의고사를 복기할 때는 풀이 순서와 시간 배분까지 함께 봅니다.</p></div>
-    <a class="more" id="sampleJump" href="#sample">문학 수업 미리보기 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
    </article>
    <article>
-    <p class="eyebrow" id="schoolLabel">내신 국어</p>
+    <div class="course-title"><p class="eyebrow" id="schoolLabel">내신 국어</p></div>
     <h3 id="schoolTitle">모든 경우의 수를 완벽히 대비.</h3>
     <p id="schoolLead">학교 프린트와 필기를 분석하고,<br>실전 모의고사로 마무리.</p>
     <div id="schoolBody"><p>학교 수업에서 강조한 내용을 단답형과 서술형으로 확인합니다. 헷갈리는 개념은 변형 문제로 다시 점검합니다.</p></div>
-    <a class="more" href="#contact">시험 범위로 상담하기 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
    </article>
   </div>
-  <section class="sample" id="sample" aria-labelledby="sampleTitle">
-   <div class="sample-intro">
-    <p class="eyebrow">수업 미리보기 · 문학</p>
-    <h3 id="sampleTitle">문학 시간 단축</h3>
-    <a class="more" id="sampleLink" href="/columns?read=%EB%AC%B8%ED%95%99-%EC%8B%9C%EA%B0%84-%EB%8B%A8%EC%B6%95">칼럼 전문 읽기 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-   </div>
-   <fieldset class="sample-sheet">
-    <legend>발문을 바꿔서 비교해 보세요.</legend>
-    <input name="prompt" id="negative" type="radio" checked><label for="negative">적절하지 않은 것</label>
-    <input name="prompt" id="positive" type="radio"><label for="positive">적절한 것</label>
-    <div class="sample-explanation" aria-live="polite">
-     <p id="negativeText">&quot;적절하지 않은 것&quot;을 고르라는 건 나머지 네 개는 다 맞다는 뜻이니까, 딱히 이상하지 않으면 허용하고 넘어가. 작품으로 다시 돌아가지 않아도, 읽었을 때 크게 이상하지 않으면 그냥 통과시켜.</p>
-     <p id="positiveText">반대로 &quot;적절한 것&quot;을 고르라는 건 조금만 이상해도 넘기는 거야. 판단이 애매한 선지는 과감하게 패스해. 보통 무조건 적절한 말, 즉 <strong>핵심</strong>을 묻거든.</p>
-    </div>
-    <p id="sampleRule">중요한 건 <strong>5번 선지까지 한 사이클을 빠르게 돌리는 것</strong>이야. 판단, 판단, 판단, 한 바퀴 쭉 돌려. 수상한 선지가 없나 보는 거야. 물론 그렇게 5번까지 다 봤는데도 답이 안 보인다면, 그때는 단어 하나하나 의심하면서 봐야지.</p>
-   </fieldset>
-  </section>
   <div id="lessons" class="prose" hidden></div>
  </section>
  <section id="teacher" class="wrap split section">
@@ -142,13 +158,13 @@
   <div id="questions"><details><summary>그날 컨디션과 감에 따라 성적이 들쭉날쭉해요.</summary><p>어떤 날은 1등급, 어떤 날은 3등급 — 성적 편차가 크다면 대개 문제를 <strong>'감'으로 풀고 있기 때문</strong>입니다. '이게 제일 답 같은데?', '나머지는 다 맞는 말이니까 얘가 답'(소거법은 최후의 보루로는 괜찮습니다), '잘 모르겠지만 2번 같다' — 고1·2 때는 흔히 이렇게 풉니다. 이 습관이 교정되지 않으면 수능에서 높은 등급을 받기 어렵습니다. 반드시 '수능 국어적 논리'에 의거해서, 즉 <strong>근거를 가지고 푸는 연습</strong>을 해야 합니다.</p><p>그렇지만 수능 당일, 시험장에서는 '감'도 물론 중요합니다. '저 선지가 수상하다', '이 선지 틀린 것 같다' 같은 감은 기출을 통해 쌓이고, 문제 풀이에 분명히 기여합니다. 차이는 이것입니다 — 하위권은 잘못된 감으로 틀리고, <strong>상위권은 감으로 의심하되 선택은 확실한 근거 위에서</strong> 합니다.</p></details>
 <details><summary>국어, 매일 해야 하나요? 아침에 해야 하나요?</summary><p>결론부터 — 네, <strong>매일, 가능하면 아침에</strong> 하기를 권합니다. 먼저 '매일'부터. 매일 3시간씩 할 수 있는데 이틀에 한 번 6시간을 할 이유가 굳이 없습니다. 학습의 질만 떨어집니다. 여기에 국어만의 이유가 더해집니다. 읽기는 지식이 아니라 <strong>'기능'</strong>에 가깝습니다. 운동이나 악기처럼 매일 하던 사람이 잘할 수밖에 없고, 며칠 쉬면 글을 받아들이는 속도부터 무뎌집니다. 물론 다른 과목이 급해서 잠시 격일로 돌릴 수는 있겠지만, 국어 성적 상승을 원하는 학생이라면 매일 해야 합니다.</p><p>'매일'만큼 중요한 것이 '무엇을 매일'입니다. 웬만하면 <strong>평가원 기출문제</strong>를 매일 보셔야 합니다. EBS나 사설 콘텐츠는 어쩔 수 없이 평가원의 논리와 크고 작게 궤를 달리합니다. 나쁜 쪽으로요. 우리는 결국 수능날 평가원이 출제한 문제를 풀게 되므로, 다른 기관의 문제보다 평가원 기출을 최대한 가까이하며 '감'을 유지해야 합니다.</p><p>아침을 권하는 이유는 단순합니다. 수능 국어는 <strong>아침 8시 40분</strong>, 하루 중 머리가 가장 덜 깨어 있는 시간에 치릅니다. 평소 밤에만 국어를 하던 학생은 수능장에서 처음으로 '아침의 뇌'로 국어를 풀게 됩니다. 그 상태를 미리 훈련해 두는 것 자체가 실전 대비입니다. 그래서 실전 모의고사도 바로 이 시간에 맞춰 푸는 것이 훈련의 목적에 가장 부합합니다.</p><p>다만 아침에는 어쩔 수 없이 뇌가 몽롱한 학생이 있습니다. 저도 그랬습니다. 아무리 휴대폰을 끄고 침대에 누워도 새벽 한두 시가 되어서야 잠들었고, 아침엔 늘 비몽사몽이었습니다. 그런 학생이라면 <strong>오전에 두 시간, 나머지 두 시간은 집중이 잘되는 저녁에</strong> 몰입감 있게 공부하기를 추천합니다. 결국은 <strong>양보다 질</strong>이라, 몰입한 상태의 공부도 반드시 필요하기 때문입니다.</p><p>그래도 수능 시간표에 몸을 맞추는 노력은 포기하면 안 됩니다. 사실 저는 다른 방법으로 이 수면 리듬을 고치는 데 성공했는데 — 궁금하다면 본수업 때 질문하시길 바랍니다.</p></details></div>
   <details id="install"><summary>과제 채점 화면을 휴대폰에 추가할 수 있나요?</summary><p>휴대폰에서 <a href="/homework" data-event="student_open">과제 채점</a>을 여세요. 아이폰은 Safari의 공유 메뉴에서, 안드로이드는 Chrome의 메뉴에서 ‘홈 화면에 추가’를 선택하세요. 기기에 따라 ‘앱 설치’로 표시되기도 합니다.</p></details>
-  <details><summary>수업 상담을 받으려면 무엇을 준비해야 하나요?</summary><p>수능은 최근 모의고사 결과를, 내신은 학교 시험 범위를 알려 주세요. 화상 수업을 원하시면 상담할 때 함께 말씀해 주세요.</p></details>
+  <details><summary>수업 상담을 받으려면 무엇을 준비해야 하나요?</summary><p>최근 모의고사 결과와 공부하면서 어려웠던 점을 알려 주세요. 화상 수업을 원하시면 상담할 때 함께 말씀해 주세요.</p></details>
  </div></section>
- <section id="contact"><div class="wrap"><div><h2>수업 상담</h2><p>최근 모의고사 결과나 학교 시험 범위를 보내 주세요.<br>지금 필요한 공부부터 함께 짚어 봅니다.</p></div>
+ <section id="contact"><div class="wrap"><div><h2>수업 상담</h2><p>지금 필요한 공부부터 함께 짚어 봅니다.</p></div>
   <a class="btn" href="https://pf.kakao.com/_xfxbxgfX/chat" target="_blank" rel="noopener noreferrer" data-event="consult_footer"><svg aria-hidden="true"><use href="#talk"/></svg>카카오톡으로 상담하기</a>
  </div></section>
 </main>
-<footer class="wrap"><div class="bar"><a class="brand" href="#top">조한서 <span>국어</span></a><a href="#top">맨 위로 ↑</a></div>
+<footer class="wrap"><div class="bar"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#monogram"/></svg><span>조한서 <b>국어</b></span></a><a href="#top">맨 위로 ↑</a></div>
 <details id="privacy"><summary>학습 기록 및 이용 통계 안내</summary><p>과제 채점과 피드백을 위해 학생 이름과 과제, 제출 답안, 채점 결과, 질문과 복습 기록을 저장합니다. 확인번호로 로그인하면 기본 8시간, 내 기기에서 로그인 유지를 선택하면 7일 동안 로그인할 수 있습니다. 미제출 답안은 현재 탭에 임시 저장됩니다. 공용 기기에서는 이용 후 로그아웃해 주세요. 기록 확인과 수정·삭제는 카카오톡 채널로 문의해 주세요.</p><p>수업 안내와 칼럼 열람, 상담·채점 페이지 이동 횟수를 항목별로 합산합니다. 통계에는 이름이나 개별 답안을 넣지 않습니다. 상담 버튼을 누르면 카카오톡 채널이 열립니다.</p></details>
 </footer>
 </body>
