@@ -8,6 +8,10 @@
   const redirect = () => {
     const dest = C?.legacy(location.hash);
     if (dest && !preview) location.replace(dest);
+    // Plain visits keep the reading list and FAQs closed. Direct links still reveal their target.
+    if (['#column','#featured'].includes(location.hash)) $('column').open=true;
+    if (['#faq','#questions','#install'].includes(location.hash)) $('faq').open=true;
+    if (location.hash==='#install') $('install').open=true;
   };
   redirect();
   window.addEventListener('hashchange',redirect);
@@ -60,7 +64,7 @@
     if(C && typeof data.columns==='string'){
       const library=C.parse(data.columns).items;
       const items=C.featured(library,data.featured);
-      show('featured',items.map(item=>'<a class="story" href="'+esc(item.href)+'"><div><span>'+esc(item.category.replace(/^[Ⅰ-Ⅹ]+\.\s*/,''))+'</span><h3>'+esc(item.title)+'</h3><p>'+esc(item.excerpt)+'</p></div><svg aria-hidden="true"><use href="#arrow"/></svg></a>').join(''));
+      show('featured',items.map(item=>'<a class="story" href="'+esc(item.href)+'"><span>'+esc(item.title)+'</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>').join(''));
     }
     if(typeof data.faq==='string'){
       const previous=Array.from($('questions').querySelectorAll('details[open] summary'),node=>node.textContent);
@@ -71,16 +75,6 @@
       $('questions').querySelectorAll('details').forEach(el=>el.open=previous.includes(el.querySelector('summary').textContent));
     }
   }
-  const steps=$('steps');
-  function select(button){
-    for(const el of steps.querySelectorAll('button')){
-      el.setAttribute('aria-pressed',String(button===el));
-      $(el.getAttribute('aria-controls')).hidden=button!==el;
-    }
-  }
-  steps.hidden=false;
-  select(steps.querySelector('button'));
-  steps.addEventListener('click',e=>{const button=e.target.closest('button');if(button)select(button);});
   const saved={},draft={};
   if(preview){
     window.addEventListener('message',event=>{

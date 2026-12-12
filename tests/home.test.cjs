@@ -11,7 +11,7 @@ test('Home fallback is navigable, with all anchor destinations and no duplicated
  for(const m of html.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(m[1]),m[1]);
  assert.equal((html.match(/class="story"/g)||[]).length,3);
  assert.ok(html.includes('/profile.webp?v=0e3e853d1da0'));
- assert.equal((html.match(/https:\/\/pf.kakao.com\/_xfxbxgfX\/chat/g)||[]).length,3);
+ assert.equal((html.match(/https:\/\/pf.kakao.com\/_xfxbxgfX\/chat/g)||[]).length,2);
 });
 function run(preview){
  const parent={},listeners={},api=[],nodes={};
@@ -49,8 +49,8 @@ test('Public view reads saved copy and click body contains just the event name',
  await new Promise(r=>setImmediate(r));
  assert.equal(node('headline').innerHTML,'저장된 제목');
  assert.equal(listeners.message,undefined);
- listeners.click({target:{closest:()=>({dataset:{event:'consult_top'}})}});
- assert.deepEqual(JSON.parse(api.at(-1).options.body),{p_event:'consult_top'});
+ listeners.click({target:{closest:()=>({dataset:{event:'consult_hero'}})}});
+ assert.deepEqual(JSON.parse(api.at(-1).options.body),{p_event:'consult_hero'});
  assert.equal(api.at(-1).options.referrerPolicy,'no-referrer');
 });
 test('Course rows stay informational, removing the preview also removes its handlers',()=>{
@@ -69,10 +69,15 @@ test('Publish the full original portrait and wordmark with no results panel or a
  assert.equal((html.match(/<span>조한서<\/span> <b>국어<\/b>/g)||[]).length,2);
  for (const file of ['index.html','home.css','home.js']) assert.doesNotMatch(read(file),/monogram|korean-awards|교과우수상|awardDialog|awardOpen|id="records"|record-grid|백분위|표준점수/);
 });
-test('Visitor sees just the two course introductions and the grading sequence',async()=>{
+test('Study links go straight to the student tools without another help panel',async()=>{
  assert.doesNotMatch(html,/평가원 기출을 풀고|모의고사를 복기할 때는|학교 수업에서 강조한 내용을|헷갈리는 개념은 변형 문제로|주간 테스트로 이해도를 확인하고|답을 입력하고 바로 채점해요|배정된 과제를 열거나|비어 있는 답을 확인한 뒤/);
  assert.match(html,/매주 복습 테스트로 이해도를 점검하고,<br>막히는 부분은 수시로 질문</);
- assert.match(html,/과제 선택[\s\S]+답 입력[\s\S]+채점 결과/);
+ const study=html.slice(html.indexOf('id="study"'),html.indexOf('id="evidence"'));
+ const targets=Array.from(study.matchAll(/href="([^"]+)" data-event="student_open">([^<]+)/g),m=>[m[1],m[2]]);
+ assert.deepEqual(targets,[['/homework','과제 채점'],['/notebox','오답 복습'],['/homework#askFold','질문하기']]);
+ assert.doesNotMatch(study,/id="steps"|채점 결과|<button/);
+ assert.match(read('homework.html'),/id="askFold"/);
+ assert.ok(!read('home.js').includes("$('steps')"));
  const {node}=run(false);
  await new Promise(r=>setImmediate(r));
  for(const id of ['examBody','schoolBody']) assert.equal(node(id).hidden,true);
@@ -101,7 +106,36 @@ test('Editor previews still update the masthead, courses, columns and FAQ after 
 test('Home keeps a plain wordmark, a single eyebrow and the original contact destination',()=>{
  for (const file of ['index.html','home.css','home.js']) assert.doesNotMatch(read(file),/heroName|\.brand b::?(before|after)/);
  assert.match(html,/<p class="byline" id="eyebrow">수능 · 내신 국어<\/p>/);
- assert.match(html,/href="https:\/\/pf\.kakao\.com\/_xfxbxgfX\/chat" data-event="consult_hero"[^\n]*<\/svg>상담 문의<\/a>/);
+ assert.match(html,/href="https:\/\/pf\.kakao\.com\/_xfxbxgfX\/chat" data-event="consult_hero"[^>]*>상담 문의<svg/);
  const subjects=[...html.matchAll(/<p><b>(문학|문법|독서)<\/b><span>(.*?)<\/span><\/p>/g)].map(m=>[m[1],m[2]]);
  assert.deepEqual(subjects,[['문학','더 이상 헷갈리지 않는 문학.'],['문법','단순 암기가 아닌 이해로.'],['독서','본질적 피지컬 훈련을 중심으로.']]);
+});
+
+test('Columns and FAQs are closed by default with working native summaries and an archive link inside',()=>{
+ const section=html.match(/<details class="fold" id="column">([\s\S]*?)<\/details>/);
+ assert.ok(section);
+ assert.match(section[1].trim(),/^<summary><h2>수능 국어 칼럼/);
+ assert.match(section[1],/href="\/columns">전체 칼럼/);
+ assert.equal((section[1].match(/class="story"/g)||[]).length,3);
+ assert.doesNotMatch(section[1],/<p>/);
+ assert.match(html,/<details class="fold" id="faq">\s*<summary><h2>자주 묻는 질문/);
+ assert.doesNotMatch(read('home.css'),/gradient\(|\.stage::?(before|after)|text-shadow|box-shadow/);
+});
+test('Preview refresh preserves an open column list and shows only the current title, with old anchors supported',async()=>{
+ const {listeners,location,parent,node}=run(true);
+ node('column').open=true;
+ const data={columns:'제목: 시간이 부족한 이유\n\n시간 부족은 사실 실력 부족이야.',featured:'시간이-부족한-이유'};
+ listeners.message({source:parent,origin:location.origin,data:{type:'jhs-preview',data}});
+ await new Promise(r=>setImmediate(r));
+ assert.equal(node('column').open,true);
+ assert.match(node('featured').innerHTML,/시간이 부족한 이유/);
+ assert.doesNotMatch(node('featured').innerHTML,/시간 부족은/);
+ node('column').open=false;
+ location.hash='#featured';
+ listeners.hashchange();
+ assert.equal(node('column').open,true);
+ location.hash='#install';
+ listeners.hashchange();
+ assert.equal(node('faq').open,true);
+ assert.equal(node('install').open,true);
 });

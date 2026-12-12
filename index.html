@@ -6,7 +6,7 @@
 <title>조한서 국어 | 수능·내신 국어 수업</title>
 <meta name="description" content="고1 노베이스에서 2026학년도 수능 국어 100점까지. 조한서 선생님의 수능·내신 국어 수업과 공부법 칼럼, 과제 채점.">
 <link rel="canonical" href="https://johanseo.com/">
-<meta name="theme-color" content="#0b162d">
+<meta name="theme-color" content="#f4f6f8">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="조한서 국어 | 수능·내신 국어 수업">
@@ -18,25 +18,26 @@
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon-20260919.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://abstebkaqdqhpopxusfg.supabase.co" crossorigin>
-<link rel="stylesheet" href="/home.css?v=20261213a">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&amp;display=swap&amp;text=%EC%82%AC%EA%B3%A0%EA%B3%BC%EC%A0%95%EC%9D%98%20%EC%99%84%EC%A0%84%ED%95%9C%20%EA%B5%90%EC%A0%95" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/home.css?v=20261213b">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="/config.js" defer></script>
 <script src="/column-model.js?v=20261212e" defer></script>
-<script src="/home.js?v=20261213a" defer></script>
+<script src="/home.js?v=20261213b" defer></script>
 </head>
 <body id="top">
 <a href="#home" class="skip">본문 바로가기</a>
 <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+ <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
  <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
- <symbol id="talk" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 3C5.9 3 1 6.8 1 11.6c0 3 2.1 5.7 5.3 7.2l-1.1 3.8c-.1.5.3.6.7.4l4.8-3a15 15 0 0 0 1.3.1c6.1 0 11-3.8 11-8.5S18.1 3 12 3Z"/></symbol>
- <symbol id="pen" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7l-4-4L4 16ZM14 6l4 4M13 21h8"/></symbol>
 </svg>
 <header><div class="wrap bar">
  <a class="brand" href="/"><span>조한서</span> <b>국어</b></a>
  <nav aria-label="주요 메뉴">
-  <a href="/homework" data-event="student_open"><svg aria-hidden="true"><use href="#pen"/></svg>과제 채점</a>
-  <a class="small" href="https://pf.kakao.com/_xfxbxgfX/chat" data-event="consult_top" target="_blank" rel="noopener noreferrer">수업 상담</a>
+  <a href="#curriculum" data-event="course_open">수업 안내</a>
+  <a href="/homework" data-event="student_open">과제 채점<svg aria-hidden="true"><use href="#out"/></svg></a>
  </nav>
 </div></header>
 <main id="home" tabindex="-1">
@@ -54,24 +55,21 @@
      <li>중앙대학교 국어국문학부</li>
      <li>누적 지도 학생 100명+, 국어 1등급 · 만점 학생 다수</li>
     </ul>
-    <div class="actions">
-     <a class="btn" href="https://pf.kakao.com/_xfxbxgfX/chat" data-event="consult_hero" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#talk"/></svg>상담 문의</a>
-     <a class="btn ghost" href="#curriculum" data-event="course_open">수업 안내<svg aria-hidden="true"><use href="#down"/></svg></a>
-    </div>
+    <a class="btn" href="https://pf.kakao.com/_xfxbxgfX/chat" data-event="consult_hero" target="_blank" rel="noopener noreferrer">상담 문의<svg aria-hidden="true"><use href="#out"/></svg></a>
    </div>
   </div>
  </section>
- <section id="curriculum" class="wrap section">
-  <div class="section-head"><h2>수업 안내</h2></div>
+ <section id="curriculum" class="wrap strip" aria-labelledby="courseHeading">
+  <h2 id="courseHeading">수업 안내</h2>
   <div class="courses">
    <article>
-    <div class="course-title"><p class="eyebrow" id="examLabel">수능 국어</p></div>
+    <p class="eyebrow" id="examLabel">수능 국어</p>
     <h3 id="examTitle">흔들림 없는 실력을 향해</h3>
     <p id="examLead">노베이스·중하위권은 <strong>중상위권으로</strong>,<br>상위권은 <strong>만점에 가까운 최상위권으로</strong>.</p>
     <div id="examBody" hidden></div>
    </article>
    <article>
-    <div class="course-title"><p class="eyebrow" id="schoolLabel">내신 국어</p></div>
+    <p class="eyebrow" id="schoolLabel">내신 국어</p>
     <h3 id="schoolTitle">모든 경우의 수를 완벽히 대비</h3>
     <p id="schoolLead">학교 프린트와 필기를 분석하고,<br>실전 모의고사로 마무리.</p>
     <div id="schoolBody" hidden></div>
@@ -79,62 +77,56 @@
   </div>
   <div id="lessons" class="prose" hidden></div>
  </section>
- <section id="teacher" class="wrap split section">
-  <div><p class="eyebrow" id="name">조한서 선생님</p><h2 id="catch">국어, <strong>전공자</strong>에게<br>배우면 다릅니다.</h2></div>
+ <section id="teacher" class="wrap strip" aria-labelledby="catch">
+  <div><p class="sr-only" id="name">조한서 선생님</p><h2 id="catch">국어, <strong>전공자</strong>에게<br>배우면 다릅니다.</h2></div>
   <div id="subjects">
    <p><b>문학</b><span>더 이상 헷갈리지 않는 문학.</span></p>
    <p><b>문법</b><span>단순 암기가 아닌 이해로.</span></p>
    <p><b>독서</b><span>본질적 피지컬 훈련을 중심으로.</span></p>
   </div>
  </section>
- <section id="study">
-  <div class="wrap section split">
-   <div><p class="eyebrow">학습 관리</p><h2>수업이 끝난 뒤에도</h2><p class="sub">매주 복습 테스트로 이해도를 점검하고,<br>막히는 부분은 수시로 질문</p>
-    <a href="/homework" class="more" data-event="student_open">과제 채점으로 이동 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-   </div>
-   <div class="demo">
-    <div id="steps" role="group" aria-label="과제 이용 방법" hidden>
-     <button type="button" aria-pressed="true" aria-controls="howGrade">과제 채점</button>
-     <button type="button" aria-pressed="false" aria-controls="howRetry">오답 복습</button>
-     <button type="button" aria-pressed="false" aria-controls="howAsk">질문하기</button>
-    </div>
-    <div class="panels">
-    <div id="howGrade" class="example">
-     <div class="sequence"><span>과제 선택</span><svg aria-hidden="true"><use href="#arrow"/></svg><span>답 입력</span><svg aria-hidden="true"><use href="#arrow"/></svg><span>채점 결과</span></div>
-    </div>
-    <div id="howRetry" class="example">
-     <h3>틀린 문제만 다시 풀어 봐요.</h3>
-     <p>채점 결과에서 오답을 다시 풀고, 다음에 한 번 더 보고 싶은 문항은 보관함에 담아 두세요.</p>
-     <a class="more" href="/notebox" data-event="student_open">내 보관함 열기 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-    </div>
-    <div id="howAsk" class="example">
-     <h3>어디서 막혔는지 남겨 주세요.</h3>
-     <p>어떤 부분을 읽고 그렇게 판단했는지 적어 주세요. 선생님과 함께 지문과 선지의 근거를 짚어 봅니다.</p>
-     <a class="more" href="/homework" data-event="student_open">과제에서 질문하기 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-    </div>
-    </div>
+ <section id="study" class="wrap strip" aria-labelledby="studyHeading">
+  <h2 id="studyHeading">학습 관리</h2>
+  <div class="study-content">
+   <p class="sub">매주 복습 테스트로 이해도를 점검하고,<br>막히는 부분은 수시로 질문</p>
+   <div class="student-links">
+    <a href="/homework" data-event="student_open">과제 채점<svg aria-hidden="true"><use href="#out"/></svg></a>
+    <a href="/notebox" data-event="student_open">오답 복습<svg aria-hidden="true"><use href="#out"/></svg></a>
+    <a href="/homework#askFold" data-event="student_open">질문하기<svg aria-hidden="true"><use href="#out"/></svg></a>
    </div>
   </div>
  </section>
- <section id="evidence" class="section wrap" hidden><h2>수업 후기</h2><div id="reviews"></div></section>
- <section id="column" class="section wrap">
-  <div class="section-head"><h2>수능 국어 칼럼</h2><a class="more" href="/columns">전체 칼럼 <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
-  <div id="featured"><a class="story" href="/columns?read=%EA%B5%AD%EC%96%B4%EA%B3%B5%EB%B6%80-%EC%95%84%EC%B9%A8%EC%97%90-%ED%95%B4%EC%95%BC%ED%95%98%EB%82%98%EC%9A%94"><div><span>평소에 무엇을 공부할까</span><h3>국어공부, 아침에 해야하나요?</h3><p>매일, 가능하면 아침에 하기를 권해.</p></div><svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a class="story" href="/columns?read=%EC%8B%9C%EA%B0%84%EC%9D%B4-%EB%B6%80%EC%A1%B1%ED%95%9C-%EC%9D%B4%EC%9C%A0"><div><span>시험장에서 — 80분을 운영하는 법</span><h3>시간이 부족한 이유</h3><p>시간 부족은 사실 실력 부족이야.</p></div><svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a class="story" href="/columns?read=%EB%AC%B4%EB%84%88%EC%A7%90%EC%9D%80-%EC%9D%B4%EC%83%81%EA%B3%BC-%ED%98%84%EC%8B%A4%EC%9D%98-%EA%B4%B4%EB%A6%AC%EC%97%90%EC%84%9C"><div><span>무너지지 않는 마음</span><h3>무너짐은 이상과 현실의 괴리에서</h3><p>멘탈은 내가 세운 기대와 실제 시험 사이의 간격에서 무너져.</p></div><svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
- </section>
- <section class="section wrap split" id="faq"><h2>자주 묻는 질문</h2><div>
+ <section id="evidence" class="wrap strip" hidden><h2>수업 후기</h2><div id="reviews"></div></section>
+ <div class="wrap library">
+  <details class="fold" id="faq">
+   <summary><h2>자주 묻는 질문<svg aria-hidden="true"><use href="#down"/></svg></h2></summary>
+   <div class="faq-body">
   <div id="questions"><details><summary>그날 컨디션과 감에 따라 성적이 들쭉날쭉해요.</summary><p>어떤 날은 1등급, 어떤 날은 3등급 — 성적 편차가 크다면 대개 문제를 <strong>'감'으로 풀고 있기 때문</strong>입니다. '이게 제일 답 같은데?', '나머지는 다 맞는 말이니까 얘가 답'(소거법은 최후의 보루로는 괜찮습니다), '잘 모르겠지만 2번 같다' — 고1·2 때는 흔히 이렇게 풉니다. 이 습관이 교정되지 않으면 수능에서 높은 등급을 받기 어렵습니다. 반드시 '수능 국어적 논리'에 의거해서, 즉 <strong>근거를 가지고 푸는 연습</strong>을 해야 합니다.</p><p>그렇지만 수능 당일, 시험장에서는 '감'도 물론 중요합니다. '저 선지가 수상하다', '이 선지 틀린 것 같다' 같은 감은 기출을 통해 쌓이고, 문제 풀이에 분명히 기여합니다. 차이는 이것입니다 — 하위권은 잘못된 감으로 틀리고, <strong>상위권은 감으로 의심하되 선택은 확실한 근거 위에서</strong> 합니다.</p></details>
 <details><summary>국어, 매일 해야 하나요? 아침에 해야 하나요?</summary><p>결론부터 — 네, <strong>매일, 가능하면 아침에</strong> 하기를 권합니다. 먼저 '매일'부터. 매일 3시간씩 할 수 있는데 이틀에 한 번 6시간을 할 이유가 굳이 없습니다. 학습의 질만 떨어집니다. 여기에 국어만의 이유가 더해집니다. 읽기는 지식이 아니라 <strong>'기능'</strong>에 가깝습니다. 운동이나 악기처럼 매일 하던 사람이 잘할 수밖에 없고, 며칠 쉬면 글을 받아들이는 속도부터 무뎌집니다. 물론 다른 과목이 급해서 잠시 격일로 돌릴 수는 있겠지만, 국어 성적 상승을 원하는 학생이라면 매일 해야 합니다.</p><p>'매일'만큼 중요한 것이 '무엇을 매일'입니다. 웬만하면 <strong>평가원 기출문제</strong>를 매일 보셔야 합니다. EBS나 사설 콘텐츠는 어쩔 수 없이 평가원의 논리와 크고 작게 궤를 달리합니다. 나쁜 쪽으로요. 우리는 결국 수능날 평가원이 출제한 문제를 풀게 되므로, 다른 기관의 문제보다 평가원 기출을 최대한 가까이하며 '감'을 유지해야 합니다.</p><p>아침을 권하는 이유는 단순합니다. 수능 국어는 <strong>아침 8시 40분</strong>, 하루 중 머리가 가장 덜 깨어 있는 시간에 치릅니다. 평소 밤에만 국어를 하던 학생은 수능장에서 처음으로 '아침의 뇌'로 국어를 풀게 됩니다. 그 상태를 미리 훈련해 두는 것 자체가 실전 대비입니다. 그래서 실전 모의고사도 바로 이 시간에 맞춰 푸는 것이 훈련의 목적에 가장 부합합니다.</p><p>다만 아침에는 어쩔 수 없이 뇌가 몽롱한 학생이 있습니다. 저도 그랬습니다. 아무리 휴대폰을 끄고 침대에 누워도 새벽 한두 시가 되어서야 잠들었고, 아침엔 늘 비몽사몽이었습니다. 그런 학생이라면 <strong>오전에 두 시간, 나머지 두 시간은 집중이 잘되는 저녁에</strong> 몰입감 있게 공부하기를 추천합니다. 결국은 <strong>양보다 질</strong>이라, 몰입한 상태의 공부도 반드시 필요하기 때문입니다.</p><p>그래도 수능 시간표에 몸을 맞추는 노력은 포기하면 안 됩니다. 사실 저는 다른 방법으로 이 수면 리듬을 고치는 데 성공했는데 — 궁금하다면 본수업 때 질문하시길 바랍니다.</p></details></div>
   <details id="install"><summary>과제 채점 화면을 휴대폰에 추가할 수 있나요?</summary><p>휴대폰에서 <a href="/homework" data-event="student_open">과제 채점</a>을 여세요. 아이폰은 Safari의 공유 메뉴에서, 안드로이드는 Chrome의 메뉴에서 ‘홈 화면에 추가’를 선택하세요. 기기에 따라 ‘앱 설치’로 표시되기도 합니다.</p></details>
   <details><summary>수업 상담을 받으려면 무엇을 준비해야 하나요?</summary><p>최근 모의고사 결과와 공부하면서 어려웠던 점을 알려 주세요. 화상 수업을 원하시면 상담할 때 함께 말씀해 주세요.</p></details>
- </div></section>
- <section id="contact"><div class="wrap"><div><h2>수업 상담</h2><p>지금 필요한 공부부터 함께 짚어 봅니다.</p></div>
-  <a class="btn" href="https://pf.kakao.com/_xfxbxgfX/chat" target="_blank" rel="noopener noreferrer" data-event="consult_footer"><svg aria-hidden="true"><use href="#talk"/></svg>카카오톡으로 상담하기</a>
- </div></section>
+   </div>
+  </details>
+  <details class="fold" id="column">
+   <summary><h2>수능 국어 칼럼<svg aria-hidden="true"><use href="#down"/></svg></h2></summary>
+   <div class="column-body">
+    <div id="featured">
+   <a class="story" href="/columns?read=%EA%B5%AD%EC%96%B4%EA%B3%B5%EB%B6%80-%EC%95%84%EC%B9%A8%EC%97%90-%ED%95%B4%EC%95%BC%ED%95%98%EB%82%98%EC%9A%94"><span>국어공부, 아침에 해야하나요?</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+   <a class="story" href="/columns?read=%EC%8B%9C%EA%B0%84%EC%9D%B4-%EB%B6%80%EC%A1%B1%ED%95%9C-%EC%9D%B4%EC%9C%A0"><span>시간이 부족한 이유</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+   <a class="story" href="/columns?read=%EB%AC%B4%EB%84%88%EC%A7%90%EC%9D%80-%EC%9D%B4%EC%83%81%EA%B3%BC-%ED%98%84%EC%8B%A4%EC%9D%98-%EA%B4%B4%EB%A6%AC%EC%97%90%EC%84%9C"><span>무너짐은 이상과 현실의 괴리에서</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
+    <a class="all-columns" href="/columns">전체 칼럼<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+   </div>
+  </details>
+ </div>
 </main>
-<footer class="wrap"><div class="bar"><a class="brand" href="#top"><span>조한서</span> <b>국어</b></a><a href="#top">맨 위로 ↑</a></div>
+<footer id="contact"><div class="wrap">
+ <div class="bar">
+  <a class="brand" href="#top"><span>조한서</span> <b>국어</b></a>
+  <a class="inquiry" href="https://pf.kakao.com/_xfxbxgfX/chat" target="_blank" rel="noopener noreferrer" data-event="consult_footer">상담 문의<svg aria-hidden="true"><use href="#out"/></svg></a>
+  <a class="back" href="#top" aria-label="맨 위로"><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+ </div>
 <details id="privacy"><summary>학습 기록 및 이용 통계 안내</summary><p>과제 채점과 피드백을 위해 학생 이름과 과제, 제출 답안, 채점 결과, 질문과 복습 기록을 저장합니다. 확인번호로 로그인하면 기본 8시간, 내 기기에서 로그인 유지를 선택하면 7일 동안 로그인할 수 있습니다. 미제출 답안은 현재 탭에 임시 저장됩니다. 공용 기기에서는 이용 후 로그아웃해 주세요. 기록 확인과 수정·삭제는 카카오톡 채널로 문의해 주세요.</p><p>수업 안내와 칼럼 열람, 상담·채점 페이지 이동 횟수를 항목별로 합산합니다. 통계에는 이름이나 개별 답안을 넣지 않습니다. 상담 버튼을 누르면 카카오톡 채널이 열립니다.</p></details>
-</footer>
+</div></footer>
 </body>
 </html>
