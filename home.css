@@ -1,11 +1,13 @@
 :root{
-  --ink:#091934;
-  --text:#33445e;
-  --muted:#50617b;
-  --accent:#174fd8;
-  --action:#2059e4;
-  --ice:#b3d5ff;
-  --line:#d8e0ee;
+  --night:#131d30;
+  --light:#f5f7fc;
+  --ink:#172638;
+  --text:#38485d;
+  --muted:#58677a;
+  --accent:#3159bf;
+  --action:#afc4ff;
+  --ice:#bbcaff;
+  --line:#dbe2e9;
   --width:1088px;
   --edge:8%;
   --inset:32%;
@@ -27,13 +29,15 @@ details p,.prose p{text-wrap:pretty}
 a,summary{color:inherit;cursor:pointer;text-decoration:none;touch-action:manipulation}
 a{transition:color .16s,background-color .16s}
 a:hover,summary:hover{color:var(--accent)}
-:focus-visible{outline:3px solid var(--action);outline-offset:4px;border-radius:3px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:3px}
 .skip{position:absolute;top:-100px;left:10px;background:white;padding:10px;z-index:20}
 .skip:focus{top:4px}
 .icons,.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap}
 svg{flex:none;width:1.12em;height:1.12em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .wrap{width:min(var(--width),100% - 2 * var(--edge));margin-inline:auto}
-header{background:#fff}
+header,footer{background:var(--night);color:var(--light);--accent:#bdcbe0}
+header nav{color:#dce4ef}
+header a:hover{color:white}
 .bar,.brand,nav,nav a,.btn,.student-links,.student-links a,.story,.all-columns,.inquiry,.back{display:flex;align-items:center}
 .bar{min-height:80px;justify-content:space-between;gap:26px}
 .brand{font-size:26px;letter-spacing:-.064em;line-height:1.25;align-items:baseline;gap:.22em;white-space:nowrap}
@@ -44,17 +48,16 @@ nav a,.inquiry,.student-links a,.all-columns,.back{min-height:44px;gap:6px}
 nav a:hover,.student-links a:hover,.inquiry:hover,.all-columns:hover{text-decoration:underline;text-underline-offset:5px}
 nav svg,.student-links svg,.inquiry svg{width:1em;height:1em}
 
-/* One blue field. The silver edge joins the untrimmed photograph at its natural height. */
+/* The original navy field stays aligned with the portrait on wide displays. */
 .hero{
-  --field:linear-gradient(105deg,#06152f 2%,#092358 36%,#1048b8 55%,#4084f3 63%,#c9defb 69%);
-  width:min(1264px,95%);
-  margin-inline:auto;
-  background:var(--field);
-  color:#fff;
+  --field:radial-gradient(ellipse at 79% 42%,#273962 0,#172339 32%,var(--night) 66%);
+  --frame:min(1264px,95%);
+  background:var(--field) center/var(--frame) 100% no-repeat var(--night);
+  color:var(--light);
 }
 .stage{
   display:grid;
-  width:100%;
+  width:var(--frame);
   grid-template-columns:max(5.8%,(100% - var(--width)) / 2) minmax(0,1fr) 11% 34%;
 }
 .portrait{grid-area:1/4/3/5;align-self:stretch;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;position:relative;background:#d3dce5}
@@ -64,14 +67,15 @@ nav svg,.student-links svg,.inquiry svg{width:1em;height:1em}
 .intro{grid-row:1;align-self:end;padding-top:24px}
 .proof{grid-row:2;align-self:start;padding-bottom:24px}
 .byline{font-weight:600;font-size:clamp(16px,1.38vw,19px);letter-spacing:.015em;line-height:1.5;color:var(--ice)}
-h1{font-weight:800;font-size:clamp(48px,6.55vw,88px);line-height:1.17;letter-spacing:-.046em;margin:20px 0 0 -.035em}
+h1{color:#a3b8ff;font-weight:800;font-size:clamp(48px,6.55vw,88px);line-height:1.17;letter-spacing:-.046em;margin:20px 0 0 -.035em}
+h1::first-line{color:var(--light)}
 h1 strong{font-weight:inherit}
 #lead{margin-top:15px;font-size:18px}
-#credentials{padding:0;margin:clamp(24px,2.35vw,32px) 0 36px;list-style:none;font-weight:400;color:#ccd9f0;font-size:clamp(16px,1.28vw,18px);letter-spacing:-.022em;line-height:1.78}
-#credentials li:first-child{font-size:1.17em;line-height:1.55;color:#fff;font-weight:600;letter-spacing:-.032em;margin-bottom:6px}
+#credentials{padding:0;margin:clamp(24px,2.35vw,32px) 0 36px;list-style:none;font-weight:400;color:#c3d0e0;font-size:clamp(16px,1.28vw,18px);letter-spacing:-.022em;line-height:1.78}
+#credentials li:first-child{font-size:1.17em;line-height:1.55;color:#f0f4fb;font-weight:600;letter-spacing:-.032em;margin-bottom:6px}
 #credentials b{font-weight:800}
-.btn{width:fit-content;min-height:54px;gap:36px;justify-content:space-between;padding-inline:24px;background:var(--action);color:white;border-radius:8px;font-weight:700;font-size:17px}
-.btn:hover{background:#1045c8;color:white}
+.btn{width:fit-content;min-height:54px;gap:36px;justify-content:space-between;padding-inline:24px;background:var(--action);color:#132545;border-radius:8px;font-weight:700;font-size:17px}
+.btn:hover{background:#c8d6ff;color:#132545}
 .btn:focus-visible{outline-color:var(--ice)}
 .btn svg{stroke-width:2}
 
@@ -120,7 +124,7 @@ summary::-webkit-details-marker{display:none}
 .faq-body details[open]>summary:after,#privacy[open]>summary:after{content:"−"}
 details p{color:var(--text);font-size:17px;line-height:1.87;margin-bottom:20px}
 .faq-body a{text-decoration:underline;text-underline-offset:4px}
-footer{padding-block:24px 34px;background:var(--ink);color:#fff;--accent:var(--ice);--text:#d2dff2;--muted:#aabbda}
+footer{padding-block:24px 34px;--text:#d8e1ed;--muted:#bbc5d6}
 footer :focus-visible{outline-color:var(--ice)}
 footer .brand{font-size:21px}
 .inquiry{margin-left:auto;font-weight:600}
@@ -131,7 +135,7 @@ footer .brand{font-size:21px}
 #privacy p{font-size:15px;max-width:50em;margin-top:12px}
 @media(max-width:1080px){
  :root{--inset:29%;--edge:6%}
- .hero{width:100%}
+ .hero{--frame:100%}
  .stage{grid-template-columns:var(--edge) minmax(0,1fr) 11% 35%}
  .courses{gap:22px}
  .courses article>p{font-size:16px}
@@ -184,20 +188,21 @@ footer .brand{font-size:21px}
  /* On phones the proof and CTA move together onto the white reading surface. */
  .hero{background:white;color:var(--ink)}
  .stage{grid-template-columns:minmax(0,1fr) 39%;isolation:isolate}
- .intro{grid-column:1;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:12px 15% 12px var(--edge);color:white;background:linear-gradient(105deg,#06152f 2%,#0b2c70 56%,#1b59cc 86%,#5196ff)}
+ .intro{grid-column:1;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:12px 15% 12px var(--edge);color:var(--light);background:var(--field) left center/164% 100% no-repeat var(--night)}
  .portrait{grid-area:1/2;z-index:1}
  .fold-edge{width:38%}
  .proof{grid-column:1/-1;padding:0 var(--edge) 36px;border-bottom:1px solid var(--line)}
  #credentials{color:var(--muted)}
  #credentials li:first-child{color:var(--ink)}
  #credentials b{color:var(--accent)}
- .btn:focus-visible{outline-color:var(--action)}
+ .btn:focus-visible{outline-color:var(--accent)}
  .byline{font-size:clamp(13px,3.5vw,16px);letter-spacing:.025em}
  h1{font-size:min(8.65vw,54px);margin-top:10px;line-height:1.22;letter-spacing:-.04em}
  #lead{font-size:15px}
  #credentials{font-size:clamp(14px,3.72vw,17px);margin:23px 0 20px;line-height:1.74;letter-spacing:-.032em}
  #credentials li:first-child{font-size:clamp(14px,4.04vw,19px);margin-bottom:4px}
- .btn{min-height:49px;gap:26px}
+ .btn{min-height:49px;gap:26px;--action:var(--night);color:var(--light)}
+ .btn:hover{background:#273751;color:white}
  .courses{grid-template-columns:minmax(0,1fr);gap:30px}
  .courses h3{font-size:22px;margin:5px 0 9px}
  .courses article>p{font-size:17px}

@@ -123,8 +123,10 @@ test('Columns and FAQs are closed by default with working native summaries and a
 test('Only the masthead uses a color sweep and the decorative edge stays separate from the portrait',()=>{
  const css=read('home.css');
  const sweeps=Array.from(css.matchAll(/([^{}]+)\{[^{}]*gradient\(/g),m=>m[1].trim().split('\n').at(-1));
- assert.deepEqual([...new Set(sweeps)].sort(),['.hero','.intro']);
- assert.doesNotMatch(css,/radial-gradient|conic-gradient|\.stage::?(before|after)|text-shadow|box-shadow|background-clip:\s*text/);
+ assert.deepEqual(sweeps,['.hero']);
+ assert.match(css,/--field:radial-gradient\([^;]*var\(--night\)/);
+ assert.match(css,/\.intro\{[^}]*background:var\(--field\)/);
+ assert.doesNotMatch(css,/conic-gradient|\.stage::?(before|after)|text-shadow|box-shadow|background-clip:\s*text/);
  assert.match(html,/<svg class="fold-edge" aria-hidden="true"[^>]*>[\s\S]*?<\/svg>\s*<img id="photo"/);
  assert.match(css,/\.btn\{[^}]*background:var\(--action\)/);
 });
