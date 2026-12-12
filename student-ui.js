@@ -405,13 +405,14 @@
       const qno = element('div','qno',number);
       qno.setAttribute('aria-hidden','true');
       const group = element('div','bubbles');
-      group.setAttribute('role','group'); group.setAttribute('aria-label',number + '번 문항');
+      const spoken = is_plus ? '이감 플러스 문항' : number + '번 문항';
+      group.setAttribute('role','group'); group.setAttribute('aria-label',spoken);
       for (let c=1;c<=ex.choices;c++) {
         const selected = s.answers[i] === c;
         const btn = element('button',selected ? 'bubble on' : 'bubble',String(c));
         btn.type = 'button'; btn.dataset.c = c;
         btn.setAttribute('aria-pressed',String(selected));
-        btn.setAttribute('aria-label',number + '번 문항 ' + c + '번 답');
+        btn.setAttribute('aria-label',spoken + ' ' + c + '번 답');
         group.append(btn);
       }
       row.append(qno,group);
@@ -453,7 +454,7 @@
     const qno = row.querySelector('.qno');
     row.classList.toggle('is-missing',blank);
     if (blank) qno.dataset.status = '미입력'; else delete qno.dataset.status;
-    row.querySelector('.bubbles').setAttribute('aria-label',qno.textContent + '번 문항' + (blank ? ', 미입력' : ''));
+    row.querySelector('.bubbles').setAttribute('aria-label',(qno.textContent === '이감+' ? '이감 플러스 문항' : qno.textContent + '번 문항') + (blank ? ', 미입력' : ''));
     row.querySelectorAll('textarea').forEach(input => input.setAttribute('aria-invalid',String(!input.value.trim())));
   }
   function progress() {

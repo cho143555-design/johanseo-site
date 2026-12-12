@@ -105,9 +105,9 @@ footer details p{font-size:15px}
 .hero{background:linear-gradient(165deg,#e9f0f8,#f7f9fb)}
 .stage{--pic:clamp(245px,60vw,370px);min-height:0;padding:0 0 34px}
 .portrait{width:70%;height:var(--pic);left:auto;right:calc(-1 * var(--gap));mask-image:linear-gradient(90deg,transparent,#000 37%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 37%)}
-.portrait:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 72%,#f0f5f9)}
+.portrait:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 63%,#f0f5f9)}
 .intro{min-height:var(--pic);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:59%;padding-bottom:4%}
-h1{font-size:clamp(32px,8vw,62px);margin-top:12px;letter-spacing:-.065em}
+h1{font-size:clamp(33px,8.75vw,62px);margin-top:12px;letter-spacing:-.065em}
 .eyebrow{font-size:15px}.intro .eyebrow{gap:8px}.intro .eyebrow:before{width:16px}
 .proof{width:100%}#credentials{font-size:16px;margin:0 0 22px}#credentials li:first-child{font-size:19px}
 #lead{font-size:15px}.actions .btn{flex:1;min-height:52px}
@@ -129,6 +129,6 @@ article h3{font-size:22px;margin:8px 0 16px}article>div{margin:16px 0;padding-to
 #steps button{font-size:14px}.example{min-height:226px}.example h3{font-size:20px}
 #subjects p{gap:18px}#subjects br{display:none}
 }
-@media(max-width:370px){nav svg,.ghost svg{display:none}.brand{font-size:18px}.intro .eyebrow{font-size:13px}h1{font-size:8.2vw}.btn{font-size:14px}.section-head{flex-wrap:wrap;gap:6px}.sequence{font-size:13px;padding:12px 6px}article,.demo{padding:19px}}
+@media(max-width:370px){nav svg,.ghost svg{display:none}.brand{font-size:18px}.intro .eyebrow{font-size:13px}h1{font-size:8.75vw}.btn{font-size:14px}.section-head{flex-wrap:wrap;gap:6px}.sequence{font-size:13px;padding:12px 6px}article,.demo{padding:19px}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
