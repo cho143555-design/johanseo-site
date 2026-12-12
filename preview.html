@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>화면 크기별 미리보기 | 조한서 국어</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8edf4;color:#101d34;font:15px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh}
+header,nav{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}header{background:#fff;padding:14px;gap:20px;border-bottom:1px solid #cbd7e8}select,button,a{font:inherit;font-weight:600;min-height:40px;color:inherit}select,button{border:1px solid #cbd7e8;border-radius:8px;padding:7px 12px;background:white;cursor:pointer}button[aria-pressed=true]{background:#214fce;color:white;border-color:#214fce}a{display:flex;align-items:center;text-decoration:none;color:#214fce}
+main{flex:1;min-height:0;display:flex;justify-content:center;padding:20px}iframe{border:0;max-width:100%;height:100%;background:white;box-shadow:0 8px 40px #152a5017;border-radius:15px}p{margin:0 auto 14px;color:#445671;font-size:13px} @media(max-width:680px){header{padding:8px;gap:7px;font-size:13px}nav{gap:5px}select,button{padding:6px}main{padding:5px 0}iframe{border-radius:0}p{margin-bottom:5px}}
+</style>
+</head>
+<body>
+<header><select aria-label="페이지"><option value="/">홈</option><option value="/columns">칼럼</option><option value="/homework">과제 채점</option><option value="/notebox">보관함</option></select>
+<nav aria-label="화면 너비"><button data-w="360">360</button><button data-w="390" aria-pressed="true">390</button><button data-w="430">430</button><button data-w="768">768</button><button data-w="100%">PC</button></nav>
+<a href="/" target="_blank" rel="noopener">실제 페이지 열기 ↗</a></header>
+<main><iframe width="390" title="공개 화면 미리보기" src="/?preview=1"></iframe></main>
+<p>공개 화면 미리보기 · <span></span> · 실제 제출은 새 창에서 해 주세요.</p>
+<script>
+const frame=document.querySelector('iframe'), select=document.querySelector('select');
+const buttons=document.querySelectorAll('button');
+for(const b of buttons)b.onclick=()=>{
+  frame.width=b.dataset.w;
+  buttons.forEach(n=>n.setAttribute('aria-pressed',String(n===b)));
+};
+select.onchange=()=>{frame.src=select.value+'?preview=1';document.querySelector('a').href=select.value;};
+new ResizeObserver(()=>{document.querySelector('span').textContent=frame.clientWidth+'px'}).observe(frame);
+frame.addEventListener('load',()=>{
+  // A public preview is for layout inspection only. Never sign in or send work in the frame.
+  const doc=frame.contentDocument;
+  if(!doc)return;
+  if(['/homework','/notebox'].includes(doc.location.pathname)) {
+    doc.body.inert=true;
+  }
+  doc.addEventListener('click',event=>{if(event.target.closest('a'))event.preventDefault();},true);
+});
+</script>
+</body></html>

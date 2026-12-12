@@ -1,0 +1,16 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'
+  X-Frame-Options: SAMEORIGIN
+/admin*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow, noarchive
+/homework*
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+/notebox*
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+/preview*
+  X-Robots-Tag: noindex, nofollow
