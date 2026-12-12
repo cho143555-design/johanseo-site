@@ -6,7 +6,7 @@
 <title>조한서 국어 | 수능·내신 국어 수업</title>
 <meta name="description" content="고1 노베이스에서 2026학년도 수능 국어 100점까지. 조한서 선생님의 수능·내신 국어 수업과 공부법 칼럼, 과제 채점.">
 <link rel="canonical" href="https://johanseo.com/">
-<meta name="theme-color" content="#f4f6f8">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="조한서 국어 | 수능·내신 국어 수업">
@@ -18,9 +18,7 @@
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon-20260919.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://abstebkaqdqhpopxusfg.supabase.co" crossorigin>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&amp;display=swap&amp;text=%EC%82%AC%EA%B3%A0%EA%B3%BC%EC%A0%95%EC%9D%98%20%EC%99%84%EC%A0%84%ED%95%9C%20%EA%B5%90%EC%A0%95" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/home.css?v=20261213b">
+<link rel="stylesheet" href="/home.css?v=20261213c">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="/config.js" defer></script>
 <script src="/column-model.js?v=20261212e" defer></script>
@@ -43,7 +41,31 @@
 <main id="home" tabindex="-1">
  <section class="hero" aria-labelledby="headline">
   <div class="wrap stage">
-   <div class="portrait"><img id="photo" src="/profile.webp?v=0e3e853d1da0" width="1365" height="2048" alt="조한서 선생님" fetchpriority="high"></div>
+   <div class="portrait">
+    <svg class="fold-edge" aria-hidden="true" viewBox="0 0 240 640" preserveAspectRatio="none">
+     <defs>
+      <linearGradient id="studio" x2="0" y2="1">
+       <stop stop-color="#d6dee7"/><stop offset=".38" stop-color="#d9e1ea"/>
+       <stop offset=".62" stop-color="#d6dde6"/><stop offset=".8" stop-color="#cbd3dc"/>
+       <stop offset=".92" stop-color="#bbc3cb"/><stop offset="1" stop-color="#a7afb8"/>
+      </linearGradient>
+      <linearGradient id="steel" x1="0" y1="0" x2=".29" y2="1">
+       <stop stop-color="#7295c8"/><stop offset=".2" stop-color="#edf8ff"/>
+       <stop offset=".38" stop-color="#adc8eb"/><stop offset=".54" stop-color="#527bb6"/>
+       <stop offset=".74" stop-color="#e7f5ff"/><stop offset=".81" stop-color="white"/>
+       <stop offset="1" stop-color="#7598c7"/>
+      </linearGradient>
+      <linearGradient id="turn" gradientUnits="userSpaceOnUse" x1="172" y1="0" x2="234" y2="16.66">
+       <stop stop-color="white"/><stop offset=".2" stop-color="white" stop-opacity=".85"/>
+       <stop offset=".65" stop-color="white" stop-opacity=".22"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+      </linearGradient>
+      <mask id="reflection"><rect width="240" height="640" fill="url(#turn)"/></mask>
+     </defs>
+     <path fill="url(#studio)" d="M172 0H240V640H0Z"/>
+     <path fill="url(#steel)" mask="url(#reflection)" d="M172 0H240V640H0Z"/>
+    </svg>
+    <img id="photo" src="/profile.webp?v=0e3e853d1da0" width="1365" height="2048" alt="조한서 선생님" fetchpriority="high">
+   </div>
    <div class="intro">
     <p class="byline" id="eyebrow">수능 · 내신 국어</p>
     <h1 id="headline">사고과정의<br><strong>완전한</strong> 교정</h1>

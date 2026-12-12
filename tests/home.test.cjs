@@ -119,7 +119,14 @@ test('Columns and FAQs are closed by default with working native summaries and a
  assert.equal((section[1].match(/class="story"/g)||[]).length,3);
  assert.doesNotMatch(section[1],/<p>/);
  assert.match(html,/<details class="fold" id="faq">\s*<summary><h2>자주 묻는 질문/);
- assert.doesNotMatch(read('home.css'),/gradient\(|\.stage::?(before|after)|text-shadow|box-shadow/);
+});
+test('Only the masthead uses a color sweep and the decorative edge stays separate from the portrait',()=>{
+ const css=read('home.css');
+ const sweeps=Array.from(css.matchAll(/([^{}]+)\{[^{}]*gradient\(/g),m=>m[1].trim().split('\n').at(-1));
+ assert.deepEqual([...new Set(sweeps)].sort(),['.hero','.intro']);
+ assert.doesNotMatch(css,/radial-gradient|conic-gradient|\.stage::?(before|after)|text-shadow|box-shadow|background-clip:\s*text/);
+ assert.match(html,/<svg class="fold-edge" aria-hidden="true"[^>]*>[\s\S]*?<\/svg>\s*<img id="photo"/);
+ assert.match(css,/\.btn\{[^}]*background:var\(--action\)/);
 });
 test('Preview refresh preserves an open column list and shows only the current title, with old anchors supported',async()=>{
  const {listeners,location,parent,node}=run(true);
