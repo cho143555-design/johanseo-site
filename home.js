@@ -1,229 +1,105 @@
-/* Public home content stays editable through the existing site_content fields. */
 (() => {
   'use strict';
-
-  const escape = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const format = value => escape(value).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-  const lineBreaks = value => format(value).replace(/\s*\/\/\s*/g, '<br>');
-  const readFields = content => {
-    const fields = {};
-    String(content || '').replace(/\r/g, '').split('\n').forEach(line => {
-      const colon = line.indexOf(':');
-      if (colon < 0) return;
-      const key = line.slice(0, colon).trim();
-      const value = line.slice(colon + 1).trim();
-      if (value) (fields[key] ||= []).push(value);
-    });
-    return fields;
+  const $ = id=>document.getElementById(id);
+  const C = window.ColumnModel;
+  const snapshot = Object.fromEntries(['examBody','schoolBody','subjects','catch','credentials','headline','eyebrow','examLead','examLabel','schoolLabel','examTitle','schoolTitle','schoolLead','name'].map(id=>[id,$(id).innerHTML]));
+  const original = $('photo').getAttribute('src');
+  const preview = new URLSearchParams(location.search).get('preview')==='1';
+  const redirect = () => {
+    const dest = C?.legacy(location.hash);
+    if (dest && !preview) location.replace(dest);
   };
-
-  function titleHtml(lines, accent = false) {
-    return lines.map(line => {
-      // The editor's emphasis also gives a natural line break for the large title.
-      const split = line.indexOf('**');
-      if (lines.length === 1 && split > 0) {
-        return format(line.slice(0, split).trim()) + '<br>' + (accent ? '<em>' : '') + format(line.slice(split)) + (accent ? '</em>' : '');
-      }
-      return lineBreaks(line);
-    }).join('<br>');
-  }
-
-  function parseColumns(content) {
-    const categories = [];
-    const intro = [[]];
-    let category = null;
-    let item = null;
-    String(content || '').replace(/\r/g, '').split('\n').forEach(line => {
-      const text = line.trim();
-      if (!text) {
-        if (item && item.paragraphs.at(-1).length) item.paragraphs.push([]);
-        else if (!category && !item && intro.at(-1).length) intro.push([]);
-        return;
-      }
-      let match;
-      if ((match = text.match(/^범주\s*:\s*(.+)$/))) {
-        category = { name: match[1].trim(), items: [] };
-        categories.push(category);
-        item = null;
-      } else if ((match = text.match(/^제목\s*:\s*(.+)$/))) {
-        if (!category) { category = { name: '', items: [] }; categories.push(category); }
-        item = { title: match[1].trim(), paragraphs: [[]] };
-        category.items.push(item);
-      } else if (item) item.paragraphs.at(-1).push(text);
-      else if (!category) intro.at(-1).push(text);
-    });
-    return { categories, intro };
-  }
-
-  const plainTitle = title => title.replace(/^\d+\.\s*/, '').replace('모의고사가 직후 15분', '모의고사 직후 15분');
-  const paragraphHtml = paragraphs => paragraphs.filter(p => p.length).map(p => `<p>${format(p.join('\n')).replace(/\n/g, '<br>')}</p>`).join('');
-  const featuredTitles = ['사설 모의고사', '무너짐은 이상과 현실의 괴리에서', '모의고사 직후 15분'];
-
-  function columnHtml(item, number, prefix) {
-    const authoredNumber = prefix === 'article' && item.title.match(/^(\d+)\.\s*/);
-    const label = String(authoredNumber ? authoredNumber[1] : number).padStart(2, '0');
-    return `<details class="column-row" id="${prefix}-${number}"><summary><span class="num">${label}</span><h3>${format(plainTitle(item.title))}</h3></summary><div class="article-body">${paragraphHtml(item.paragraphs)}</div></details>`;
-  }
-
-  function columnsHtml(content) {
-    const parsed = parseColumns(content);
-    const items = parsed.categories.flatMap(category => category.items);
-    const featured = featuredTitles.map(title => items.find(item => plainTitle(item.title) === title)).filter(Boolean);
-    let count = 0;
-    return {
-      featured: featured.map((item, i) => columnHtml(item, i + 1, 'featured')).join(''),
-      intro: paragraphHtml(parsed.intro),
-      all: parsed.categories.map(category => `<div class="column-category">${category.name ? `<h3 class="column-category-title">${escape(category.name)}</h3>` : ''}${category.items.map(item => columnHtml(item, ++count, 'article')).join('')}</div>`).join(''),
-      count: items.length,
-      featuredCount: featured.length
-    };
-  }
-
-  function teacherHtml(content) {
-    const fields = readFields(content);
-    if (!fields['이름']?.length) return '';
-    const name = fields['이름'][0];
-    const catches = fields['캐치'] || [];
-    const catchHtml = catches.map(lineBreaks).join('<br>');
-    const points = (fields['설명'] || []).map(line => {
-      const split = line.match(/^\*\*(.+?)\*\*\s*[—–-]\s*(.*)$/);
-      return split ? `<div><b>${escape(split[1])}</b><p>${lineBreaks(split[2])}</p></div>` : `<div><p>${lineBreaks(line)}</p></div>`;
-    }).join('');
-    return `<p class="eyebrow">${escape(name)} 선생님</p><h2>${catchHtml || escape(name)}</h2>${points ? `<div class="teacher-points">${points}</div>` : ''}`;
-  }
-
-  function lessonsHtml(content) {
-    const lines = String(content || '').replace(/\r/g, '').split('\n');
-    let title = '';
-    const titleIndex = lines.findIndex(line => line.trim().startsWith('# '));
-    if (titleIndex >= 0) { title = lines[titleIndex].trim().slice(2); lines.splice(0, titleIndex + 1); }
-    let html = '';
-    lines.join('\n').split(/\n\s*\n/).forEach(block => {
-      const parts = block.split('\n').map(line => line.trim()).filter(Boolean);
-      if (!parts.length) return;
-      if (parts.length === 1 && parts[0] === '---') { html += '<hr>'; return; }
-      if (parts[0].startsWith('# ')) html += `<h3>${format(parts.shift().slice(2))}</h3>`;
-      if (parts.length) html += `<p>${format(parts.join('\n')).replace(/\n/g, '<br>')}</p>`;
-    });
-    return { title, html };
-  }
-
-  // Shared with the local content checks; no browser globals are required for parsing.
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { escape, format, readFields, titleHtml, parseColumns, columnsHtml, teacherHtml, lessonsHtml };
-    return;
-  }
-
-  const byId = id => document.getElementById(id);
-  const setHtml = (id, html) => { const element = byId(id); if (element) element.innerHTML = html; };
-
-  function renderHero(content) {
-    const fields = readFields(content);
-    const eyebrow = byId('heroEyebrow');
-    eyebrow.textContent = fields['윗줄']?.[0] || '';
-    eyebrow.hidden = !eyebrow.textContent;
-    if (fields['수능라벨']) byId('satCourseTag').textContent = fields['수능라벨'][0];
-    if (fields['제목']) setHtml('heroH1', titleHtml(fields['제목'], true));
-    setHtml('satCourseTitle', titleHtml(fields['수능제목'] || []));
-    byId('satCourseTitle').hidden = !fields['수능제목']?.length;
-    const lead = fields['리드'] || [];
-    setHtml('heroLead', lead.map(line => `<span>${format(line)}</span>`).join('\n'));
-    byId('heroLead').hidden = !lead.length;
-    const hasNaesin = !!(fields['내신제목']?.length || fields['내신리드']?.length);
-    byId('naesinBlock').hidden = !hasNaesin;
-    byId('courseGrid').classList.toggle('single-course', !hasNaesin);
-    if (fields['내신라벨']) byId('naesinTag').textContent = fields['내신라벨'][0];
-    setHtml('naesinTitle', (fields['내신제목'] || []).map(lineBreaks).join('<br>'));
-    setHtml('naesinLead', (fields['내신리드'] || []).map(format).join('<br>'));
-  }
-
-  function renderTeacher(content) {
-    const html = teacherHtml(content);
-    if (!html) return;
-    setHtml('teacherInfo', html);
-    const fields = readFields(content);
-    const credentials = fields['이력'] || [];
-    setHtml('heroCredentials', credentials.map((line, i) => {
-      const text = format(line);
-      return i === 0 ? `<li><strong>${text}</strong></li>` : `<li>${text}</li>`;
+  redirect();
+  window.addEventListener('hashchange',redirect);
+  const keys = ['hero','teacher','courses','lessons','featured','columns','faq','portrait','evidence'];
+  const esc = text => String(text??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  const fmt = text => esc(text).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\s+\/\/\s+|\n/g,'<br>');
+  const lines = v => String(v||'').replace(/\r/g,'').split('\n').map(t=>t.trim()).filter(Boolean);
+  const fields = raw => k => lines(raw).filter(l=>l.split(':')[0].trim()===k && l.includes(':')).map(l=>l.slice(l.indexOf(':')+1).trim()).filter(Boolean);
+  const paragraphs = raw => raw.trim().split(/\n\s*\n/).filter(Boolean).map(s=>'<p>'+fmt(s)+'</p>').join('');
+  function render(data) {
+    const hero=fields(data.hero),teacher=fields(data.teacher),courses=fields(data.courses);
+    function show(id,html){ $(id).innerHTML=html || snapshot[id] || ''; }
+    function group(id,source,field){show(id,source(field).map(fmt).join('<br>'));}
+    group('eyebrow',hero,'윗줄');
+    const title=hero('제목');
+    if(title.length===1) title[0]=title[0].replace(/\s+(?=\*\*[^*]+\*\*)/,'\n');
+    show('headline',title.map(fmt).join('<br>'));
+    group('lead',hero,'리드');
+    $('lead').hidden=!hero('리드').length;
+    show('credentials',teacher('이력').map(s=>'<li>'+fmt(s).replace(/100점/g,'<b>100점</b>')+'</li>').join(''));
+    const name=teacher('이름')[0] || '조한서';
+    $('name').textContent=name+' 선생님';
+    $('photo').alt=$('name').textContent;
+    let picture;
+    try {picture=JSON.parse(data.portrait || '{}');} catch {picture={};}
+    const src=/^data:image\/(webp|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(picture?.src) ? picture.src : original;
+    if ($('photo').getAttribute('src')!==src) $('photo').src=src;
+    $('photo').style.objectPosition='50% '+(Number.isFinite(picture?.position)? Math.min(100,Math.max(0,picture.position)) : 10)+'%';
+    for(const [course,base] of [['수능','exam'],['내신','school']]){
+      group(base+'Label',hero,course+'라벨');
+      group(base+'Title',hero,course+'제목');
+      show(base+'Body',courses(course).map(t=>'<p>'+fmt(t)+'</p>').join(''));
+    }
+    group('examLead',teacher,'강점');
+    group('schoolLead',hero,'내신리드');
+    show('catch',teacher('캐치').map(t=>fmt(t).replace('에게 배우면','에게<br>배우면')).join('<br>'));
+    show('subjects',teacher('설명').map(s=>{
+      const [label,...body]=s.split(/\s+—\s+/);
+      return '<p>'+(body.length?'<b>'+esc(label.replaceAll('**',''))+'</b><span>'+fmt(body.join(' — ').replace(/\s+\/\/\s+/g,' '))+'</span>':fmt(label))+'</p>';
     }).join(''));
-    byId('heroCredentials').hidden = !credentials.length;
-    setHtml('satCourseLead', (fields['강점'] || []).map(lineBreaks).join('<br>'));
+    $('lessons').hidden=!data.lessons?.trim();
+    show('lessons',(data.lessons||'').trim().split(/\n\s*\n/).map(part=>{
+      const heading=part.match(/^#{1,3}\s+([^\n]+)/);
+      return heading?'<h3>'+fmt(heading[1])+'</h3>'+paragraphs(part.slice(heading[0].length)):paragraphs(part);
+    }).join(''));
+    $('evidence').hidden=!data.evidence?.trim();
+    show('reviews',(data.evidence||'').split(/\n\s*\n/).filter(Boolean).map(t=>'<blockquote>'+fmt(t)+'</blockquote>').join(''));
+    if(C && typeof data.columns==='string'){
+      const items=C.featured(C.parse(data.columns).items,data.featured);
+      show('featured',items.map(item=>'<a class="story" href="'+esc(item.href)+'"><div><span>'+esc(item.category.replace(/^[Ⅰ-Ⅹ]+\.\s*/,''))+'</span><h3>'+esc(item.title)+'</h3><p>'+esc(item.excerpt)+'</p></div><svg aria-hidden="true"><use href="#arrow"/></svg></a>').join(''));
+    }
+    if(typeof data.faq==='string'){
+      const previous=Array.from($('questions').querySelectorAll('details[open] summary'),node=>node.textContent);
+      show('questions',data.faq.replace(/\r/g,'').split(/^\s*Q\s*:\s*/m).slice(1).map(item=>{
+        const [q,...a]=item.trim().split('\n');
+        return '<details><summary>'+fmt(q)+'</summary>'+paragraphs(a.join('\n'))+'</details>';
+      }).join(''));
+      $('questions').querySelectorAll('details').forEach(el=>el.open=previous.includes(el.querySelector('summary').textContent));
+    }
   }
-
-  function renderLessons(content) {
-    const { title, html } = lessonsHtml(content);
-    const visible = !!(title || html);
-    byId('lessons').hidden = !visible;
-    byId('navLessons').hidden = !visible;
-    setHtml('lessonsTitle', format(title));
-    setHtml('lessonsBody', html);
+  const steps=$('steps');
+  function select(button){
+    for(const el of steps.querySelectorAll('button')){
+      el.setAttribute('aria-pressed',String(button===el));
+      $(el.getAttribute('aria-controls')).hidden=button!==el;
+    }
   }
-
-  function renderColumns(content) {
-    const result = columnsHtml(content);
-    // Empty content is an intentional admin edit; do not keep stale articles on screen.
-    byId('column').hidden = !result.count;
-    if (!result.count) return;
-    const opened = new Set([...document.querySelectorAll('.column-row[open]')].map(element => element.id));
-    setHtml('columnIntro', result.intro);
-    byId('columnIntro').hidden = !result.intro;
-    setHtml('featuredColumns', result.featured);
-    setHtml('allColumnList', result.all);
-    byId('featuredCount').textContent = result.featuredCount ? '01 — ' + String(result.featuredCount).padStart(2, '0') : '';
-    byId('allColumnCount').textContent = result.count;
-    opened.forEach(id => { const element = byId(id); if (element) element.open = true; });
-  }
-
-  const renderers = { hero: renderHero, teacher: renderTeacher, lessons: renderLessons, columns: renderColumns };
-  let refreshing = false;
-  let client;
-  async function refreshContent() {
-    if (refreshing || !window.supabase || !window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) return;
-    refreshing = true;
-    try {
-      client ||= window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
-      const { data, error } = await client.from('site_content').select('key,content').in('key', Object.keys(renderers));
-      if (error || !data) return;
-      data.forEach(row => {
-        try { if (renderers[row.key]) renderers[row.key](row.content); }
-        catch (error) { console.warn('홈 문구를 표시하지 못했습니다:', row.key); }
-      });
-    } catch (error) {
-      // The current public content is also rendered in HTML, so the page stays usable offline.
-    } finally { refreshing = false; }
-  }
-  window.__refreshContent = refreshContent;
-  refreshContent();
-
-  const installTabs = [...document.querySelectorAll('.install-tab')];
-  function pickInstall(os) {
-    installTabs.forEach(tab => {
-      const active = tab.dataset.os === os;
-      tab.classList.toggle('on', active);
-      tab.setAttribute('aria-pressed', String(active));
-    });
-    document.querySelectorAll('.install-steps').forEach(panel => {
-      panel.hidden = panel.dataset.panel !== os;
-      panel.classList.toggle('on', panel.dataset.panel === os);
+  steps.hidden=false;
+  select(steps.querySelector('button'));
+  steps.addEventListener('click',e=>{const button=e.target.closest('button');if(button)select(button);});
+  const saved={},draft={};
+  if(preview){
+    window.addEventListener('message',event=>{
+      if(window.parent===window || event.source!==window.parent || event.origin!==location.origin || event.data?.type!=='jhs-preview') return;
+      for(const k of keys) if(typeof event.data.data?.[k]==='string')draft[k]=event.data.data[k];
+      render({...saved,...draft});
     });
   }
-  installTabs.forEach(tab => tab.addEventListener('click', () => pickInstall(tab.dataset.os)));
-  pickInstall(/iphone|ipad|ipod|macintosh/i.test(navigator.userAgent) ? 'ios' : 'android');
-
-  function revealColumnHash() {
-    const id = location.hash.slice(1);
-    if (id === 'all-columns' || id.startsWith('article-')) byId('all-columns').open = true;
-    const target = byId(id);
-    if (target?.classList.contains('column-row')) target.open = true;
-  }
-  window.addEventListener('hashchange', revealColumnHash);
-  revealColumnHash();
-
-  let hiddenAt = 0;
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt >= 60 * 1000) refreshContent();
-    hiddenAt = 0;
+  const endpoint=window.SUPABASE_URL+'/rest/v1/';
+  const headers={apikey:window.SUPABASE_ANON_KEY};
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a');
+    if(!a) return;
+    if(preview){e.preventDefault();return;}
+    if(!a.dataset.event || window.top!==window || document.prerendering || !headers.apikey)return;
+    fetch(endpoint+'rpc/record_home_event',{method:'POST',referrerPolicy:'no-referrer',credentials:'omit',keepalive:true,headers:{...headers,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({p_event:a.dataset.event})}).catch(()=>{});
   });
+  if(!headers.apikey || !window.SUPABASE_URL)return;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+  fetch(endpoint+'site_content?select=key,content&key=in.('+keys.join(',')+')',{headers,signal:controller.signal,cache:'no-store',referrerPolicy:'no-referrer'})
+    .then(r=>r.ok?r.json():[]).then(rows=>{
+      for(const {key,content} of rows) if(keys.includes(key)&&typeof content==='string')saved[key]=content;
+      render({...saved,...draft});
+    }).catch(()=>{/* Keep the static copy when the content service is unavailable. */}).finally(()=>clearTimeout(timer));
 })();
