@@ -132,3 +132,30 @@ article h3{font-size:22px;margin:8px 0 16px}article>div{margin:16px 0;padding-to
 @media(max-width:370px){nav svg,.ghost svg{display:none}.brand{font-size:18px}.intro .eyebrow{font-size:13px}h1{font-size:8.75vw}.btn{font-size:14px}.section-head{flex-wrap:wrap;gap:6px}.sequence{font-size:13px;padding:12px 6px}article,.demo{padding:19px}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* The sample stays usable with only the static page and a keyboard. */
+.sample{display:grid;grid-template-columns:34fr 66fr;gap:5%;margin-top:clamp(40px,5vw,62px);padding-top:clamp(36px,4vw,54px);border-top:1px solid var(--line)}
+.sample-intro h3{margin:10px 0 18px;font-size:clamp(26px,2.6vw,34px)}
+.sample-sheet{position:relative;min-width:0;margin:0;padding:0;border:0}
+.sample-sheet legend{padding:0;margin-bottom:15px;font-weight:650;font-size:19px}
+.sample-sheet input{position:absolute;opacity:0;width:1px;height:1px}
+.sample-sheet label{display:inline-flex;min-height:45px;align-items:center;justify-content:center;border:1px solid #bfcbdb;padding:9px 18px;cursor:pointer;border-radius:9px;color:var(--muted);background:#fff;font-size:16px;font-weight:650;letter-spacing:-.025em}
+.sample-sheet label+input+label{margin-left:5px}
+.sample-sheet input:focus-visible+label{outline:3px solid #82a7fa;outline-offset:3px}
+.sample-sheet input:checked+label{border-color:var(--blue);color:#fff;background:var(--blue)}
+.sample-sheet p{font-size:17px;line-height:1.78}
+.sample-explanation{margin:20px 0 16px;padding-left:18px;border-left:3px solid var(--blue)}
+#negative:checked~.sample-explanation #positiveText,#positive:checked~.sample-explanation #negativeText{display:none}
+#sampleRule{color:var(--muted)}
+#sampleRule strong{color:var(--ink)}
+@media(max-width:800px){
+ .sample{grid-template-columns:1fr;gap:18px}
+ .sample-intro{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px}
+ .sample-intro .eyebrow{grid-column:1/-1}
+ .sample-intro h3{margin:0;font-size:24px}
+ .sample-sheet p{font-size:16px}
+ .sample-sheet legend{font-size:17px}
+ .sample-sheet label{font-size:15px;padding:9px 13px}
+ .sample-explanation{padding-left:14px}
+}
+@media(max-width:380px){.sample-intro{display:block}.sample-intro h3{margin-top:6px}.sample-sheet label{font-size:14px;padding:8px 10px}}

@@ -43,7 +43,7 @@ class Item {
   checkValidity(){return true;}
   focus(){} scrollIntoView(){}
 }
-async function harness({storage=new Map(),assigned=[],signedIn=false}={}){
+async function harness({storage=new Map(),assigned=[],signedIn=false,missingCatalog=false}={}){
   const html=source('homework.html');
   const nodes=Object.fromEntries([...html.matchAll(/<([a-z0-9]+)[^>]*?\bid="([^"]+)"/g)].map(m=>[m[2],new Item(m[1])]));
   const $=id=>nodes[id], document=new Item('document'), posted=[], notes=[];
@@ -56,7 +56,7 @@ async function harness({storage=new Map(),assigned=[],signedIn=false}={}){
   const events={refresh:0,prompt:0};
   const session={
     profile:signedIn?{name:'테스트',id:'ID',assignments:assigned,materials:[]}:null,
-    canShowMaterial:()=>true, catalog:async()=>({data:catalog}),guestSets:async()=>assigned, publicSets:async()=>[],
+    canShowMaterial:()=>true, catalog:async()=>missingCatalog ? {error:Error('offline')} : {data:catalog},guestSets:async()=>assigned, publicSets:async()=>[],
     numbers:async()=>({data:[{question_no:3},{question_no:7}]}),
     mount:async options=>{session.onChange=options.onChange;options.onChange(session.profile);},
     refresh:async()=>{events.refresh++;return session.profile;},
@@ -231,4 +231,38 @@ test('a stale page or missing session script leaves answers intact and opens the
     assert.equal(nodes.omr.children[0],answer);assert.equal(answer.className,'bubble on');
     assert.equal(nodes.keepNote.value,'이전 초안');
   }
+});
+test('guest reconnect retries the saved assignment without a misleading missing-assignment error',async()=>{
+  const a=await harness({assigned:[task]});
+  await a.inputName();await a.$('hwAssignmentList').children[0].click();await a.mark(0,2);
+  const b=await harness({assigned:[task],storage:a.storage}),$=b.$;
+  $('name').value='테스트';await $('name').emit('input');
+  b.session.guestSets=async()=>{throw TypeError('fixture offline');};
+  await $('restoreDraft').click();
+  assert.match($('err').textContent,/연결/);
+  assert.doesNotMatch($('err').textContent,/과제가 없/);
+  assert.equal($('restorePanel').hidden,false);
+  assert.equal($('chooseExercise').disabled,false);
+  b.session.guestSets=async()=>[task];
+  await $('restoreDraft').click();
+  assert.equal($('progressCount').textContent,'답 1/2');
+  assert.equal($('studentAnswerProgress').style.width,'50%');
+  assert.equal($('omr').querySelectorAll('.bubble.on').length,1);
+});
+test('partial reconnect preserves mock times and idempotency after an uncertain response, even on double click',async()=>{
+  const a=await harness({assigned:[task],signedIn:true});
+  await a.$('hwAssignmentList').children[0].click();await a.mark(0,2);await a.mark(1,4);
+  const input=a.$('partGrid').querySelector('input');input.value='9';
+  await a.$('partGrid').emit('input',input);
+  a.failNext();await a.$('submitBtn').click();
+  const b=await harness({assigned:[task],signedIn:true,storage:a.storage,missingCatalog:true}),$=b.$;
+  await $('restoreDraft').click();
+  assert.equal($('partGrid').querySelector('input')?.value,'9');
+  assert.equal($('studentAnswerProgress').style.width,'100%');
+  await Promise.all([$('submitBtn').click(),$('submitBtn').click()]);
+  assert.equal(b.posted.length,1);
+  assert.deepEqual(b.posted[0].part_times,a.posted[0].part_times);
+  assert.equal(b.posted[0].request_id,a.posted[0].request_id);
+  const c=await harness({assigned:[task],signedIn:true,storage:a.storage});
+  assert.equal(c.$('restorePanel').hidden,true);
 });

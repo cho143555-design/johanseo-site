@@ -56,7 +56,25 @@
     $('evidence').hidden=!data.evidence?.trim();
     show('reviews',(data.evidence||'').split(/\n\s*\n/).filter(Boolean).map(t=>'<blockquote>'+fmt(t)+'</blockquote>').join(''));
     if(C && typeof data.columns==='string'){
-      const items=C.featured(C.parse(data.columns).items,data.featured);
+      const library=C.parse(data.columns).items;
+      const items=C.featured(library,data.featured);
+      // Quotes belong to the original column. Retiring or replacing the
+      // lesson in the editor must also retire the example on the home page.
+      const source=library.find(item=>item.href===C.legacy('#article-5'));
+      const passages=source?.paragraphs||[];
+      const negative=passages.find(p=>p.includes('적절하지 않은 것'));
+      const positive=passages.find(p=>p.includes('적절한 것')&&p!==negative);
+      const rule=passages.find(p=>p.includes('한 사이클')&&p!==negative&&p!==positive);
+      const hasSample=Boolean(negative&&positive&&rule);
+      $('sample').hidden=!hasSample;
+      $('sampleJump').hidden=!hasSample;
+      if(hasSample){
+        $('sampleTitle').textContent=source.title;
+        $('sampleLink').href=source.href;
+        show('negativeText',fmt(negative));
+        show('positiveText',fmt(positive));
+        show('sampleRule',fmt(rule));
+      }
       show('featured',items.map(item=>'<a class="story" href="'+esc(item.href)+'"><div><span>'+esc(item.category.replace(/^[Ⅰ-Ⅹ]+\.\s*/,''))+'</span><h3>'+esc(item.title)+'</h3><p>'+esc(item.excerpt)+'</p></div><svg aria-hidden="true"><use href="#arrow"/></svg></a>').join(''));
     }
     if(typeof data.faq==='string'){

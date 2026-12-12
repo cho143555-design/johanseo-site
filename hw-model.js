@@ -85,9 +85,20 @@
     return body;
   }
   // The same logical submission can be retried after a timeout. Clear pending on success.
+  function signatureOf(body) {
+    if (!body.part_times) return JSON.stringify(body);
+    // The service compares timing values by name, independent of their display order.
+    const times = Object.keys(body.part_times).sort().map(name => [name,body.part_times[name]]);
+    return JSON.stringify({...body,part_times:Object.fromEntries(times)});
+  }
   function prepare(body, pending, uuid = () => crypto.randomUUID()) {
-    const signature = JSON.stringify(body);
-    const id = pending?.signature === signature ? pending.id : uuid();
+    const signature = signatureOf(body);
+    let same = pending?.signature === signature;
+    if (!same && pending?.signature && body.part_times) {
+      // An interrupted attempt from before timing fields were sorted is still valid.
+      try { same = signatureOf(JSON.parse(pending.signature)) === signature; } catch { /* Ignore damaged draft metadata. */ }
+    }
+    const id = same && pending.id ? pending.id : uuid();
     const request = {...body,request_id:id};
     if (body.reasoning) request.reasoning = {...body.reasoning,request_id:id};
     return {request,pending:{id,signature}};

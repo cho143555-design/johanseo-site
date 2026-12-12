@@ -111,7 +111,7 @@
     const s = sheet;
     if (!hasWork(s)) return true;
     const key = draftKey(s.name,s.ex);
-    const saved = write(key,{answers:s.answers,reasons:s.reasons,times:s.times,parent:s.parent,pending:s.pending})
+    const saved = write(key,{answers:s.answers,reasons:s.reasons,times:s.times,mock:s.mock,parent:s.parent,pending:s.pending})
       && write(recentKey(s.name),{key,selection:s.selection,label:s.ex.label});
     if (!saved) inform('이 브라우저에서는 초안을 저장할 수 없어요. 채점 전까지 이 화면을 유지해 주세요.');
     return saved;
@@ -218,7 +218,7 @@
     }
     if (done) list.append(completed);
   }
-  async function guestLookup() {
+  async function guestLookup(restoring = false) {
     if (profile) return;
     const name = student(), v = ++guestVersion;
     if (!name) { $('name').focus(); set('lookupMessage','이름을 먼저 입력해 주세요.'); return; }
@@ -227,11 +227,15 @@
       const mine = await S.guestSets(name);
       if (guestVersion !== v || name !== student() || profile) return;
       assigned = mine || []; assignmentList();
+      if (restoring) { set('lookupMessage',''); return; }
       set('lookupMessage',assigned.length ? '위에서 과제를 골라 주세요. 선생님께 확인번호를 받으면 로그인할 수 있어요.' :
         '표시할 과제가 없어요. 확인번호가 있으면 로그인해 주세요.');
       if (assigned.length) $('hwAssignments').scrollIntoView({block:'center'});
-    } catch { if (guestVersion === v) set('lookupMessage',offline); }
-    finally { $('lookup').disabled = false; }
+    } catch {
+      if (guestVersion !== v) return;
+      if (restoring) throw Error('과제 목록을 불러오지 못했어요. 초안은 그대로 있어요. 연결을 확인하고 다시 이어서 풀어 주세요.');
+      set('lookupMessage',offline);
+    } finally { $('lookup').disabled = false; }
   }
   async function inventory() {
     const v = ++catalogVersion;
@@ -277,7 +281,7 @@
     ++guestVersion; assigned = []; assignmentList(); set('lookupMessage',''); resumePrompt();
   },'input');
   on('name',e => { if (e.key === 'Enter') guestLookup(); },'keydown');
-  on('lookup',guestLookup);
+  on('lookup',() => guestLookup());
   on('retryLoad',() => inventory().catch(() => location.reload()));
   on('mSel',() => chapters(),'change'); on('cSel',chapterView,'change');
   on('tabRange',() => modeView('range')); on('tabSet',() => modeView('set'));
@@ -311,7 +315,7 @@
     set('loadMessage','문항을 확인하고 있어요.');
     try {
       if (selection.set_code) {
-        if (resume && !profile && !sets.some(s => s.set_code === selection.set_code)) await guestLookup();
+        if (resume && !profile && !sets.some(s => s.set_code === selection.set_code)) await guestLookup(true);
         selection = sets.find(s => s.set_code === selection.set_code);
         if (!selection) throw Error('등록 과제가 없어요. 과제 목록을 다시 확인해 주세요.');
       }
@@ -328,11 +332,14 @@
         if (!set_code) selection = {...selection,question_count:meta.q_count};
       }
       const ex = M.exercise(selection,numbers,meta);
-      const mock = catalog.some(row => row.material === material && row.category === '실전 모의고사');
+      if (version !== v || name !== student()) return;
+      const draft = read(draftKey(name,ex));
+      // A registered set can load even when the separate textbook catalog is offline.
+      // Keep timing fields from the draft so a retry sends the same answers and times.
+      const mock = draft?.mock === true || Object.keys(draft?.times || {}).length > 0 ||
+        catalog.some(row => row.material === material && row.category === '실전 모의고사');
       if (mock) await partsReady;
       if (version !== v || name !== student()) return;
-      const key = draftKey(name,ex);
-      let draft = read(key);
       if (resume && !draft) throw Error('문항 구성이 달라졌어요. 과제를 다시 선택해 주세요.');
       if (draft && !resume && !confirm('이 과제에 미제출 초안이 있어요. 이어서 풀까요? 취소하면 과제 선택으로 돌아가요.')) return;
       const parent = draft ? draft.parent : lastWrong ? selection.retry_parent : null;

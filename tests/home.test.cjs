@@ -52,3 +52,29 @@ test('Public view reads saved copy and click body contains just the event name',
  assert.deepEqual(JSON.parse(api.at(-1).options.body),{p_event:'consult_top'});
  assert.equal(api.at(-1).options.referrerPolicy,'no-referrer');
 });
+test('Static lesson follows the published column and both prompts work without a script',()=>{
+ const archive=read('columns.html').replaceAll('<b>','<strong>').replaceAll('</b>','</strong>');
+ for(const id of ['negativeText','positiveText','sampleRule']){
+   const quote=html.match(new RegExp('<p id="'+id+'">(.+?)</p>'))?.[1];
+   assert.ok(quote?.length>30 && archive.includes('<p>'+quote+'</p>'),id);
+ }
+ assert.equal(html.match(/id="sampleLink" href="([^"]+)"/)?.[1],ColumnModel.legacy('#article-5'));
+ for(const id of ['negative','positive']){
+   assert.ok(html.includes('name="prompt" id="'+id+'" type="radio"'));
+   assert.ok(html.includes('<label for="'+id+'">'));
+   assert.ok(read('home.css').includes('#'+id+':checked~.sample-explanation #'+(id==='negative'?'positive':'negative')+'Text'));
+ }
+});
+test('Changing or retiring a column updates its teaching sample without publishing editor markup',async()=>{
+ const {listeners,location,parent,node}=run(true);
+ await new Promise(r=>setImmediate(r));
+ const preview=columns=>listeners.message({source:parent,origin:location.origin,data:{type:'jhs-preview',data:{columns}}});
+ preview('제목: 문학 시간 단축\n\n적절하지 않은 것 <img>\n\n적절한 것 **핵심**\n\n한 사이클');
+ assert.equal(node('sample').hidden,false);
+ assert.equal(node('negativeText').innerHTML,'적절하지 않은 것 &lt;img&gt;');
+ assert.equal(node('positiveText').innerHTML,'적절한 것 <strong>핵심</strong>');
+ preview('제목: 문학 시간 단축\n\n적절한 것');
+ assert.equal(node('sample').hidden,true);
+ preview('');
+ assert.equal(node('sampleJump').hidden,true);
+});

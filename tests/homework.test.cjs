@@ -100,3 +100,11 @@ test('homework page script, element hooks and help destinations remain consisten
   assert.doesNotMatch(html+js,/student_names|nb_pin_|NAME_ONLY_MATERIALS|nameList|window\.fetch\s*=/);
   assert.match(html,/noindex/);
 });
+test('the same recorded times in a reordered mock form keep the original request ID',()=>{
+  const body={student_name:user,answers:[1,2],part_times:{독서:10,문학:15}};
+  const first=M.prepare(body,null);
+  const retry=M.prepare({...body,part_times:{문학:15,독서:10}},first.pending);
+  assert.equal(retry.request.request_id,first.request.request_id);
+  const changed=M.prepare({...body,part_times:{문학:16,독서:10}},first.pending);
+  assert.notEqual(changed.request.request_id,first.request.request_id);
+});

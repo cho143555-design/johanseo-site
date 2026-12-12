@@ -18,11 +18,11 @@
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon-20260919.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://abstebkaqdqhpopxusfg.supabase.co" crossorigin>
-<link rel="stylesheet" href="/home.css?v=20261212b">
+<link rel="stylesheet" href="/home.css?v=20261212c">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="/config.js" defer></script>
 <script src="/column-model.js?v=20261212" defer></script>
-<script src="/home.js?v=20261212a" defer></script>
+<script src="/home.js?v=20261212c" defer></script>
 </head>
 <body id="top">
 <a href="#home" class="skip">본문 바로가기</a>
@@ -69,7 +69,7 @@
     <h3 id="examTitle">흔들림 없는 실력을 향해</h3>
     <p id="examLead">노베이스·중하위권은 <strong>중상위권으로</strong>,<br>상위권은 <strong>만점에 가까운 최상위권으로</strong>.</p>
     <div id="examBody"><p>평가원 기출을 풀고, 답의 근거를 지문에서 찾습니다. 모의고사를 복기할 때는 풀이 순서와 시간 배분까지 함께 봅니다.</p></div>
-    <a class="more" href="/columns">수능 공부법 읽기 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    <a class="more" id="sampleJump" href="#sample">문학 수업 미리보기 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
    </article>
    <article>
     <p class="eyebrow" id="schoolLabel">내신 국어</p>
@@ -79,6 +79,23 @@
     <a class="more" href="#contact">시험 범위로 상담하기 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
    </article>
   </div>
+  <section class="sample" id="sample" aria-labelledby="sampleTitle">
+   <div class="sample-intro">
+    <p class="eyebrow">수업 미리보기 · 문학</p>
+    <h3 id="sampleTitle">문학 시간 단축</h3>
+    <a class="more" id="sampleLink" href="/columns?read=%EB%AC%B8%ED%95%99-%EC%8B%9C%EA%B0%84-%EB%8B%A8%EC%B6%95">칼럼 전문 읽기 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+   </div>
+   <fieldset class="sample-sheet">
+    <legend>발문을 바꿔서 비교해 보세요.</legend>
+    <input name="prompt" id="negative" type="radio" checked><label for="negative">적절하지 않은 것</label>
+    <input name="prompt" id="positive" type="radio"><label for="positive">적절한 것</label>
+    <div class="sample-explanation" aria-live="polite">
+     <p id="negativeText">&quot;적절하지 않은 것&quot;을 고르라는 건 나머지 네 개는 다 맞다는 뜻이니까, 딱히 이상하지 않으면 허용하고 넘어가. 작품으로 다시 돌아가지 않아도, 읽었을 때 크게 이상하지 않으면 그냥 통과시켜.</p>
+     <p id="positiveText">반대로 &quot;적절한 것&quot;을 고르라는 건 조금만 이상해도 넘기는 거야. 판단이 애매한 선지는 과감하게 패스해. 보통 무조건 적절한 말, 즉 <strong>핵심</strong>을 묻거든.</p>
+    </div>
+    <p id="sampleRule">중요한 건 <strong>5번 선지까지 한 사이클을 빠르게 돌리는 것</strong>이야. 판단, 판단, 판단, 한 바퀴 쭉 돌려. 수상한 선지가 없나 보는 거야. 물론 그렇게 5번까지 다 봤는데도 답이 안 보인다면, 그때는 단어 하나하나 의심하면서 봐야지.</p>
+   </fieldset>
+  </section>
   <div id="lessons" class="prose" hidden></div>
  </section>
  <section id="teacher" class="wrap split section">

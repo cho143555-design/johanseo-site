@@ -18,14 +18,21 @@
     if (!note.submission_id && note.section && origin && !label.includes(note.section)) return origin;
     return (label.includes('과제를 선택하세요') ? '' : label) || origin || '등록된 과제';
   };
+  // A session timeout can close the editor even in browsers that block storage.
+  // Keep those drafts in this page only, scoped to the verified student and note.
+  const pendingDrafts = new Map();
   const draft = {
-    read(key) { try { return sessionStorage.getItem(key); } catch { return null; } },
+    read(key) {
+      if (pendingDrafts.has(key)) return pendingDrafts.get(key);
+      try { return sessionStorage.getItem(key); } catch { return null; }
+    },
     set(key, value) {
       try {
         if (value === null) sessionStorage.removeItem(key);
         else sessionStorage.setItem(key, value);
+        pendingDrafts.delete(key);
         return true;
-      } catch { return false; }
+      } catch { pendingDrafts.set(key, value); return false; }
     }
   };
   async function call(payload) {
@@ -148,7 +155,11 @@
         const again = add('button', result, checkable ? '다시 풀기' : '기록 접기');
         again.type = 'button';
         again.className = 'nb-link';
-        again.addEventListener('click', () => { reset(); choices.querySelector('button').focus(); });
+        again.addEventListener('click', () => {
+          row.querySelector('.nb-editor').open = false;
+          reset();
+          choices.querySelector('button').focus();
+        });
         row.querySelector('.nb-editor').open = true;
         again.focus({preventScroll:true});
       });
@@ -243,7 +254,9 @@
           await call(patch);
           if (epoch !== version) return;
           if (patch.note !== undefined) {
-            input.value = note.note = patch.note.trim();
+            note.note = patch.note.trim();
+            // A final IME composition event may arrive after the request started.
+            if (input.value === patch.note) input.value = note.note;
             memoState('메모를 저장했어요.');
           }
           if (action === 'save') {
@@ -391,7 +404,9 @@
       status('저장이 끝나면 로그아웃할 수 있어요.');
       return false;
     }
-    return !dirty() || window.confirm('로그아웃하면 아직 저장하지 않은 메모가 사라져요. 로그아웃할까요?');
+    if (dirty() && !window.confirm('로그아웃하면 아직 저장하지 않은 메모가 사라져요. 로그아웃할까요?')) return false;
+    pendingDrafts.clear();
+    return true;
   }
   window.addEventListener('beforeunload', e => {
     if (dirty() || writing()) { e.preventDefault(); e.returnValue = true; }
