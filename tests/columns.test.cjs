@@ -18,8 +18,8 @@ test('Bundled public archive keeps all 15 articles and matches old home fragment
   assert.equal(C.legacy('#all-columns'),'/columns');
   assert.equal(C.legacy('#article-0'),'');
   assert.equal(C.legacy('#teacher'),'');
-  assert.deepEqual(C.featured(items).map(x=>x.number),['11','12','14']);
-  C.featured(items).forEach((x,i)=>assert.equal(C.legacy('#featured-'+(i+1)),x.href));
+  assert.deepEqual(C.featured(items).map(x=>x.number),['10','01','12']);
+  [11,12,14].forEach((n,i)=>assert.equal(C.legacy('#featured-'+(i+1)),items[n-1].href));
 });
 test('Reordering, renumbering and explicit addresses keep stable article URLs',()=>{
   const reordered = C.parse(raw.split('\n').reverse().join('\n')).items;
@@ -45,4 +45,11 @@ test('Pinned articles use editorial order with titles and slugs, without duplica
   const {items}=C.parse(raw);
   assert.deepEqual(C.featured(items,'모의고사-직후-15분\n사설 모의고사\n사설 모의고사').map(x=>x.number),['14','11']);
   assert.deepEqual(C.featured(items,['손가락 걸기','감']).map(x=>x.number),['04','09']);
+});
+
+test('Homepage teasers keep whole opening sentences and do not change the archive',()=>{
+  const lead='매일, 가능하면 아침에 하기를 권해.';
+  const items=C.parse('제목: 국어공부, 아침에 해야하나요?\n'+lead+" 먼저 '매일'부터.").items;
+  assert.equal(C.featured(items)[0].excerpt,lead);
+  assert.notEqual(items[0].excerpt,lead);
 });

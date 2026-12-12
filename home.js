@@ -39,15 +39,17 @@
     $('photo').style.objectPosition='50% '+(Number.isFinite(picture?.position)? Math.min(100,Math.max(0,picture.position)) : 10)+'%';
     for(const [course,base] of [['수능','exam'],['내신','school']]){
       group(base+'Label',hero,course+'라벨');
-      group(base+'Title',hero,course+'제목');
-      show(base+'Body',courses(course).map(t=>'<p>'+fmt(t)+'</p>').join(''));
+      show(base+'Title',hero(course+'제목').map(t=>fmt(t.replace(/\.$/,''))).join('<br>'));
+      const body=courses(course);
+      $(base+'Body').hidden=!body.length;
+      show(base+'Body',body.map(t=>'<p>'+fmt(t)+'</p>').join(''));
     }
     group('examLead',teacher,'강점');
     group('schoolLead',hero,'내신리드');
     show('catch',teacher('캐치').map(t=>fmt(t).replace('에게 배우면','에게<br>배우면')).join('<br>'));
     show('subjects',teacher('설명').map(s=>{
       const [label,...body]=s.split(/\s+—\s+/);
-      return '<p>'+(body.length?'<b>'+esc(label.replaceAll('**',''))+'</b><span>'+fmt(body.join(' — ').replace(/\s+\/\/\s+/g,' '))+'</span>':fmt(label))+'</p>';
+      return '<p>'+(body.length?'<b>'+esc(label.replaceAll('**',''))+'</b><span>'+fmt(body.join(' — ')).replaceAll('<br>', ' <br>')+'</span>':fmt(label))+'</p>';
     }).join(''));
     $('lessons').hidden=!data.lessons?.trim();
     show('lessons',(data.lessons||'').trim().split(/\n\s*\n/).map(part=>{
@@ -69,21 +71,6 @@
       }).join(''));
       $('questions').querySelectorAll('details').forEach(el=>el.open=previous.includes(el.querySelector('summary').textContent));
     }
-  }
-  const awardDialog=$('awardDialog');
-  if(typeof awardDialog?.showModal==='function'){
-    const trigger=$('awardOpen');
-    trigger.removeAttribute('target');
-    trigger.setAttribute('aria-haspopup','dialog');
-    trigger.addEventListener('click',event=>{
-      event.preventDefault();
-      if(!awardDialog.open)awardDialog.showModal();
-    });
-    awardDialog.addEventListener('click',event=>{
-      if(event.target!==awardDialog)return;
-      const box=awardDialog.getBoundingClientRect();
-      if(event.clientY<box.top||event.clientY>box.bottom||event.clientX<box.left||event.clientX>box.right)awardDialog.close();
-    });
   }
   const steps=$('steps');
   function select(button){

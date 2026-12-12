@@ -60,15 +60,28 @@ test('Course rows stay informational, removing the preview also removes its hand
  for(const file of ['index.html','home.js','home.css']) assert.doesNotMatch(read(file),/시험\s*범위로\s*상담하기|문학\s*수업\s*미리보기|sampleJump|sampleTitle|id="sample"|#sample\b|\.sample\b|negativeText|positiveText/);
  assert.ok(read('columns.html').includes('문학 시간 단축'));
 });
-test('Only the instructor portrait and the school award appear as static images. Scores are separate, anonymous text.',()=>{
+test('Publish the full original portrait and wordmark with no results panel or award link',()=>{
  const images=[...html.matchAll(/<img [^>]*src="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(images,['/profile.webp?v=0e3e853d1da0','/brand/korean-awards.webp']);
- const records=html.slice(html.indexOf('id="records"'),html.indexOf('id="curriculum"'));
- assert.match(records,/강사<\/b>2026학년도 수능 국어[\s\S]*?표준점수 <strong>142<\/strong>[\s\S]*?백분위 99/);
- assert.match(records,/수강생<\/b>9월 모의평가 국어[\s\S]*?백분위 <strong>98<\/strong>[\s\S]*?표준점수 133/);
- assert.doesNotMatch(records,/수험번호|생년월일|성명|학생 이름|\d{7,}|image\(\d+\)|data:image/);
- assert.match(records,/국어 교과우수상 <strong>2<\/strong>회/);
- assert.match(records,/<form method="dialog">/);
+ assert.deepEqual(images,['/profile.webp?v=0e3e853d1da0']);
+ const css=read('home.css');
+ assert.match(css,/\.portrait img\{[^}]*object-fit:contain/);
+ assert.doesNotMatch(css,/object-fit:cover|clip-path|mask-image/);
+ assert.equal((html.match(/<span>조한서<\/span> <b>국어<\/b>/g)||[]).length,2);
+ for (const file of ['index.html','home.css','home.js']) assert.doesNotMatch(read(file),/monogram|korean-awards|교과우수상|awardDialog|awardOpen|id="records"|record-grid|백분위|표준점수/);
+});
+test('Visitor sees just the two course introductions and the grading sequence',async()=>{
+ assert.doesNotMatch(html,/평가원 기출을 풀고|모의고사를 복기할 때는|학교 수업에서 강조한 내용을|헷갈리는 개념은 변형 문제로|주간 테스트로 이해도를 확인하고|답을 입력하고 바로 채점해요|배정된 과제를 열거나|비어 있는 답을 확인한 뒤/);
+ assert.match(html,/매주 복습 테스트로 이해도를 점검하고,<br>막히는 부분은 수시로 질문</);
+ assert.match(html,/과제 선택[\s\S]+답 입력[\s\S]+채점 결과/);
+ const {node}=run(false);
+ await new Promise(r=>setImmediate(r));
+ for(const id of ['examBody','schoolBody']) assert.equal(node(id).hidden,true);
+});
+test('Homepage default links match the dynamic recommendation order and omit the final mock exam post',()=>{
+ const stories=Array.from(html.matchAll(/class="story" href="([^"]+)"/g),m=>m[1]);
+ assert.deepEqual(stories,[10,1,12].map(n=>ColumnModel.legacy('#article-'+n)));
+ assert.doesNotMatch(html,/사설 모의고사|D-100/);
+ assert.ok(read('columns.html').includes('사설 모의고사'));
 });
 test('Editor previews still update the masthead, courses, columns and FAQ after layout changes',async()=>{
  const {listeners,location,parent,node}=run(true);

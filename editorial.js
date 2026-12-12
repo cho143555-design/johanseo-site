@@ -324,6 +324,12 @@
     file.accept='image/jpeg,image/webp,image/png';
     range.min='0'; range.max='100'; range.step='1';
     const position=labelled('세로 위치',range);
+    position.hidden=true;
+    // Only wider images leave vertical space when fitted in the full portrait frame.
+    image.addEventListener('load',()=>{
+      position.hidden=image.naturalWidth * 2048 <= image.naturalHeight * 1365;
+    });
+    image.addEventListener('error',()=>{position.hidden=true;});
     raw.parentElement.hidden=true;
     raw.parentElement.before(wrap);
     wrap.append(image,options);

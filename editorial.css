@@ -25,7 +25,7 @@
 .ed-options { display:grid; gap:16px; min-width:0; align-content:start; }
 .ed-options .ed-button { justify-self:start; }
 .ed-photo-wrap { display:grid; grid-template-columns:minmax(140px,28%) 1fr; align-items:start; gap:28px; }
-.ed-photo { width:100%; max-width:260px; aspect-ratio:4/5; border-radius:10px; object-fit:cover; background:#f3f6fb; border:1px solid #d5deeb; }
+.ed-photo { width:100%; max-width:260px; height:auto; aspect-ratio:1365/2048; object-fit:contain; background:#d3dce5; }
 .ed-consent { display:flex; align-items:start; gap:.65rem; margin-block:.8rem .25rem; cursor:pointer; }
 .ed-consent input { flex:0 0 auto; width:20px; height:20px; margin:.08rem 0 0; accent-color:#2959d5; }
 .admin-page .ed-note,.ed-status { font:400 .9rem/1.7 var(--sans,sans-serif); color:#465a74; word-break:keep-all; overflow-wrap:anywhere; }

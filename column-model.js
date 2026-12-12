@@ -12,7 +12,8 @@
     '컨디션도 실력', '모의고사 직후 15분', '수능 국어, 재능인가요?'
   ];
   // Preserve legacy fragment destinations, even after an editor reorders the archive.
-  const defaults = [originals[10], originals[11], originals[13]];
+  const legacyFeatured = [originals[10], originals[11], originals[13]];
+  const defaults = [originals[9], originals[0], originals[11]];
   const plain = value => String(value ?? '').replace(/\*\*/g, '').trim();
   const clean = value => plain(value).replace(/^\d+\.\s*/, '').replace('모의고사가 직후 15분', '모의고사 직후 15분');
   function slug(value) {
@@ -60,13 +61,16 @@
       const item = items.find(x => x.slug === id) || items.find(x => slug(x.title) === id);
       if (item && !selected.includes(item)) selected.push(item);
     }
-    return selected.length ? selected : items.slice(0,3);
+    // On the landing page, prefer a complete opening sentence to a clipped paragraph.
+    return (selected.length ? selected : items.slice(0,3)).map(item=>({
+      ...item, excerpt:item.excerpt.match(/^.{12,76}?[.!?](?=\s|$)/u)?.[0] || item.excerpt
+    }));
   }
   function legacy(hash) {
     if (hash === '#all-columns') return '/columns';
     const found = /^#(article|featured)-(\d+)$/.exec(hash);
     if (!found) return '';
-    const title = (found[1] === 'article' ? originals : defaults)[Number(found[2]) - 1];
+    const title = (found[1] === 'article' ? originals : legacyFeatured)[Number(found[2]) - 1];
     return title ? link(slug(title)) : '';
   }
   const folded = value => plain(value).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
