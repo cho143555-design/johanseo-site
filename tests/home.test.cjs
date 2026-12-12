@@ -85,13 +85,23 @@ test('Homepage default links match the dynamic recommendation order and omit the
 });
 test('Editor previews still update the masthead, courses, columns and FAQ after layout changes',async()=>{
  const {listeners,location,parent,node}=run(true);
- const data={teacher:'이름: 선생님\n이력: 경력',courses:'수능: 독서\n내신: 문학',columns:'제목: 문학 시간 단축\n\n발문',faq:'Q: 질문\n답변'};
+ const data={teacher:'이름: 조한서\n이력: 경력\n설명: **문학** — 더 이상 헷갈리지 않는 문학.',courses:'수능: 독서\n내신: 문학',columns:'제목: 문학 시간 단축\n\n발문',faq:'Q: 질문\n답변'};
  listeners.message({source:parent,origin:location.origin,data:{type:'jhs-preview',data}});
  await new Promise(r=>setImmediate(r));
- assert.equal(node('heroName').textContent,'선생님');
+ assert.equal(node('name').textContent,'조한서 선생님');
+ assert.equal(node('photo').alt,'조한서 선생님');
+ assert.equal(node('subjects').innerHTML,'<p><b>문학</b><span>더 이상 헷갈리지 않는 문학.</span></p>');
  assert.match(node('credentials').innerHTML,/경력/);
  assert.match(node('examBody').innerHTML,/독서/);
  assert.match(node('schoolBody').innerHTML,/문학/);
  assert.match(node('featured').innerHTML,/문학 시간 단축/);
  assert.match(node('questions').innerHTML,/답변/);
+});
+
+test('Home keeps a plain wordmark, a single eyebrow and the original contact destination',()=>{
+ for (const file of ['index.html','home.css','home.js']) assert.doesNotMatch(read(file),/heroName|\.brand b::?(before|after)/);
+ assert.match(html,/<p class="byline" id="eyebrow">수능 · 내신 국어<\/p>/);
+ assert.match(html,/href="https:\/\/pf\.kakao\.com\/_xfxbxgfX\/chat" data-event="consult_hero"[^\n]*<\/svg>상담 문의<\/a>/);
+ const subjects=[...html.matchAll(/<p><b>(문학|문법|독서)<\/b><span>(.*?)<\/span><\/p>/g)].map(m=>[m[1],m[2]]);
+ assert.deepEqual(subjects,[['문학','더 이상 헷갈리지 않는 문학.'],['문법','단순 암기가 아닌 이해로.'],['독서','본질적 피지컬 훈련을 중심으로.']]);
 });

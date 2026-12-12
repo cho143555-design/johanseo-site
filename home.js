@@ -30,7 +30,6 @@
     show('credentials',teacher('이력').map(s=>'<li>'+fmt(s).replace(/100점/g,'<b>100점</b>')+'</li>').join(''));
     const name=teacher('이름')[0] || '조한서';
     $('name').textContent=name+' 선생님';
-    $('heroName').textContent=name;
     $('photo').alt=$('name').textContent;
     let picture;
     try {picture=JSON.parse(data.portrait || '{}');} catch {picture={};}
