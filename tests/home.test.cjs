@@ -17,7 +17,10 @@ function run(preview){
  const parent={},listeners={},api=[],nodes={};
  const node=id=>nodes[id]??={id,style:{},hidden:false,innerHTML:'',textContent:'',attrs:{},
    getAttribute(k){return this.attrs[k]},setAttribute(k,v){this.attrs[k]=v},
-   querySelectorAll(){return []},querySelector(){return null},addEventListener(){}};
+   querySelectorAll(){return []},querySelector(){return null},addEventListener(k,f){listeners[id+':'+k]=f}};
+ node('verifyOpen').outerHTML=html.match(/<button [^>]*id="verifyOpen"[\s\S]*?<\/button>/)[0];
+ for(const id of ['schoolLabel','schoolTitle'])node(id).innerHTML=html.split('id="'+id+'">')[1].split('</')[0];
+ node('credentials').innerHTML=html.match(/<ul id="credentials"[^>]*>([\s\S]*?)<\/ul>/)[1];
  node('photo').attrs.src='/profile.webp?v=0e3e853d1da0';
  const liveIds=new Set(Array.from(html.matchAll(/\sid="([^"]+)"/g),m=>m[1]));
  const document={getElementById:id=>liveIds.has(id)?node(id):null,addEventListener:(k,f)=>listeners[k]=f};
@@ -60,14 +63,15 @@ test('Course rows stay informational, removing the preview also removes its hand
  for(const file of ['index.html','home.js','home.css']) assert.doesNotMatch(read(file),/시험\s*범위로\s*상담하기|문학\s*수업\s*미리보기|sampleJump|sampleTitle|id="sample"|#sample\b|\.sample\b|negativeText|positiveText/);
  assert.ok(read('columns.html').includes('문학 시간 단축'));
 });
-test('Publish the full original portrait and wordmark with no results panel or award link',()=>{
- const images=[...html.matchAll(/<img [^>]*src="([^"]+)"/g)].map(m=>m[1]);
+test('The full portrait and wordmark stay on the page without a separate results panel',()=>{
+ const page=html.replace(/<dialog id="credentialsDialog"[\s\S]*?<\/dialog>/,'');
+ const images=[...page.matchAll(/<img [^>]*src="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(images,['/profile.webp?v=0e3e853d1da0']);
  const css=read('home.css');
  assert.match(css,/\.portrait img\{[^}]*object-fit:contain/);
  assert.doesNotMatch(css,/object-fit:cover|clip-path|mask-image/);
  assert.equal((html.match(/<span>조한서<\/span> <b>국어<\/b>/g)||[]).length,2);
- for (const file of ['index.html','home.css','home.js']) assert.doesNotMatch(read(file),/monogram|korean-awards|교과우수상|awardDialog|awardOpen|id="records"|record-grid|백분위|표준점수/);
+ for (const file of ['index.html','home.css','home.js']) assert.doesNotMatch(file==='index.html'?page:read(file),/monogram|korean-awards|교과우수상|awardDialog|awardOpen|id="records"|record-grid|백분위|표준점수/);
 });
 test('Study links go straight to the student tools without another help panel',async()=>{
  assert.doesNotMatch(html,/평가원 기출을 풀고|모의고사를 복기할 때는|학교 수업에서 강조한 내용을|헷갈리는 개념은 변형 문제로|주간 테스트로 이해도를 확인하고|답을 입력하고 바로 채점해요|배정된 과제를 열거나|비어 있는 답을 확인한 뒤/);
@@ -147,4 +151,64 @@ test('Preview refresh preserves an open column list and shows only the current t
  listeners.hashchange();
  assert.equal(node('faq').open,true);
  assert.equal(node('install').open,true);
+});
+
+test('Only the reviewed public copies are offered inside the closed document viewer',()=>{
+ const viewer=html.match(/<dialog id="credentialsDialog"([^>]*)>([\s\S]*?)<\/dialog>/);
+ assert.ok(viewer);
+ assert.doesNotMatch(viewer[1],/\bopen\b/);
+ assert.match(html,/<b>100점<\/b>까지<button [^>]*aria-controls="credentialsDialog"[^>]*>인증 보기/);
+ assert.match(viewer[2],/표준점수 142, 백분위 99, 1등급/);
+ assert.match(viewer[2],/원점수가 표시되지 않습니다/);
+ assert.match(viewer[2],/국어 교과우수상 2회/);
+ const assets=[...viewer[2].matchAll(/<img [^>]*src="\/([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(assets,['brand/korean-csat-2026.webp','brand/korean-awards.webp']);
+ const digests=assets.map(file=>{
+   const bytes=fs.readFileSync(require('node:path').join(__dirname,'..',file));
+   return require('node:crypto').createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ });
+ assert.deepEqual(digests,['eb07219a05df16e50c8276e8657692ddfde3e984','8321322d0f444d8f28341b431fa891bbb1f2cf43']);
+});
+test('Saved profile and previous course defaults keep the document button and Seosan copy after refresh',async()=>{
+ const {listeners,location,parent,node}=run(true);
+ const edit=data=>listeners.message({source:parent,origin:location.origin,data:{type:'jhs-preview',data}});
+ edit({hero:'내신라벨: 내신 국어\n내신제목: 모든 경우의 수를 완벽히 대비.',teacher:'이력: 고1 노베이스에서 2026학년도 수능 국어 **100점**까지\n이력: 중앙대학교 국어국문학부'});
+ await new Promise(r=>setImmediate(r));
+ assert.equal(node('schoolLabel').innerHTML,'내신 국어 · 서산 지역 전문');
+ assert.equal(node('schoolTitle').innerHTML,'서령고 내신에 특화된 수업');
+ assert.equal(node('credentials').innerHTML.match(/id="verifyOpen"/g).length,1);
+ assert.match(node('credentials').innerHTML,/class="score-line">2026학년도/);
+ edit({hero:'내신라벨: 새 라벨\n내신제목: 새 수업',teacher:'이력: 새 이력'});
+ assert.equal(node('schoolLabel').innerHTML,'새 라벨');
+ assert.equal(node('schoolTitle').innerHTML,'새 수업');
+ assert.doesNotMatch(node('credentials').innerHTML,/verifyOpen/);
+});
+test('Switching documents and reopening the modal reset scrolling and magnification',async()=>{
+ const {listeners,node}=run(false);
+ await new Promise(r=>setImmediate(r));
+ const viewport=node('verifyViewport'),dialog=node('credentialsDialog');
+ let zoomed=false;
+ viewport.classList={toggle:(k,state)=>{zoomed=state},contains:()=>zoomed};
+ viewport.clientWidth=320;
+ viewport.clientHeight=200;
+ node('scorePanel').offsetWidth=1420;
+ node('scorePanel').offsetHeight=916;
+ dialog.showModal=()=>{dialog.open=true};
+ dialog.close=()=>{dialog.open=false};
+ const open=()=>listeners['credentials:click']({target:{closest:()=>node('verifyOpen')},preventDefault(){}});
+ open();
+ assert.equal(dialog.open,true);
+ assert.equal(node('scorePanel').hidden,false);
+ listeners['verifyZoom:click']();
+ assert.ok(zoomed && viewport.scrollLeft>0);
+ listeners['showAwards:click']();
+ assert.equal(zoomed,false);
+ assert.equal(viewport.scrollLeft,0);
+ assert.equal(node('awardsPanel').hidden,false);
+ assert.equal(node('showAwards').attrs['aria-pressed'],'true');
+ listeners['credentialsDialog:click']({target:dialog});
+ assert.equal(dialog.open,false);
+ open();
+ assert.equal(node('scorePanel').hidden,false);
+ assert.equal(node('awardsCaption').hidden,true);
 });

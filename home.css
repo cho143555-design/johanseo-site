@@ -74,6 +74,47 @@ h1 strong{font-weight:inherit}
 #credentials{padding:0;margin:clamp(24px,2.35vw,32px) 0 36px;list-style:none;font-weight:400;color:#c3d0e0;font-size:clamp(16px,1.28vw,18px);letter-spacing:-.022em;line-height:1.78}
 #credentials li:first-child{font-size:1.17em;line-height:1.55;color:#f0f4fb;font-weight:600;letter-spacing:-.032em;margin-bottom:6px}
 #credentials b{font-weight:800}
+#credentials li:has(.score-line){text-wrap:wrap}
+.score-line{display:inline-block;max-width:100%}
+#verifyOpen,#credentialsDialog button{appearance:none;background:transparent;border:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;touch-action:manipulation}
+#verifyOpen{display:inline-flex;position:relative;align-items:center;vertical-align:middle;gap:4px;margin:-3px 0 0 10px;min-height:27px;color:var(--ice);font-size:clamp(13px,.76em,15px);white-space:nowrap;line-height:1.35}
+#verifyOpen::after{content:"";position:absolute;inset:-6px -4px}
+#verifyOpen:hover{text-decoration:underline;text-underline-offset:4px}
+#verifyOpen:focus-visible{outline-color:currentColor}
+
+/* Keep the documents outside the reading flow and their controls in view while zooming. */
+body:has(#credentialsDialog[open]){overflow:hidden}
+#credentialsDialog{width:min(880px,100% - 24px);max-width:none;max-height:92vh;max-height:92dvh;color:var(--ink);border:0;border-radius:14px;background:white;padding:0;overscroll-behavior:contain}
+#credentialsDialog[open]{display:flex;flex-direction:column}
+#credentialsDialog::backdrop{background:rgb(7 16 33 / .72)}
+#credentialsDialog :focus-visible{outline-offset:-3px}
+.verify-toolbar,.verify-toolbar [role=group],.verify-bottom{display:flex;align-items:center}
+.verify-toolbar,.verify-bottom{flex:none;justify-content:space-between}
+.verify-toolbar{padding:0 10px 0 24px;border-bottom:1px solid var(--line);font-size:16px;font-weight:650}
+.verify-toolbar [role=group]{gap:22px}
+#credentialsDialog [aria-pressed]{min-height:58px;border-bottom:2px solid transparent;color:var(--muted)}
+#credentialsDialog [aria-pressed=true]{color:var(--accent);border-color:currentColor}
+#credentialsDialog form button{display:grid;place-items:center;width:44px;height:44px;font-size:20px}
+.verify-viewport{overflow:auto;overscroll-behavior:contain;min-height:0;padding:clamp(10px,2.2vw,24px)}
+.verify-viewport img{display:block;margin:auto;width:100%;height:auto;cursor:zoom-in}
+#awardsPanel{max-width:640px}
+.verify-viewport.zoomed #scorePanel{width:1420px}
+.verify-viewport.zoomed #awardsPanel{width:1120px;max-width:none}
+.verify-viewport.zoomed img{cursor:zoom-out}
+.verify-bottom{gap:12px;padding:8px 24px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;line-height:1.5}
+#credentialsDialog #verifyZoom{min-height:40px;min-width:54px;color:var(--accent);font-size:15px;font-weight:700;border:1px solid var(--line);border-radius:7px}
+#credentialsDialog #verifyZoom:hover,#credentialsDialog form button:hover{background:var(--light)}
+@media(max-width:695px){
+ #verifyOpen{color:var(--accent);margin-left:8px}
+ .verify-toolbar{padding:0 3px 0 14px;font-size:clamp(13px,3.85vw,16px)}
+ .verify-toolbar [role=group]{gap:13px}
+ #credentialsDialog [aria-pressed]{min-height:50px}
+ .verify-bottom{padding:7px 14px;font-size:13px}
+}
+@media(max-height:420px){
+ #credentialsDialog [aria-pressed]{min-height:44px}
+ .verify-bottom{padding-block:3px}
+}
 .btn{width:fit-content;min-height:54px;gap:36px;justify-content:space-between;padding-inline:24px;background:var(--action);color:#132545;border-radius:8px;font-weight:700;font-size:17px}
 .btn:hover{background:#c8d6ff;color:#132545}
 .btn:focus-visible{outline-color:var(--ice)}

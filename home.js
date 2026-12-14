@@ -4,6 +4,36 @@
   const C = window.ColumnModel;
   const snapshot = Object.fromEntries(['examBody','schoolBody','subjects','catch','credentials','headline','eyebrow','examLead','examLabel','schoolLabel','examTitle','schoolTitle','schoolLead','name'].map(id=>[id,$(id).innerHTML]));
   const original = $('photo').getAttribute('src');
+  const verifyButton = $('verifyOpen').outerHTML;
+  const dialog = $('credentialsDialog'), viewport = $('verifyViewport');
+  function zoomDocument(zoomed){
+    viewport.classList.toggle('zoomed',zoomed);
+    $('verifyZoom').textContent=zoomed?'축소':'확대';
+    // Center the Korean score or the award names, leaving the whole document scrollable.
+    const image=$('scorePanel').hidden?$('awardsPanel'):$('scorePanel');
+    viewport.scrollLeft=zoomed ? Math.max(0,image.offsetWidth*.29-viewport.clientWidth/2):0;
+    viewport.scrollTop=zoomed ? Math.max(0,image.offsetHeight*.52-viewport.clientHeight/2):0;
+  }
+  function selectDocument(awards){
+    $('showScore').setAttribute('aria-pressed',String(!awards));
+    $('showAwards').setAttribute('aria-pressed',String(awards));
+    $('scorePanel').hidden=$('scoreCaption').hidden=awards;
+    $('awardsPanel').hidden=$('awardsCaption').hidden=!awards;
+    zoomDocument(false);
+  }
+  $('credentials').addEventListener('click',event=>{
+    if(!event.target.closest('#verifyOpen'))return;
+    event.preventDefault();
+    selectDocument(false);
+    dialog.showModal();
+  });
+  $('showScore').addEventListener('click',()=>selectDocument(false));
+  $('showAwards').addEventListener('click',()=>selectDocument(true));
+  const toggleZoom=()=>zoomDocument(!viewport.classList.contains('zoomed'));
+  $('verifyZoom').addEventListener('click',toggleZoom);
+  viewport.addEventListener('click',event=>{if(event.target.tagName==='IMG')toggleZoom()});
+  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
+  dialog.addEventListener('close',()=>$('verifyOpen')?.focus({preventScroll:true}));
   const preview = new URLSearchParams(location.search).get('preview')==='1';
   const redirect = () => {
     const dest = C?.legacy(location.hash);
@@ -31,7 +61,17 @@
     show('headline',title.map(fmt).join('<br>'));
     group('lead',hero,'리드');
     $('lead').hidden=!hero('리드').length;
-    show('credentials',teacher('이력').map(s=>'<li>'+fmt(s).replace(/100점/g,'<b>100점</b>')+'</li>').join(''));
+    const credentials=teacher('이력');
+    const proofIndex=credentials.findIndex(s=>/수능\s*국어\s*100점/.test(s.replaceAll('**','')));
+    show('credentials',credentials.map((s,i)=>{
+      let line=fmt(s).replace(/100점/g,'<b>100점</b>');
+      if(i===proofIndex){
+        const split=line.indexOf('2026학년도');
+        const start=split>0 && !line.slice(0,split).includes('<strong>') ? split : 0;
+        line=line.slice(0,start)+'<span class="score-line">'+line.slice(start)+verifyButton+'</span>';
+      }
+      return '<li>'+line+'</li>';
+    }).join(''));
     const name=teacher('이름')[0] || '조한서';
     $('name').textContent=name+' 선생님';
     $('photo').alt=$('name').textContent;
@@ -41,8 +81,11 @@
     if ($('photo').getAttribute('src')!==src) $('photo').src=src;
     $('photo').style.objectPosition='50% '+(Number.isFinite(picture?.position)? Math.min(100,Math.max(0,picture.position)) : 10)+'%';
     for(const [course,base] of [['수능','exam'],['내신','school']]){
-      group(base+'Label',hero,course+'라벨');
-      show(base+'Title',hero(course+'제목').map(t=>fmt(t.replace(/\.$/,''))).join('<br>'));
+      const label=hero(course+'라벨'),heading=hero(course+'제목').map(t=>t.replace(/\.$/,''));
+      // Fall back to the updated school copy only for the two previous defaults.
+      const school=base==='school';
+      show(base+'Label',school && label.join(' ')==='내신 국어'?'':label.map(fmt).join('<br>'));
+      show(base+'Title',school && heading.join(' ')==='모든 경우의 수를 완벽히 대비'?'':heading.map(fmt).join('<br>'));
       const body=courses(course);
       $(base+'Body').hidden=!body.length;
       show(base+'Body',body.map(t=>'<p>'+fmt(t)+'</p>').join(''));
