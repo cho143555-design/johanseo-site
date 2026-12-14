@@ -82,10 +82,11 @@
     $('photo').style.objectPosition='50% '+(Number.isFinite(picture?.position)? Math.min(100,Math.max(0,picture.position)) : 10)+'%';
     for(const [course,base] of [['수능','exam'],['내신','school']]){
       const label=hero(course+'라벨'),heading=hero(course+'제목').map(t=>t.replace(/\.$/,''));
-      // Fall back to the updated school copy only for the two previous defaults.
-      const school=base==='school';
-      show(base+'Label',school && label.join(' ')==='내신 국어'?'':label.map(fmt).join('<br>'));
-      show(base+'Title',school && heading.join(' ')==='모든 경우의 수를 완벽히 대비'?'':heading.map(fmt).join('<br>'));
+      // Preserve custom edits, but don't let older saved defaults put a region in the heading.
+      const oldLabel=base==='school' && label.join(' ')==='내신 국어 · 서산 지역 전문';
+      const oldTitle=base==='school' && ['모든 경우의 수를 완벽히 대비','서령고 내신에 특화된 수업'].includes(heading.join(' '));
+      show(base+'Label',oldLabel?'':label.map(fmt).join('<br>'));
+      show(base+'Title',oldTitle?'':heading.map(fmt).join('<br>'));
       const body=courses(course);
       $(base+'Body').hidden=!body.length;
       show(base+'Body',body.map(t=>'<p>'+fmt(t)+'</p>').join(''));

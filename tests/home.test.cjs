@@ -157,7 +157,14 @@ test('Only the reviewed public copies are offered inside the closed document vie
  const viewer=html.match(/<dialog id="credentialsDialog"([^>]*)>([\s\S]*?)<\/dialog>/);
  assert.ok(viewer);
  assert.doesNotMatch(viewer[1],/\bopen\b/);
- assert.match(html,/<b>100점<\/b>까지<button [^>]*aria-controls="credentialsDialog"[^>]*>인증 보기/);
+ assert.match(html,/<b>100점<\/b>까지<button [^>]*aria-controls="credentialsDialog"[^>]*>인증<svg/);
+ assert.match(viewer[2],/id="showScore"[^>]*>수능 성적표<\/button>/);
+ assert.match(viewer[2],/id="showAwards"[^>]*>생기부 수상 내역<\/button>/);
+ const notes=viewer[2].split('id="awardsCaption"')[1].split('id="verifyZoom"')[0];
+ assert.match(notes,/생기부 일부 발췌/);
+ assert.match(notes,/국어 내신 1등을 밥 먹듯이 했으며, 국어 관련 탐구대회에서도 수상하였습니다/);
+ assert.match(notes,/국어 내신, 수행평가, 세특, 교내대회 전부 도와드립니다/);
+ assert.doesNotMatch(notes,/교과우수상 2회/);
  assert.match(viewer[2],/표준점수 142, 백분위 99, 1등급/);
  assert.match(viewer[2],/원점수가 표시되지 않습니다/);
  assert.match(viewer[2],/국어 교과우수상 2회/);
@@ -169,13 +176,21 @@ test('Only the reviewed public copies are offered inside the closed document vie
  });
  assert.deepEqual(digests,['eb07219a05df16e50c8276e8657692ddfde3e984','8321322d0f444d8f28341b431fa891bbb1f2cf43']);
 });
-test('Saved profile and previous course defaults keep the document button and Seosan copy after refresh',async()=>{
+test('School-specific instruction comes first and regional expertise follows the lesson description',()=>{
+ const school=html.split('id="schoolLabel"')[1].split('</article>')[0];
+ assert.match(school,/^>내신 국어<\/p>\s*<h3 id="schoolTitle">학교별 출제 경향에 맞춘 수업<\/h3>/);
+ assert.match(school,/학교 프린트와 필기를 분석하고,<br>실전 모의고사로 마무리\.[\s\S]*서산 지역, 특히 <strong>서령고 내신<\/strong>에 강합니다\./);
+});
+test('Saved profile and previous defaults keep the document button and a general course title after refresh',async()=>{
  const {listeners,location,parent,node}=run(true);
  const edit=data=>listeners.message({source:parent,origin:location.origin,data:{type:'jhs-preview',data}});
  edit({hero:'내신라벨: 내신 국어\n내신제목: 모든 경우의 수를 완벽히 대비.',teacher:'이력: 고1 노베이스에서 2026학년도 수능 국어 **100점**까지\n이력: 중앙대학교 국어국문학부'});
  await new Promise(r=>setImmediate(r));
- assert.equal(node('schoolLabel').innerHTML,'내신 국어 · 서산 지역 전문');
- assert.equal(node('schoolTitle').innerHTML,'서령고 내신에 특화된 수업');
+ assert.equal(node('schoolLabel').innerHTML,'내신 국어');
+ assert.equal(node('schoolTitle').innerHTML,'학교별 출제 경향에 맞춘 수업');
+ edit({hero:'내신라벨: 내신 국어 · 서산 지역 전문\n내신제목: 서령고 내신에 특화된 수업'});
+ assert.equal(node('schoolLabel').innerHTML,'내신 국어');
+ assert.equal(node('schoolTitle').innerHTML,'학교별 출제 경향에 맞춘 수업');
  assert.equal(node('credentials').innerHTML.match(/id="verifyOpen"/g).length,1);
  assert.match(node('credentials').innerHTML,/class="score-line">2026학년도/);
  edit({hero:'내신라벨: 새 라벨\n내신제목: 새 수업',teacher:'이력: 새 이력'});

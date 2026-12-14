@@ -102,7 +102,13 @@ body:has(#credentialsDialog[open]){overflow:hidden}
 .verify-viewport.zoomed #awardsPanel{width:1120px;max-width:none}
 .verify-viewport.zoomed img{cursor:zoom-out}
 .verify-bottom{gap:12px;padding:8px 24px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;line-height:1.5}
-#credentialsDialog #verifyZoom{min-height:40px;min-width:54px;color:var(--accent);font-size:15px;font-weight:700;border:1px solid var(--line);border-radius:7px}
+/* Give the longer school record caption the full width under the image. */
+.verify-bottom:has(#awardsCaption:not([hidden])){display:block;position:relative;padding-block:8px 16px}
+#awardsCaption strong{display:flex;align-items:center;min-height:40px;padding-right:64px;font-size:16px;color:var(--ink);font-weight:700}
+.award-notes{margin-top:6px;font-size:15px;line-height:1.7;color:var(--text);text-wrap:pretty}
+.award-notes p+p{margin-top:4px;font-weight:600;color:var(--ink)}
+#credentialsDialog .verify-bottom:has(#awardsCaption:not([hidden])) #verifyZoom{position:absolute;top:8px;right:24px}
+#credentialsDialog #verifyZoom{flex:none;min-height:40px;min-width:54px;color:var(--accent);font-size:15px;font-weight:700;border:1px solid var(--line);border-radius:7px}
 #credentialsDialog #verifyZoom:hover,#credentialsDialog form button:hover{background:var(--light)}
 @media(max-width:695px){
  #verifyOpen{color:var(--accent);margin-left:8px}
@@ -110,6 +116,13 @@ body:has(#credentialsDialog[open]){overflow:hidden}
  .verify-toolbar [role=group]{gap:13px}
  #credentialsDialog [aria-pressed]{min-height:50px}
  .verify-bottom{padding:7px 14px;font-size:13px}
+ #credentialsDialog .verify-bottom:has(#awardsCaption:not([hidden])) #verifyZoom{right:14px}
+ .award-notes{font-size:14px;line-height:1.65}
+ #awardsCaption strong{font-size:15px}
+}
+@media(max-height:500px){
+ .award-notes{max-height:24vh;overflow:auto}
+ .verify-viewport.zoomed + .verify-bottom .award-notes{display:none}
 }
 @media(max-height:420px){
  #credentialsDialog [aria-pressed]{min-height:44px}
@@ -130,6 +143,8 @@ h3{font-size:clamp(20px,1.8vw,24px);line-height:1.42;letter-spacing:-.04em;font-
 .courses h3{margin:9px 0 14px}
 .courses article>p,#subjects p,.sub{font-size:clamp(16px,1.33vw,18px);line-height:1.78;color:var(--text)}
 .courses strong{font-weight:590}
+.courses .school-specialty{margin-top:9px;color:var(--muted);font-size:clamp(14px,1.17vw,16px);line-height:1.65}
+.school-specialty strong{color:var(--ink);font-weight:700;white-space:nowrap}
 #examBody,#schoolBody{margin-top:16px;line-height:1.8;color:var(--muted)}
 .prose{grid-column:2;line-height:1.85;margin-top:18px}
 .prose :is(h3,p){margin-top:15px}
