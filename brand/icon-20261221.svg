@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">조한서 국어</title>
+  <defs>
+    <linearGradient id="silver" x1="6" y1="26" x2="52" y2="9" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#abbedf"/>
+      <stop offset=".36" stop-color="#f7fbff"/>
+      <stop offset=".76" stop-color="#becfee"/>
+      <stop offset="1" stop-color="#f7fcff"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="16" y1="49" x2="48" y2="27" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#526ffe"/>
+      <stop offset=".52" stop-color="#7799ff"/>
+      <stop offset="1" stop-color="#b2cdff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#131d30"/>
+  <g>
+    <path fill="#576e98" d="M6 25v2l16 10v-2z"/>
+    <path fill="#90a4cd" d="M22 35v2l10-6v-2z"/>
+    <path fill="#485c89" d="M55 13v3l-10 6v-3z"/>
+    <path fill="#324567" d="M40 16v3l5 3v-3z"/>
+    <path fill="url(#silver)" d="M6 25 40 5l15 8-10 6-5-3-16 9 8 4-10 6z"/>
+    <path fill="#2c4a9f" d="M9 48v3l15 8v-3z"/>
+    <path fill="#3352b1" d="M24 56v3l34-20v-3z"/>
+    <path fill="#223d87" d="M32 32v3l5 3 3-2z"/>
+    <path fill="url(#blue)" d="M58 36 24 56 9 48l10-6 5 3 16-9-8-4 10-6z"/>
+  </g>
+</svg>
