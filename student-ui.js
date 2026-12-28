@@ -610,7 +610,7 @@
         if (!Number.isInteger(rank) || !Number.isInteger(participants) || rank < 1 || rank > participants) continue;
         const row = element('div','hw-ranking');
         row.append(element('small','',[item.class_name,'첫 제출 기준'].filter(Boolean).join(' · ')),
-          element('strong','',rank + '등'),' / 제출 ' + participants + '명');
+          element('strong','',(item.result.tied?'공동 ':'') + rank + '등'),' / 제출 ' + participants + '명');
         area.append(row);
       }
     } catch {

@@ -3,7 +3,7 @@ begin;
 do $verify$
 declare
  key text:=gen_random_uuid()::text; u uuid[]:='{}'; tok text[]:='{}'; i int;
- g uuid; ex uuid; quiz uuid; gift uuid; req uuid:=gen_random_uuid(); result jsonb; j jsonb; q jsonb;
+ g uuid; g2 uuid; ex uuid; quiz uuid; gift uuid; req uuid:=gen_random_uuid(); result jsonb; j jsonb; q jsonb;
 begin
  if has_function_privilege('anon','public.learn_manage(text,jsonb)','EXECUTE')
    or has_function_privilege('authenticated','learning.apply_teacher(text,jsonb)','EXECUTE')
@@ -23,7 +23,7 @@ begin
  end loop;
  perform learning.apply_teacher('class', jsonb_build_object('name',key,'student_ids',u[1:3]));
  select id into g from learning.classes where name=key;
- insert into public.problem_sets(set_code,title,material,category,question_count) values(key,key,key,key,5);
+ insert into public.problem_sets(set_code,title,material,category,question_count,created_at) values(key,key,key,key,5,now()-interval '2 minutes');
  for i in 1..3 loop
    insert into public.assignment_targets(set_code,student_name) values(key,key||i);
    insert into public.submissions(student_id,student_name,set_code,answers,score,total,wrong_questions,created_at,study_scope)
@@ -81,6 +81,48 @@ begin
  if result->>'balance' is distinct from '4' or result->>'xp' is distinct from '4' then raise exception 'refund';end if;
  result:=public.learn_student(tok[4],'dashboard');
  if jsonb_array_length(result->'items')<>0 or jsonb_array_length(result->'feedback')<>0 then raise exception 'outsider visibility';end if;
+ -- Simultaneous membership in two classes taking the same material must
+ -- produce different ranks. Only the authorized teacher can see named results.
+ perform learning.apply_teacher('class',jsonb_build_object('name',key||'other','student_ids',array[u[1],u[4]]));
+ select id into g2 from learning.classes where name=key||'other';
+ insert into public.problem_sets(set_code,title,material,category,question_count) values(key||'other',key,key,key,5);
+ insert into public.assignment_targets(set_code,student_name) values(key||'other',key||1);
+ begin
+   perform learning.bind_assignment(g2,key||'other');
+   raise exception 'stale roster accepted' using errcode='P0004';
+ exception when sqlstate 'P0001' then null;end;
+ insert into public.assignment_targets(set_code,student_name) values(key||'other',key||4);
+ perform learning.bind_assignment(g2,key||'other');
+ insert into public.submissions(student_id,student_name,set_code,answers,score,total,wrong_questions,study_scope)
+  values(u[1],key||1,key||'other','[1,1,1,1,1]',1,5,'[]','{}'),
+        (u[4],key||4,key||'other','[2,2,2,2,2]',5,5,'[]','{}');
+ result:=public.learn_student(tok[1],'dashboard');
+ select x into j from jsonb_array_elements(result->'items') x where x->>'id'=key||'other';
+ if j->>'class_id' is distinct from g2::text or j#>>'{result,rank}' is distinct from '2' or j#>>'{result,participants}' is distinct from '2'
+   or j#>>'{result,average}' is not null then raise exception 'mixed classes';end if;
+ select x into j from jsonb_array_elements(result->'items') x where x->>'id'=key;
+ if j->>'class_id' is distinct from g::text or j#>>'{result,rank}' is distinct from '1' or j#>>'{result,tied}' is distinct from 'true'
+   or j#>>'{result,participants}' is distinct from '3' then raise exception 'mixed ties';end if;
+ if jsonb_array_length(public.learn_student(tok[4],'dashboard')->'items')<>1 then raise exception 'other class exposed';end if;
+ if not exists (select 1 from jsonb_array_elements(learning.teacher_dashboard()->'homework_results') x
+       where x->>'class_id'=g2::text and x->>'student_id'=u[1]::text and x->>'rank'='2') then raise exception 'teacher board';end if;
+ perform learning.apply_teacher('class',jsonb_build_object('id',g2,'name',key||'other','student_ids',array[u[4]]));
+ select x into j from jsonb_array_elements(learning.feed(u[1])) x where x->>'id'=key||'other';
+ if j->>'class_id' is not null or j#>>'{result,rank}' is not null or j#>>'{result,participants}' is not null then raise exception 'removed member';end if;
+ if learning.feed(u[4])#>>'{0,result,participants}' is distinct from '1' then raise exception 'class roster stale';end if;
+ update public.students set pin=null where id=u[4];
+ insert into public.problem_sets(set_code,title,material,category,question_count) values(key||'guest',key,key,key,5);
+ insert into public.assignment_targets(set_code,student_name) values(key||'guest',key||4);
+ perform learning.bind_assignment(g2,key||'guest');
+ insert into public.submissions(student_id,student_name,set_code,answers,score,total,wrong_questions,study_scope,created_at)
+    values(u[4],key||4,key||'guest','[1,1,1,1,1]',5,5,'[]','{}',clock_timestamp());
+ update public.students set pin='0000' where id=u[4];
+ if exists(select 1 from learning.hw_rows(u[4]) where set_code=key||'guest' and correct is not null)
+   or not exists(select 1 from learning.hw_rows(u[4]) where set_code=key||'other' and correct=5)
+   then raise exception 'pinless submissions';end if;
+ if has_function_privilege('authenticated','learning.bind_assignment(uuid,text)','EXECUTE')
+   or has_function_privilege('anon','public.learn_groups()','EXECUTE')
+   or has_function_privilege('anon','learning.hw_rows(uuid)','EXECUTE') then raise exception 'class permissions';end if;
  update public.students set archived_at=now() where id=u[1];
  begin
    perform public.learn_student(tok[1],'dashboard');

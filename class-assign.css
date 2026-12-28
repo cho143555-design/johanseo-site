@@ -1,0 +1,20 @@
+.admin-page .class-assign .ca-top{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:8px;flex-wrap:wrap;margin-bottom:7px
+}
+.admin-page .class-assign .ca-top label{margin:0}
+.admin-page .class-assign .ca-top a,.admin-page .ca-retry{
+  font:inherit;font-size:14px;font-weight:650;color:var(--blue);
+  background:none;border:0;cursor:pointer;padding:8px 0
+}
+.admin-page .class-assign .ca-info{
+  margin:9px 0 12px;font-size:14px;line-height:1.65;color:var(--ink-soft);
+  word-break:keep-all;overflow-wrap:anywhere
+}
+.admin-page .class-assign .ca-info[data-state=class]{
+  padding:12px 15px;background:#edf4ff;color:var(--ink);border-radius:12px
+}
+.admin-page .class-assign .ca-info strong{display:block;color:#234e99;margin-bottom:4px}
+.admin-page .class-assign .ca-info small{display:block;color:#794411;font-size:13px;margin-top:5px}
+.admin-page .class-assign .ca-info[data-state=blocked]{color:#963e35}
+.admin-page .class-assign select{max-width:100%;min-height:44px}

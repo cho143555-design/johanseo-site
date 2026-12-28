@@ -106,3 +106,10 @@
   #admin-learn .la-subnav .la-pill { display: none; }
   #admin-learn .la-box { gap: .86rem; }
 }
+
+#admin-learn .la-set + .la-set { margin-top: 1.1rem; }
+#admin-learn .la-board { display:block; padding:.6rem .9rem; border-radius:.75rem; background:#f5f8fd; }
+#admin-learn .la-board summary { cursor:pointer; min-height:36px; line-height:36px; font-weight:700; }
+#admin-learn .la-board summary span { margin-left:.6rem; font-weight:550; color:var(--adm-blue); font-size:.86rem; }
+#admin-learn .la-board .la-note { margin-top:.7rem; }
+#admin-learn .la-board .la-rank { min-width:4.1rem; }

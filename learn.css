@@ -307,3 +307,14 @@ body:has(dialog[open]){overflow:hidden}
  .xp .row strong span{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Scope the score history without adding a second row of tabs. */
+.score-title h1{flex:none}
+#scoreClass,.scope-name{min-width:0;max-width:65%;color:var(--blue);font-weight:650;border-radius:13px}
+#scoreClass{min-height:44px;padding:8px 12px;font-size:16px;background:white;border:1px solid #cddaf0;text-overflow:ellipsis}
+.scope-name{padding:7px 13px;background:#e5efff;font-size:15px;text-align:center}
+.stats>div{text-align:center}
+@media(max-width:390px){
+ .stats.result strong{font-size:clamp(17px,5vw,19px)}
+ .scope-name{font-size:14px}
+}

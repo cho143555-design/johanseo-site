@@ -39,7 +39,8 @@
   <link rel="stylesheet" href="admin-page.css?v=20261212" />
   <link rel="stylesheet" href="editorial.css?v=20261212e" />
   <link rel="stylesheet" href="keys-admin.css?v=20261212" />
-  <link rel="stylesheet" href="learn-admin.css?v=20261228" />
+  <link rel="stylesheet" href="learn-admin.css?v=20261228c" />
+  <link rel="stylesheet" href="class-assign.css?v=20261228c" />
 </head>
 <body class="admin-page">
   <a class="admin-skip-link" href="#adminMain">본문으로 이동</a>
@@ -621,10 +622,18 @@ Q: 다음 질문
               <div class="field" id="bkSecWrap" style="display:none"><label for="bkSec">지문 세트</label><select id="bkSec"></select></div>
               <div class="field"><label for="bkTitle">과제 이름 <span class="mini">— 비워두면 자동</span></label><input id="bkTitle" placeholder="예: 7월 4주차 문학" /></div>
               <div class="field"><label for="bkDue">마감 시각 <span class="mini">한국 시간 · 선택 사항</span></label><input id="bkDue" type="datetime-local"></div>
-              <div class="field">
-                <label>대상 학생 <span class="mini">— 지목한 학생의 제출 여부가 추적됩니다</span>
-                  <button type="button" class="btn ghost" id="bkAllBtn" style="padding:3px 10px;font-size:12px;margin-left:8px">전체 선택/해제</button></label>
-                <div id="bkStudents" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+              <div class="field class-assign" id="bkRecipients">
+                <div class="ca-top">
+                  <label for="bkGroup">과제 배정</label>
+                  <a href="/admin#admin-learn">반 관리 ↗</a>
+                </div>
+                <select id="bkGroup" aria-describedby="bkGroupInfo" disabled><option value="">학생 직접 선택</option></select>
+                <div class="ca-info" id="bkGroupInfo" role="status"></div>
+                <button class="ca-retry" type="button" id="bkReload" hidden>반 목록 다시 불러오기</button>
+                <div id="bkDirect">
+                  <button type="button" class="btn ghost" id="bkAllBtn" style="padding:3px 10px;font-size:12px;margin-bottom:8px">전체 선택/해제</button>
+                  <div id="bkStudents" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+                </div>
               </div>
               <button class="btn jumuk" id="bkSaveBtn" style="width:100%">과제 등록</button>
               <p class="msg" id="bkMsg" style="display:none"></p>
@@ -645,7 +654,16 @@ Q: 다음 질문
                 <div class="field"><label for="qCount">문항 수</label><input id="qCount" type="number" min="1" max="50" value="6" /></div>
               </div>
               <div class="field"><label for="customDue">마감 시각 <span class="mini">한국 시간 · 선택 사항</span></label><input id="customDue" type="datetime-local"></div>
-              <div class="field"><label>대상 학생</label><div id="customStudents" class="admin-subactions"></div></div>
+              <div class="field class-assign" id="customRecipients">
+                <div class="ca-top">
+                  <label for="customGroup">학습지 배정</label>
+                  <a href="/admin#admin-learn">반 관리 ↗</a>
+                </div>
+                <select id="customGroup" aria-describedby="customGroupInfo" disabled><option value="">학생 직접 선택</option></select>
+                <div class="ca-info" id="customGroupInfo" role="status"></div>
+                <button class="ca-retry" type="button" id="customReload" hidden>반 목록 다시 불러오기</button>
+                <div id="customDirect"><div id="customStudents" class="admin-subactions"></div></div>
+              </div>
               <div class="field"><label>정답 입력</label><div class="omr" id="keyOmr"></div></div>
               <button class="btn" id="saveBtn" style="width:100%">등록하기</button>
               <p class="msg" id="saveMsg" style="display:none"></p>
@@ -736,7 +754,8 @@ Q: 다음 질문
   <script src="admin-study-model.js?v=20261212"></script>
   <script src="admin-study.js?v=20261212"></script>
   <script src="admin-nav.js?v=20261228"></script>
-  <script src="learn-admin.js?v=20261228"></script>
+  <script src="class-assign.js?v=20261228c"></script>
+  <script src="learn-admin.js?v=20261228c"></script>
   <script>
     const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
     const $ = (id) => document.getElementById(id);
@@ -960,6 +979,7 @@ Q: 다음 질문
       $("rpRoster").innerHTML=roster.map(s=>`<option value="${adminEsc(s.name)}"></option>`).join("");
       renderRoster();
       fillBkStudents();
+      document.dispatchEvent(new CustomEvent("admin:roster"));
       renderChips();
       updateRosterChoices();
     }
@@ -1021,17 +1041,28 @@ Q: 다음 질문
       const allOn = boxes.every(b => b.checked);
       boxes.forEach(b => b.checked = !allOn);
     });
-    async function saveAssignment(set, targets, keys, dueId, output) {
+    async function saveAssignment(set, targets, keys, dueId, output, snapshot) {
       try {
         if (!rosterReady) throw new Error("학생 명단을 먼저 확인해 주세요.");
+        const mode=dueId==="bkDue"?"book":"custom";
+        const choice=window.ClassAssignments?.selection(mode,targets);
+        if (snapshot && snapshot!==choice?.signature) throw new Error("배정 대상이 바뀌었어요. 명단을 확인한 뒤 다시 등록해 주세요.");
+        if (choice) {
+          targets=choice.targets;
+          if (choice.id) set.class_id=choice.id;
+        } else if (!targets.length || $(mode==="book"?"bkGroup":"customGroup").value) {
+          throw new Error("배정 대상을 확인할 수 없어요. 새로고침해 주세요.");
+        }
         const field=$(dueId);
         if (!field.validity.valid) throw new Error("마감일과 시간을 확인해 주세요.");
         set.due_at=AM.dueISO(field.value);
         if (set.due_at && Date.parse(set.due_at)<Date.now() && !confirm('이미 지난 마감 시각입니다. 그대로 등록할까요?')) return false;
-        if (!targets.length && !confirm('대상 학생이 없습니다. 일반 과제 목록에 공개해도 될까요?')) return false;
+        if (!targets.length && (!choice?.public || !confirm('모든 학생이 볼 수 있는 공개 과제로 등록할까요?'))) return false;
         const result=await window.adminRPC("create_assignment",{p_set:set,p_targets:targets,p_keys:keys});
         if (result!==set.set_code) throw new Error("등록된 과제 목록을 확인해 주세요.");
-        msg($(output),`등록 완료 · ${targets.length?targets.join(', '):'지목 없음'} · 코드 ${result}`,false);
+        const recipient=choice?.id ? choice.name+' · '+targets.length+'명 · 반 등수 적용' : targets.length?targets.join(', '):'공개 과제';
+        msg($(output),`등록 완료 · ${recipient} · 코드 ${result}`,false);
+        window.ClassAssignments?.reset(mode);
         field.value='';
         return true;
       } catch (error) {
@@ -1069,8 +1100,12 @@ Q: 다음 질문
       const info = bkInfo();
       if (!material || !chapter || !info) return msg($("bkMsg"), "교재와 단원을 선택하세요.", true);
       $("bkSaveBtn").disabled=true;
+      $("bkRecipients").inert=true;
       try {
       const targets = [...document.querySelectorAll(".bkStu:checked")].map(b => b.value);
+      let snapshot;
+      try { snapshot=window.ClassAssignments?.selection("book",targets).signature; }
+      catch(error) { return msg($("bkMsg"),error.message,true); }
       const set_code = "hw-" + Date.now();
       let row;
       if (info.sections.length) {
@@ -1094,12 +1129,12 @@ Q: 다음 질문
         row = { set_code, title, material, category: chapter, question_count: end-start+1,
                 choice_count: 5, chapter, start_no: start };
       }
-      if(!await saveAssignment(row,targets,[],"bkDue","bkMsg")) return;
+      if(!await saveAssignment(row,targets,[],"bkDue","bkMsg",snapshot)) return;
       $("bkStart").value=""; $("bkEnd").value=""; $("bkTitle").value="";
       document.querySelectorAll(".bkStu:checked").forEach(b => b.checked = false);
       await refreshSets(); window.AdminStudyDashboard.refresh();
       } catch (_) { msg($("bkMsg"),"등록 결과를 확인할 수 없습니다. 과제 목록을 먼저 확인해 주세요.",true); }
-      finally { $("bkSaveBtn").disabled=false; }
+      finally { $("bkSaveBtn").disabled=false; $("bkRecipients").inert=false; }
     });
 
 
@@ -1138,12 +1173,13 @@ Q: 다음 질문
       }
       const targets=[...document.querySelectorAll(".customStu:checked")].map(b=>b.value);
       $("saveBtn").disabled=true;
+      $("customRecipients").inert=true;
       try {
         if (!await saveAssignment({set_code,title,material:"자작",category:"자작",question_count:n,choice_count},targets,keys.map(({question_no,correct_answer})=>({question_no,correct_answer})),"customDue","saveMsg")) return;
         $("setCode").value=""; $("title").value=""; $("keyOmr").replaceChildren(); buildKeyOmr();
         document.querySelectorAll(".customStu:checked").forEach(b=>b.checked=false);
         await refreshSets(); window.AdminStudyDashboard.refresh();
-      } finally { $("saveBtn").disabled=false; }
+      } finally { $("saveBtn").disabled=false; $("customRecipients").inert=false; }
     });
 
     $("sumTodo").closest("a").addEventListener("click",()=>{$("pendingOnly").checked=true;$("setFilter").value='';renderSets();});

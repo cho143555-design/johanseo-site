@@ -14,7 +14,8 @@ function setup(){
  const status=target(),panel=target(),fields={};
  const tools=target({innerHTML:'',querySelector(key){if(key==='#laQuestions')return null;return fields[key]||=target({focus(){}})},querySelectorAll(){return []}});
  const document=target({getElementById(key){return {'admin-learn':panel,learnNotice:status,learnTools:tools}[key]}});
- const runtime=target({document,console,confirm:()=>true,setPin(id,name){calls.push(['pin',id,name])},FormData:class {constructor(f){this.values=f.values}get(key){return this.values[key]}getAll(key){return this.values[key]||[]}},
+ document.dispatchEvent=event=>document.send(event.type,event);
+ const runtime=target({document,console,location:{hash:''},CustomEvent:class {constructor(type,{detail}){this.type=type;this.detail=detail}},confirm:()=>true,setPin(id,name){calls.push(['pin',id,name])},FormData:class {constructor(f){this.values=f.values}get(key){return this.values[key]}getAll(key){return this.values[key]||[]}},
  async adminRPC(name,{p_action:action,p_data:data}) {
    assert.equal(name,'learn_manage');
    calls.push([action,structuredClone(data)]);
@@ -47,10 +48,13 @@ assert.equal(status.role,'alert');assert.match(status.textContent,/제출이 제
 fail(false);await click('refresh');
 assert.match(tools.innerHTML,/새 반 만들기/);assert.match(tools.innerHTML,/&lt;학생&gt;/);assert.doesNotMatch(tools.innerHTML,/<학생>/);
 await click('pin','s1');assert.deepEqual(calls.at(-1),['pin','s1','<학생>']);
+let pick,groupEvent;document.addEventListener('admin:classes',e=>groupEvent=e.detail);document.addEventListener('admin:pick-class',e=>pick=e.detail);
 await submit('class',{groupName:'수업반',student:['s1','s2']});
 assert.deepEqual(calls.at(-1),['class',{name:'수업반',student_ids:['s1','s2']}]);assert.match(tools.innerHTML,/수업반/);
 await click('tab','homework');assert.match(tools.innerHTML,/&lt;과제&gt;/);assert.doesNotMatch(tools.innerHTML,/누락된 배정/);
-await click('link','A');assert.deepEqual(calls.at(-1),['link',{set_code:'A',class_id:'classid'}]);assert.match(tools.innerHTML,/연결 해제/);
+assert.equal(groupEvent.classes.length,1);await click('assign','custom');assert.equal(pick.id,'classid');assert.equal(pick.mode,'custom');await click('assign','book');assert.equal(pick.mode,'book');
+state.homework_results=[{set_code:'A',class_id:'classid',student_id:'s1',rank:1,tied:true,correct:1,total:2,score:50},{set_code:'A',class_id:'elsewhere',student_id:'s2',rank:1,score:94}];
+await click('link','A');assert.match(tools.innerHTML,/공동 1등/);assert.doesNotMatch(tools.innerHTML,/94점/);assert.deepEqual(calls.at(-1),['link',{set_code:'A',class_id:'classid'}]);assert.match(tools.innerHTML,/연결 해제/);
 await click('unlink','A');assert.deepEqual(calls.at(-1),['link',{set_code:'A',class_id:null}]);
 await click('tab','activity');assert.match(tools.innerHTML,/보기 추가/);
 const q={querySelector(key){return {value:key.includes('prompt')?'문제':key.includes('explanation')?'풀이':'2'}},querySelectorAll(){return [{value:'가'},{value:'나'}]}};

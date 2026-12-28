@@ -46,6 +46,7 @@
         throw new Error('수업 정보를 읽지 못했습니다. 새로고침해 주세요.');
       const prev = data;
       data = next;
+      document.dispatchEvent(new CustomEvent('admin:classes',{detail:{classes:data.classes,students:data.students}}));
       done?.(prev, next);
       if (!current()) groupId = data.classes[0]?.id || '';
       if (!groupId && !['prizes','feedback'].includes(tab)) tab = 'classes';
@@ -94,6 +95,7 @@
     const c = current();
     return `<form data-form="class" class="la-box">
       <div class="la-bar"><h3>${c?'반 정보':'새 반 만들기'}</h3><a href="#stuName">학생 명단 관리 ↗</a></div>
+      <p class="la-note">과제와 레벨테스트, 복습 퀴즈의 등수는 이 반에서 같은 학습을 제출한 학생끼리만 계산해요. 다른 반에도 속한 학생은 반마다 등수를 따로 받아요.</p>
       <label class="la-field">반 이름<input name="groupName" maxlength="60" required value="${esc(c?.name)}" autocomplete="off"></label>
       <div><div class="la-bar"><h4>수강생 <span class="la-pill" id="laCount">${c?.student_ids.length||0}명</span></h4>
       ${data.students.length?command('all','전체 선택·해제'):''}</div>
@@ -102,6 +104,7 @@
       <label class="la-check"><input name="student" type="checkbox" value="${esc(s.id)}" ${c?.student_ids.includes(s.id)?'checked':''}>${esc(s.name)}</label>
       ${pinButton(s)}</div>`).join('')}</div>`:'<p class="la-empty">먼저 학생 명단에 수강생을 등록해 주세요.</p>'}
       <div class="la-buttons">
+      ${c&&c.student_ids.length?command('tab','이 반에 과제 내기','homework'):''}
       ${!c&&data.classes.length?command('cancel-class','취소'):''}
       <button class="admin-action la-main" type="submit">${c?'변경사항 저장':'반 만들기'}</button></div>
       </form>`;
@@ -111,15 +114,38 @@
     const c = current();
     const eligible = data.homework.filter(h=>!h.class_id && h.student_ids.length && h.student_ids.every(id=>c.student_ids.includes(id)));
     const linked = data.homework.filter(h=>h.class_id===c.id);
-    const showSet = (h,connected) => `<div class="la-row"><div class="la-wide"><strong>${esc(h.title)}</strong>
-      <small>${h.student_ids.map(id=>esc(studentName(id))).join(' · ')}</small></div>
-      ${command(connected?'unlink':'link', connected?'연결 해제':'반에 연결', h.set_code,connected?'':'la-main')}</div>`;
-    return `<div class="la-box"><div class="la-bar"><h3>반 순위에 반영할 과제</h3><a href="#bkMaterial">새 과제 내기 ↗</a></div>
-      <p class="la-note">배정한 학생이 모두 이 반에 속하는 과제만 연결할 수 있어요. 연결해도 과제를 받는 학생은 바뀌지 않아요. 순위에는 각 학생이 처음으로 전체 범위를 제출한 점수를 반영해요.</p>
-      ${eligible.length?`<div>${eligible.map(h=>showSet(h,false)).join('')}</div>`:empty('연결할 수 있는 과제가 없어요. 학생을 지정해 과제를 내 주세요.')}
-      </div><div class="la-box"><div class="la-bar"><h3>연결한 과제 <span class="la-pill">${linked.length}</span></h3>
-      <a href="#setList">제출 현황 ↗</a></div>
-      ${linked.length?`<div>${linked.map(h=>showSet(h,true)).join('')}</div>`:empty('아직 이 반에 연결한 과제가 없어요.')}</div>`;
+    const results = new Map();
+    for (const r of data.homework_results||[]) {
+      if (r.class_id!==c.id || !c.student_ids.includes(r.student_id)) continue;
+      if (!results.has(r.set_code)) results.set(r.set_code,[]);
+      results.get(r.set_code).push(r);
+    }
+    const board = h=>{
+      const enrolled=h.student_ids.filter(id=>c.student_ids.includes(id));
+      const rows=(results.get(h.set_code)||[]).filter(r=>enrolled.includes(r.student_id));
+      const missing=enrolled.filter(id=>!rows.some(r=>r.student_id===id));
+      return `<details class="la-board"><summary>반 등수 <span>${rows.length} / ${enrolled.length}명 제출</span></summary>
+        ${rows.map(r=>`<div class="la-row"><div class="la-wide"><span class="la-rank">${r.tied?'공동 ':''}${esc(r.rank)}등</span> ${esc(studentName(r.student_id))}</div>
+        <small>${esc(r.correct)} / ${esc(r.total)}문항</small><strong>${esc(r.score)}점</strong></div>`).join('')}
+        ${missing.length?`<p class="la-note">순위 미반영 · ${missing.map(id=>esc(studentName(id))).join(' · ')}</p>`:''}
+        ${!enrolled.length?empty('현재 이 반에 속한 배정 학생이 없어요.'):''}
+      </details>`;
+    };
+    const showSet = (h,connected) => `<div class="la-set"><div class="la-row"><div class="la-wide"><strong>${esc(h.title)}</strong>
+      <small>${h.student_ids.filter(id=>c.student_ids.includes(id)).map(id=>esc(studentName(id))).join(' · ')}</small></div>
+      ${command(connected?'unlink':'link',connected?'연결 해제':'반에 연결',h.set_code,connected?'':'la-main')}</div>
+      ${connected?board(h):''}</div>`;
+    return `<div class="la-box">
+      <div class="la-bar"><h3>${esc(c.name)} · ${c.student_ids.length}명</h3>
+      ${c.student_ids.length?`<div class="la-buttons">${command('assign','교재 과제','book','la-main')}${command('assign','직접 만든 과제','custom')}</div>`:command('tab','학생 선택','classes')}</div>
+      <p class="la-note">반을 선택해 내면 현재 수강생 전원에게 배정돼요. 같은 문제를 다른 반에도 낼 때는 반을 바꿔 한 번 더 등록해 주세요.</p>
+      </div><div class="la-box"><div class="la-bar"><h3>반 과제 <span class="la-pill">${linked.length}</span></h3>
+      <a href="#setList">전체 제출 현황 ↗</a></div>
+      <p class="la-note">이 반에서 로그인하고 전 범위를 제출한 학생끼리 첫 점수로 비교해요. 학생은 자기 등수만 볼 수 있어요.</p>
+      ${linked.length?`<div>${linked.map(h=>showSet(h,true)).join('')}</div>`:empty('아직 이 반에 연결한 과제가 없어요.')}
+      </div><div class="la-box"><h3>기존 과제 연결</h3>
+      <p class="la-note">배정 학생이 모두 이 반에 속하면 연결할 수 있어요. 기존 과제의 대상은 그대로 유지돼요.</p>
+      ${eligible.length?`<div>${eligible.map(h=>showSet(h,false)).join('')}</div>`:empty('연결할 수 있는 기존 과제가 없어요.')}</div>`;
   }
 
   function choice(index,n) {
@@ -336,6 +362,11 @@
     if (act==='tab' && id===tab) return;
     if (!canLeave()) return;
     if (act==='refresh') return run();
+    if (act==='assign' && current()?.student_ids.length && ['book','custom'].includes(id)) {
+      document.dispatchEvent(new CustomEvent('admin:pick-class',{detail:{id:groupId,mode:id}}));
+      location.hash=id==='book'?'bkMaterial':'setCode';
+      return;
+    }
     if (act==='tab') {
       if (!current() && data.classes.length) groupId = previousGroup || data.classes[0].id;
       tab = id;

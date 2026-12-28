@@ -38,13 +38,30 @@ const toItem=i=>'#item/'+encodeURIComponent(i.id);
 const link=(url,label)=>`<a class="link" href="${esc(url)}">${label} ${icon('next')}</a>`;
 const route=()=>location.hash.slice(1).split('/');
 const content=$('content'),modal=$('modal');
-let data,user,version=0,loading=false,task=null,filter='all',series='test',selected=null,timer;
+let data,user,version=0,loading=false,task=null,filter='all',series='test',selected=null,scoreGroup=null,timer;
 const tickets=new Map(),drafts=new Map();
 const lv=()=>Math.min(6,1+Math.floor(data.xp/5));
 const ordered=()=>data.items.filter(i=>i.result).sort((a,b)=>Date.parse(b.result.submitted_at||b.date)-Date.parse(a.result.submitted_at||a.date));
 const pending=()=>data.items.filter(i=>!i.result&&i.kind!=='offline').sort((a,b)=> (a.due_at||'z').localeCompare(b.due_at||'z')||b.date.localeCompare(a.date));
 const group=i=>kindIcon[i.kind];
 const getItem=id=>data.items.find(i=>String(i.id)===String(id));
+// Each graph uses one server-authorized class. Keep personal work separate even
+// if a class has a similar name. The student never receives classmates' records.
+function dashboard(payload){
+ const roster=new Map(payload.classes.map(c=>[c.id,c.name]));
+ const items=payload.items.map(i=>{
+  if(i.class_id && roster.has(i.class_id))return {...i,class_name:roster.get(i.class_id)};
+  return {...i,class_id:'',class_name:null,result:i.result&&{...i.result,rank:null,participants:null,tied:false,average:null,highest:null}};
+ });
+ return {...payload,items};
+}
+function followScore(i){
+ if(!i)return;
+ series=group(i);scoreGroup=i.class_id;selected=String(i.id);
+}
+function subject(i){
+ return i.class_name?kinds[i.kind]+' · '+esc(i.class_name):i.kind==='homework'?'개인 과제':kinds[i.kind];
+}
 function flash(msg){
  clearTimeout(timer);$('toast').textContent=msg;$('toast').hidden=false;
  timer=setTimeout(()=>$('toast').hidden=true,3700);
@@ -63,11 +80,11 @@ function panelTitle(title,right=''){return `<div class="row panel-title"><h2>${t
 function empty(iconName,name,hint){return `<div class="empty"><span class="bubble">${icon(iconName)}</span><strong>${name}</strong><small>${hint}</small></div>`}
 function taskRow(i){
  const r=i.result;
- return `<a href="${toItem(i)}" class="task"><span class="bubble ${i.kind}">${icon(kindIcon[i.kind])}</span><span class="grow"><small>${kinds[i.kind]}${i.class_name?' · '+esc(i.class_name):''}</small><strong>${esc(i.title)}</strong>${!r&&i.due_at?`<small class="deadline">${due(i.due_at)} 마감</small>`:''}</span>
- <span class="trailing">${r?`<strong>${esc(r.score)}점</strong>${r.rank?`<small>${r.rank}등 / ${r.participants}명</small>`:`<small>${day(r.submitted_at||i.date)}</small>`}`:i.kind==='offline'?'입력 대기':esc(i.count)+'문항'}</span>${icon('next')}</a>`
+ return `<a href="${toItem(i)}" class="task"><span class="bubble ${i.kind}">${icon(kindIcon[i.kind])}</span><span class="grow"><small>${subject(i)}</small><strong>${esc(i.title)}</strong>${!r&&i.due_at?`<small class="deadline">${due(i.due_at)} 마감</small>`:''}</span>
+ <span class="trailing">${r?`<strong>${esc(r.score)}점</strong>${r.rank?`<small>${r.tied?'공동 ':''}${r.rank}등 / ${r.participants}명</small>`:`<small>${day(r.submitted_at||i.date)}</small>`}`:i.kind==='offline'?'입력 대기':esc(i.count)+'문항'}</span>${icon('next')}</a>`
 }
-function rankLine(r){
- return r.rank?`<strong>${r.rank}<em>등</em></strong><span>제출 ${r.participants}명 중</span>`:'<strong>—</strong><span>반 등수 없음</span>';
+function rankLine(r,summary=false){
+ return r.rank?`<strong>${r.tied?'<em>공동 </em>':''}${r.rank}<em>등</em></strong><span>반 등수${summary?' · '+r.participants+'명 중':''}</span>`:'<strong>—</strong><span>반 등수 없음</span>';
 }
 function home(){
  const todo=pending(),last=ordered()[0],n=lv();
@@ -80,7 +97,7 @@ function home(){
  <section class="panel pending">${panelTitle('할 일 <span class="count">'+todo.length+'</span>',link('#all','전체 보기'))}
  ${todo.slice(0,4).map(taskRow).join('')||empty('check','남은 학습이 없어요','다 풀었어요. 틀린 문제를 정리해 볼까요?')}</section>
  <section class="panel latest">${panelTitle('최근 성적',link('#scores','성적 추이'))}
- ${last?`<a href="${toItem(last)}" class="latest-score"><small>${kinds[last.kind]} · ${day(last.result.submitted_at||last.date)}</small><h3>${esc(last.title)}</h3><div class="stats"><div><strong>${last.result.score}<em>점</em></strong><span>내 점수</span></div><div>${rankLine(last.result)}</div></div></a>`:empty('scores','첫 성적을 기다리고 있어요','제출을 마치면 이곳에서 확인할 수 있어요.')}</section>
+ ${last?`<a href="${toItem(last)}" class="latest-score"><small>${subject(last)} · ${day(last.result.submitted_at||last.date)}</small><h3>${esc(last.title)}</h3><div class="stats"><div><strong>${last.result.score}<em>점</em></strong><span>내 점수</span></div><div>${rankLine(last.result,true)}</div></div></a>`:empty('scores','첫 성적을 기다리고 있어요','제출을 마치면 이곳에서 확인할 수 있어요.')}</section>
  <div class="side">${feedback()}<a class="panel level-link" href="#me">${progress()}<span class="row"><span class="line">${icon('gift')} 사용 가능한 상점</span><strong class="line">${data.balance}점 ${icon('next')}</strong></span></a></div></div>`;
 }
 function feedback(){
@@ -104,10 +121,12 @@ function tabs(action,selected,options){
  return `<div class="switch">${Object.entries(options).map(([id,label])=>`<button aria-pressed="${selected===id}" data-click="${action}" data-id="${id}">${label}</button>`).join('')}</div>`;
 }
 
-function stats(r){
+function stats(i){
+ const r=i.result;
  const card=(v,label,unit='점')=>`<div><strong>${v==null?'—':esc(v)+'<em>'+unit+'</em>'}</strong><span>${label}</span></div>`;
+ if(!i.class_id)return `<div class="stats result">${card(r.score,'내 점수')}</div><p class="fine">개인 과제는 반 순위에 반영되지 않아요.</p>`;
  return `<div class="stats result">${card(r.score,'내 점수')}<div>${rankLine(r)}</div>${card(r.average,'반 평균')}${card(r.highest,'최고점')}</div>
- <p class="fine">${r.rank?('첫 제출 기준 · 동점은 같은 등수'+(r.average==null?' · 평균과 최고점은 3명 이상 제출하면 보여요.':'')):'반 등수가 없는 학습이에요.'}</p>`;
+ <p class="fine">${r.rank?((i.kind==='offline'?'반에서 채점한 '+r.participants+'명':'반에서 제출한 '+r.participants+'명의 첫 점수')+' 기준 · 동점은 공동 등수'+(r.average==null?'<br>평균과 최고점은 3명부터 보여요.':'')):'아직 반 등수가 없어요.'}</p>`;
 }
 function graph(items,focus){
  const x=i=>items.length===1?166:24+282*i/(items.length-1);
@@ -123,13 +142,23 @@ function graph(items,focus){
  ${draw('highest','#394966')+draw('average','#97a7bd','3 4')+draw('score','#306ee4')}
  ${items.map(({result:r},i)=>`<text x="${x(i)}" y="${y(r.score)-11}" text-anchor="middle" fill="#2556b8" font-size="13" font-weight="750" paint-order="stroke" stroke="white" stroke-width="4">${r.score}</text>`).join('')}</svg>
  <div class="axis">${items.map((item)=>`<button data-click="select" data-id="${esc(item.id)}" aria-label="${esc(item.title)}" aria-pressed="${item===focus}">${day(item.date)}</button>`).join('')}</div>
- <figcaption class="center"><span>내 점수</span><span>반 평균</span><span>최고점</span></figcaption></figure>`;
+ <figcaption class="center"><span>내 점수</span>${focus.class_id&&items.some(i=>i.result.average!=null)?'<span>반 평균</span><span>최고점</span>':''}</figcaption></figure>`;
 }
 function scores(){
- const all=ordered().filter(i=>group(i)===series),items=all.slice(0,6).reverse(),focus=items.find(i=>String(i.id)===selected)||all[0];
- return `<div class="narrow"><h1>내 성적</h1>${tabs('series',series,{book:'과제',test:'레벨테스트',pen:'복습 퀴즈'})}
+ const choices=[...data.classes],results=ordered();
+ if(data.items.some(i=>!i.class_id))choices.push({id:'',name:'개인 과제'});
+ if(!choices.some(c=>c.id===scoreGroup)){
+  scoreGroup=results[0]?.class_id??choices[0]?.id??null;
+  if(results.length)followScore(results[0]);
+ }
+ if(scoreGroup==='')series='book';
+ const all=results.filter(i=>i.class_id===scoreGroup&&group(i)===series),items=all.slice(0,6).reverse(),focus=items.find(i=>String(i.id)===selected)||all[0];
+ const picker=choices.length>1?
+  `<select id="scoreClass" aria-label="성적을 볼 반">${choices.map(c=>`<option value="${esc(c.id)}" ${c.id===scoreGroup?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`:
+  choices.length?`<span class="scope-name">${esc(choices[0].name)}</span>`:'';
+ return `<div class="narrow"><div class="row score-title"><h1>내 성적</h1>${picker}</div>${scoreGroup===''?'':tabs('series',series,{book:'과제',test:'레벨테스트',pen:'복습 퀴즈'})}
  ${items.length?`<section class="panel"><div class="row"><h2>성적 변화</h2><small>최근 ${items.length}회</small></div>
- ${graph(items,focus)}<a class="row chart-task" href="${toItem(focus)}"><strong>${esc(focus.title)}</strong>${icon('next')}</a>${stats(focus.result)}</section>
+ ${graph(items,focus)}<a class="row chart-task" href="${toItem(focus)}"><strong>${esc(focus.title)}</strong>${icon('next')}</a>${stats(focus)}</section>
  <section class="panel">${panelTitle('성적 기록')}${all.map(taskRow).join('')}</section>`:`<section class="panel">${empty('scores','아직 성적이 없어요','첫 학습을 마치면 점수와 등수를 확인할 수 있어요.')}</section>`}
  </div>`;
 }
@@ -162,9 +191,9 @@ function question(q,j,review){
 }
 async function detail(i,stamp){
  const r=i.result;
- const head=`<div class="line crumb"><a class="i-btn" aria-label="목록" href="#${r?'scores':i.kind==='quiz'?'quiz':group(i)}">${icon('back')}</a><strong>${kinds[i.kind]}${i.class_name?' · '+esc(i.class_name):''}</strong></div><h1>${esc(i.title)}</h1>
+ const head=`<div class="line crumb"><a class="i-btn" aria-label="목록" href="#${r?'scores':i.kind==='quiz'?'quiz':group(i)}">${icon('back')}</a><strong>${subject(i)}</strong></div><h1>${esc(i.title)}</h1>
  <p class="subtitle">${day(i.date)}${i.count?' · '+i.count+'문항':''}${i.due_at?' · '+due(i.due_at)+' 마감':''}</p>
- ${r?`<section class="panel"><div class="row"><h2>채점 결과</h2>${i.kind!=='offline'&&r.correct!=null&&r.total?`<small>${r.total}문항 중 ${r.correct}개 정답</small>`:''}</div>${stats(r)}<a href="#scores" class="link">성적 변화 보기 ${icon('next')}</a></section>`:''}`;
+ ${r?`<section class="panel"><div class="row"><h2>채점 결과</h2>${i.kind!=='offline'&&r.correct!=null&&r.total?`<small>${r.total}문항 중 ${r.correct}개 정답</small>`:''}</div>${stats(i)}<a href="#scores" class="link">성적 변화 보기 ${icon('next')}</a></section>`:''}`;
  content.innerHTML=`<div class="narrow">${head}<div id="body"></div></div>`;
  if(i.kind==='offline'){if(!r)$('body').innerHTML='<p class="panel">선생님이 성적을 입력하면 여기에서 확인할 수 있어요.</p>';return}
  if(i.kind==='homework'&&!demo){
@@ -195,15 +224,15 @@ function demoState(){
  for(const [kind,marks] of Object.entries({test:[64,72,68,76,80],homework:[68,76,80,84,88],quiz:[60,80,80,100,100]})){
   marks.forEach((score,j)=>{
    const d=(5-j)*7+({homework:2,test:0,quiz:1})[kind],total=kind==='quiz'?5:25,rank=score===100?1:score>=80?2:3;
-   items.push({id:kind+j,kind,title:topic[kind]+' '+(j+1)+'회',class_name:classes[0].name,date:date(d),count:total,result:{score,correct:total*score/100,total,rank,participants:6,average:kind==='quiz'?[56.7,66.7,70,73.3,80][j]:[68,72,72,76,78][j],highest:kind==='quiz'?100:Math.max(score,[84,88,92,92,100][j]),submitted_at:date(d)}});
+   items.push({id:kind+j,kind,title:topic[kind]+' '+(j+1)+'회',class_id:classes[0].id,class_name:classes[0].name,date:date(d),count:total,result:{score,correct:total*score/100,total,rank,participants:6,average:kind==='quiz'?[56.7,66.7,70,73.3,80][j]:[68,72,72,76,78][j],highest:kind==='quiz'?100:Math.max(score,[84,88,92,92,100][j]),submitted_at:date(d)}});
   });
  }
  for(let j=0;j<4;j++){
   const d=date(42+j*7);
-  items.push({id:'written'+j,kind:'offline',title:'수업 진단 '+(4-j)+'회',class_name:classes[0].name,date:d,count:0,
+  items.push({id:'written'+j,kind:'offline',title:'수업 진단 '+(4-j)+'회',class_id:classes[0].id,class_name:classes[0].name,date:d,count:0,
     result:{score:64-j*2,correct:64-j*2,total:100,rank:4,participants:6,average:66,highest:92,submitted_at:d}});
  }
- items.unshift(...['quiz','homework','test'].map((kind,j)=>({id:'sample'+j,kind,title:['음운의 변동','문장의 짜임','주간 레벨테스트 6회'][j],class_name:classes[0].name,date:date(0),count:2,result:null})));
+ items.unshift(...['quiz','homework','test'].map((kind,j)=>({id:'sample'+j,kind,title:['음운의 변동','문장의 짜임','주간 레벨테스트 6회'][j],class_id:classes[0].id,class_name:classes[0].name,date:date(0),count:2,result:null})));
  return {items,classes,feedback:[{body:'이번엔 지문에서 근거를 정확히 찾았어요. 헷갈린 두 선지는 어느 표현에서 뜻이 달라지는지 표시해 보세요.',created_at:date(0)},{body:'모의고사를 풀면서 문학과 독서에 각각 얼마나 시간을 썼는지 적어 보세요.',created_at:date(7)}],xp:19,balance:19,prizes:[{id:'a',name:'간식 교환권',cost:5},{id:'b',name:'문구 세트',cost:10},{id:'c',name:'서점 상품권',cost:20}],claims:[]}
 }
 const samples={
@@ -218,7 +247,7 @@ async function call(action,body={}){
  if(action==='submit'&&!i.result){
   i.review=samples[i.kind].map(([prompt,options,answer,explanation],j)=>({prompt,options,answer,explanation,picked:body.answers[j]}));
   const correct=i.review.filter(q=>q.answer===q.picked).length,score=correct*50;
-  i.result={score,correct,total:2,rank:[6,3,1][correct],participants:6,average:Math.round((300+score)/6),highest:100,submitted_at:new Date().toISOString()};
+  i.result={score,correct,total:2,rank:[5,3,1][correct],tied:true,participants:6,average:Math.round((300+score)/6),highest:100,submitted_at:new Date().toISOString()};
   data.xp++;data.balance++;
  }
  if(action==='claim'){
@@ -239,8 +268,9 @@ async function render(scroll=true){
  const tab=item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({quiz:'test',shop:'me',all:'home',notes:'home'})[page]||page||'home';
  shell(tab);
  if(scroll){window.scrollTo(0,0);$('screen').focus({preventScroll:true})}
- if(item?.result)series=group(item);
- if(page!=='scores')selected=null;
+ if(item?.result)followScore(item);
+ else if(page==='home'||!page){selected=null;followScore(ordered()[0])}
+ else if(page!=='scores')selected=null;
  document.title=(demo?'예시 · ':'')+(pages[tab]||'홈')+' · 조한서 국어';
  try{
   if(item)await detail(item,stamp);
@@ -262,8 +292,8 @@ async function refresh(start=false){
  try{
   const result=await call('dashboard');
   if(user!==account)return;
-  data=result;
-  if(start&&ordered().length)series=group(ordered()[0]);
+  data=dashboard(result);
+  if(start)followScore(ordered()[0]);
   await render(start);
   if(!start)flash('최신 기록을 확인했어요.');
  }catch(e){if(user===account)problem(e)}
@@ -271,7 +301,7 @@ async function refresh(start=false){
 }
 function change(account){
  version++;
- user=account;data=null;task=null;loading=false;modal.close();tickets.clear();drafts.clear();filter='all';selected=null;
+ user=account;data=null;task=null;loading=false;modal.close();tickets.clear();drafts.clear();filter='all';selected=null;scoreGroup=null;series='test';
  content.hidden=!user;$('login').hidden=!!user;content.innerHTML='';$('toast').hidden=true;
  if(!user){
   $('nav').hidden=true;$('actions').innerHTML='<a class="link" href="/">홈페이지 '+icon('arrow')+'</a>';$('brand').href='/';
@@ -296,7 +326,7 @@ async function transact(action,id){
   const before=lv();
   const result=await call(action,action==='submit'?{id,answers:task.answers}:{id,request_id:tickets.get(id)});
   if(user!==account)return;
-  data=result;
+  data=dashboard(result);
   if(action==='submit'){drafts.delete(id);task=null;}
   tickets.delete(id);
   await render(action==='submit');
@@ -310,6 +340,14 @@ async function transact(action,id){
 window.addEventListener('hashchange',()=>{filter='all';render()});
 window.addEventListener('pageshow',e=>{if(e.persisted&&user&&!demo)refresh()});
 document.addEventListener('change',e=>{
+ if(e.target.id==='scoreClass'){
+  scoreGroup=e.target.value;selected=null;
+  const current=ordered().filter(i=>i.class_id===scoreGroup);
+  if(scoreGroup==='')series='book';
+  else if(!current.some(i=>group(i)===series))series=current.length?group(current[0]):'test';
+  render(false).then(()=>$('scoreClass')?.focus({preventScroll:true}));
+  return;
+ }
  if(!task||e.target.form?.id!=='attempt')return;
  task.answers[Number(e.target.name.slice(6))]=Number(e.target.value);updateCount();
 });
@@ -341,7 +379,7 @@ document.addEventListener('click',e=>{
 });
 if(demo){
  $('login').hidden=true;content.hidden=false;
- user={name:'예시'};data=demoState();
+ user={name:'예시'};data=dashboard(demoState());
  document.body.classList.add('demo');render();
 }else{
  $('welcome').innerHTML=land+person(5)+'<div class="kicker">조한서 국어</div><h2>오늘의 공부가<br><span>한눈에 보여요.</span></h2>';
