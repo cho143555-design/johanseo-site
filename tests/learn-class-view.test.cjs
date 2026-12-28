@@ -5,13 +5,13 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const js = readFileSync(join(__dirname, '../learn.js'), 'utf8');
 
-async function view(payload, demo=false){
+async function view(payload){
  const nodes = new Map(), events = {};
  const el = id=>{
   if(!nodes.has(id))nodes.set(id, {id,innerHTML:'',close(){},focus(){},addEventListener(){},insertAdjacentHTML(){}});
   return nodes.get(id);
  };
- const location={hash:'#scores',search:demo?'?demo=1':''};
+ const location={hash:'#scores',search:''};
  const listen = (name,handler)=>{events[name]=handler;};
  const window={addEventListener:listen,scrollTo(){}};
  const document={getElementById:el,addEventListener:listen,body:{classList:{add(){}}}};
@@ -57,8 +57,8 @@ test('No class comparisons on unavailable or unlinked records',async()=>{
  assert.match(app.text(),/개인 과제/);
  assert.doesNotMatch(app.text(),/반 등수|반 평균|최고점|공동 1등|stale|scoreClass/);
 });
-test('Single-class demo retains its score summary without an unnecessary picker',async()=>{
- const app=await view({},true);
+test('Single-class student retains the score summary without an unnecessary picker',async()=>{
+ const app=await view({classes:[{id:'a',name:'예시반'}],items:[result('시험','a',94,2)]});
  assert.match(app.text(),/예시반/);
  assert.match(app.text(),/반 등수/);
  assert.doesNotMatch(app.text(),/scoreClass/);

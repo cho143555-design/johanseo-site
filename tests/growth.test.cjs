@@ -5,20 +5,63 @@ const {readFileSync,existsSync}=require('node:fs');
 const {join}=require('node:path');
 const js=readFileSync(join(__dirname,'../learn.js'),'utf8');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-async function app(hash,call){
+// Student-only API fixture. Neither the question bank nor a sign-in shortcut
+// is needed in the shipped app to test the quiz and gift screens.
+function literatureAPI(){
+ const key=[
+  {prompt:'운동장은 거울이다.',options:['직유법','은유법','설의법','반어법'],answer:2,explanation:'거울에 빗댔어요.'},
+  {prompt:'창문이 하품하며 내게 말을 걸었다.',options:['의인법','역설법','점층법','대구법'],answer:1,explanation:'사람의 행동을 해요.'},
+  {prompt:'노란 피아노 소리',options:['시각에서 청각으로','촉각에서 시각으로','청각에서 시각으로','청각에서 후각으로'],answer:3,explanation:'청각의 시각화예요.'}
+ ];
+ let first,remaining=[],revision=0;
+ function dashboard(){
+  const correct=first?.filter(q=>q.answer===q.picked).length;
+  const result=first?{correct,total:key.length,score:Math.round(correct/key.length*100)}:null;
+  return {items:[],classes:[],feedback:[],xp:first?20:19,level:first?5:4,thresholds:[0,5,10,15,20,25,30,35,40,45],
+   gifts:first?[{level:5,earned_at:'2026-12-28'}]:[],
+   literature:[{id:'warmup',kind:'literature',title:'비유와 감각적 심상',count:key.length,basic:true,result,remaining:remaining.length,revision}]};
+ }
+ return async (action,body)=>{
+  if(action==='dashboard')return dashboard();
+  assert.equal(body.id,'warmup');
+  if(action==='lit_open')return {questions:first||key.map(({prompt,options})=>({prompt,options}))};
+  if(action==='lit_submit'){
+   assert.equal(first,undefined);
+   assert.equal(body.answers.length,key.length);
+   first=key.map((q,j)=>({...q,picked:body.answers[j]}));
+   remaining=first.map((q,j)=>({...q,number:j+1})).filter(q=>q.picked!==q.answer);
+   return dashboard();
+  }
+  assert.ok(remaining.length);
+  if(action==='lit_retry_open')return {revision,questions:remaining.map(({number,prompt,options})=>({number,prompt,options}))};
+  assert.equal(action,'lit_retry_submit');
+  assert.equal(body.revision,revision);
+  assert.equal(body.answers.length,remaining.length);
+  const questions=remaining.map((q,j)=>({...q,picked:body.answers[j]}));
+  remaining=questions.filter(q=>q.picked!==q.answer);
+  revision++;
+  return {...dashboard(),retry_result:{questions,correct:questions.length-remaining.length,total:questions.length}};
+ };
+}
+async function app(hash,call=literatureAPI(),{search='',account={id:'account',name:'연습'}}={}){
  const nodes=new Map(), events={};
  function el(id){
   if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',close(){this.open=false},showModal(){this.open=true},querySelectorAll(){return []},focus(){},addEventListener(){},insertAdjacentHTML(){}});
   return nodes.get(id);
  }
- const location={hash,search:call?'':'?demo=1'},listen=(name,f)=>events[name]=f;
- const history={replaceState(_state,_title,url){location.hash=new URL(url,'https://example.test/app').hash}};
+ const location={hash,search,pathname:'/app'},listen=(name,f)=>events[name]=f;
+ const history={replaceState(_state,_title,url){
+  const next=new URL(url,'https://example.test/app'+location.search);
+  location.hash=next.hash;location.search=next.search;
+ }};
  const document={getElementById:el,addEventListener:listen,body:{classList:{add(){}}}};
+ let session;
  vm.runInNewContext(js,{window:{addEventListener:listen,scrollTo(){},history},document,location,history,URLSearchParams,Intl,
-   LearnAPI:{call},StudentSession:{mount:opts=>opts.onChange({id:'account',name:'연습'})},setTimeout:()=>0,clearTimeout(){}});
+   LearnAPI:{call},StudentSession:{mount(opts){session=opts;opts.onChange(account)},logout:()=>session.onChange(null)},setTimeout:()=>0,clearTimeout(){}});
  await tick();
  return {
-  el,location,
+  el,location,session,
+  async signIn(student){session.onChange(student);await tick()},
   html:()=>el('content').innerHTML,body:()=>el('body').innerHTML,dialog:()=>el('modal').innerHTML,
   async jump(hash){location.hash=hash;events.hashchange();await tick()},
   click:(click,id='')=>events.click({target:{closest:()=>({dataset:{click,id}})}}),
@@ -26,6 +69,60 @@ async function app(hash,call){
   send:()=>events.submit({preventDefault(){},target:{id:'attempt'}})
  };
 }
+test('Signed-out student routes including old demo links wait for verified login',async()=>{
+ for(const [search,hash] of [['','#literature'],['?demo=1','#literature'],['?demo=1&preview=1','#me'],['?demo=1','#literature/warmup/retry']]){
+  const calls=[],api=literatureAPI();
+  const a=await app(hash,(action,body)=>{calls.push(action);return api(action,body)},{search,account:null});
+  assert.equal(a.session?.required,true);
+  assert.equal(a.el('login').hidden,false);
+  assert.equal(a.el('content').hidden,true);
+  assert.equal(a.el('nav').hidden,true);
+  for(const dest of ['#home','#me','#literature/warmup','#literature']){
+   await a.jump(dest);
+   assert.equal(a.html(),'');
+  }
+  assert.deepEqual(calls,[]);
+  await a.signIn({id:'first',name:'학생 하나'});
+  assert.deepEqual(calls,['dashboard']);
+  assert.match(a.html(),/비유와 감각적 심상/);
+  assert.equal(a.el('login').hidden,true);
+ }
+});
+test('Signing out closes the open dialog, clears drafts and hides a previous student’s work',async()=>{
+ const a=await app('#literature/warmup');
+ a.answer([2,1,3]);a.send();
+ assert.equal(a.el('modal').open,true);
+ await a.click('logout');
+ assert.equal(a.el('modal').open,false);
+ assert.equal(a.dialog(),'');
+ assert.equal(a.el('nav').innerHTML,'');
+ assert.equal(a.el('login').hidden,false);
+ assert.equal(a.el('content').hidden,true);
+ assert.equal(a.html(),'');
+ await a.jump('#literature/warmup');
+ assert.equal(a.html(),'');
+ await a.signIn({id:'second',name:'학생 둘'});
+ assert.match(a.body(),/운동장은 거울/);
+ assert.doesNotMatch(a.body(),/checked/);
+ await a.jump('#me');
+ assert.match(a.html(),/학생 둘/);
+ assert.doesNotMatch(a.html(),/연습 학생/);
+});
+test('A late dashboard response cannot replace the next student’s view',async()=>{
+ let release;
+ const delayed=new Promise(resolve=>{release=resolve});
+ const api=literatureAPI();
+ let calls=0;
+ const a=await app('#literature',action=>++calls===1?delayed:api(action));
+ await a.click('logout');
+ await a.signIn({id:'other',name:'학생 둘'});
+ assert.match(a.html(),/비유와 감각적 심상/);
+ const old=await api('dashboard');
+ old.literature[0].title='이전 계정의 기록';
+ release(old);await tick();
+ assert.match(a.html(),/비유와 감각적 심상/);
+ assert.doesNotMatch(a.html(),/이전 계정의 기록/);
+});
 test('Ten unique album images, previewing locked levels never awards them',async()=>{
  const a=await app('#me');
  assert.equal(a.html().match(/data-click="stage"/g).length,10);
@@ -44,7 +141,7 @@ test('Ten unique album images, previewing locked levels never awards them',async
  assert.match(a.html(),/다음 선물은 Lv. 5/);
  assert.doesNotMatch(a.html(),/상점|상품|신청|차감|교환|수령 대기/);
 });
-test('Demo literature opens without a real account, review, gift and class-score isolation',async()=>{
+test('Signed-in literature practice supports review, gifts and class-score isolation',async()=>{
  const a=await app('#home');
  assert.match(a.html(),/문학 퀴즈/);
  await a.jump('#literature');

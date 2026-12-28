@@ -27,7 +27,7 @@ small,.small{font-size:14px;color:var(--muted);font-weight:500}
 .skip:focus{top:12px}
 .shell{width:min(1060px,100% - 2 * var(--side));margin-inline:auto}
 .top{padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
-.bar,.brand,.row,#actions,.line,.btn,.i-btn,.link,.tag,#nav a,.demo-btn,.center,.dialog-top{display:flex;align-items:center}
+.bar,.brand,.row,#actions,.line,.btn,.i-btn,.link,.tag,#nav a,.center,.dialog-top{display:flex;align-items:center}
 .bar,.row,.dialog-top{justify-content:space-between;gap:12px}
 .bar{min-height:76px}
 .brand{font-size:23px;font-weight:850;letter-spacing:-.067em;white-space:nowrap}
@@ -36,15 +36,14 @@ small,.small{font-size:14px;color:var(--muted);font-weight:500}
 .icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #actions,.line{gap:10px}
 .i-btn{min-width:42px;min-height:42px;justify-content:center;background:transparent;color:var(--muted);border-radius:50%}
-.btn,.demo-btn,.center{justify-content:center;gap:8px}
-.btn,.demo-btn{border-radius:15px;min-height:50px;padding:12px 20px;font-weight:700}
+.btn,.center{justify-content:center;gap:8px}
+.btn{border-radius:15px;min-height:50px;padding:12px 20px;font-weight:700}
 .btn{background:var(--deep);color:#fff}
 .btn.soft{background:var(--ice);color:var(--blue)}
-.btn.full,.demo-btn{width:100%}
-.btn .icon,.demo-btn .icon{width:19px;height:19px}
-.link,.demo-label{font-weight:650;color:var(--blue);gap:3px;font-size:14px;min-height:42px}
+.btn.full{width:100%}
+.btn .icon{width:19px;height:19px}
+.link{font-weight:650;color:var(--blue);gap:3px;font-size:14px;min-height:42px}
 .link .icon{width:16px;height:16px}
-.demo-label{background:var(--ice);padding:0 13px;border-radius:24px;min-height:34px}
 #screen{padding:32px 0 64px;outline:none}
 #nav{position:fixed;display:flex;top:env(safe-area-inset-top);height:76px;left:50%;transform:translateX(-50%);align-items:center;gap:5px;z-index:6}
 #nav a{min-width:76px;padding:11px 15px;justify-content:center;font-size:16px;font-weight:650;gap:7px;color:var(--muted);border-radius:13px;white-space:nowrap}
@@ -72,9 +71,6 @@ small,.small{font-size:14px;color:var(--muted);font-weight:500}
 .login #studentSession .ss-fields input:focus{background:#fff}
 .login #studentSession .ss-fields button{border-radius:14px;font-size:16px;background:var(--deep);min-height:52px}
 .login #studentSession .ss-remember{margin:13px 0 0;min-height:28px}
-.login-links{display:grid;text-align:center;gap:18px;padding-top:12px}
-.login-links>a:last-child{color:var(--muted);font-size:14px;font-weight:550}
-.demo-btn{background:var(--ice);color:var(--blue)}
 .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
 .grow{flex:1;min-width:0}
 .home-grid{display:grid;grid-template-columns:minmax(0,1.46fr) minmax(0,1fr);gap:var(--gap);align-items:start}
@@ -253,8 +249,8 @@ body:has(dialog[open]){overflow:hidden}
 #toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#122748;color:white;z-index:10;box-shadow:0 4px 20px #11234f1a;border-radius:16px;padding:13px 21px;font-size:15px;width:max-content;max-width:92%;text-align:center;pointer-events:none}
 @media(hover:hover){
   .btn:hover:not(:disabled),.login #studentSession .ss-fields button:hover{background:#254c90;color:white}
-  .demo-btn:hover,.i-btn:hover,.demo-label:hover,#nav a:hover{background:#dae9ff}
-  .link:hover,.task:hover .grow strong,.links .row:hover,.login-links>a:last-child:hover{color:#194cbd}
+  .i-btn:hover,#nav a:hover{background:#dae9ff}
+  .link:hover,.task:hover .grow strong,.links .row:hover{color:#194cbd}
   .shortcuts a:hover .bubble{transform:translateY(-2px);box-shadow:0 4px 12px #1f419d16}
   .album button:hover span,.latest-score:hover,.lit-link:hover{box-shadow:0 3px 12px #1f419d12}
 }
@@ -284,14 +280,11 @@ body:has(dialog[open]){overflow:hidden}
  #studentSession{margin-top:20px!important}
  .login #studentSession .ss-fields{gap:14px}
  .login #studentSession .ss-fields input{margin-top:6px;min-height:48px}
- .login-links{padding-top:4px;gap:16px}
- .login-links>a:last-child{min-height:25px}
  #screen{padding-top:19px}
  .bar{min-height:60px}
  .brand{font-size:21px}
  .brand img{width:26px;height:26px;margin-right:7px}
  #actions{gap:3px;margin-right:-5px}
- .demo-label{font-size:13px}
  .home-grid{display:flex;flex-direction:column;align-items:stretch}
  .home-grid .hero{order:1}
  .shortcuts{order:2;margin:4px 0}
