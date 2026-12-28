@@ -15,7 +15,7 @@ main{flex:1;min-height:0;display:flex;justify-content:center;padding:20px}iframe
 </style>
 </head>
 <body>
-<header><select aria-label="페이지"><option value="/">홈</option><option value="/columns">칼럼</option><option value="/homework">과제 채점</option><option value="/notebox">보관함</option></select>
+<header><select aria-label="페이지"><option value="/">홈</option><option value="/columns">칼럼</option><option value="/app?demo=1">학생 앱 체험</option><option value="/homework">과제 채점</option><option value="/notebox">보관함</option></select>
 <nav aria-label="화면 너비"><button data-w="360">360</button><button data-w="390" aria-pressed="true">390</button><button data-w="430">430</button><button data-w="768">768</button><button data-w="100%">PC</button></nav>
 <a href="/" target="_blank" rel="noopener">실제 페이지 열기 ↗</a></header>
 <main><iframe width="390" title="공개 화면 미리보기" src="/?preview=1"></iframe></main>
@@ -27,13 +27,29 @@ for(const b of buttons)b.onclick=()=>{
   frame.width=b.dataset.w;
   buttons.forEach(n=>n.setAttribute('aria-pressed',String(n===b)));
 };
-select.onchange=()=>{frame.src=select.value+'?preview=1';document.querySelector('a').href=select.value;};
+select.onchange=()=>{
+ const page=new URL(select.value,location.origin);
+ page.searchParams.set('preview','1');
+ frame.src=page.href;
+ document.querySelector('a').href=select.value;
+};
+if(new URLSearchParams(location.search).get('app')==='1'){
+  select.value='/app?demo=1';
+  select.onchange();
+}
 new ResizeObserver(()=>{document.querySelector('span').textContent=frame.clientWidth+'px'}).observe(frame);
 frame.addEventListener('load',()=>{
   // A public preview is for layout inspection only. Never sign in or send work in the frame.
   const doc=frame.contentDocument;
   if(!doc)return;
-  if(['/homework','/notebox'].includes(doc.location.pathname)) {
+  if(doc.location.pathname==='/app' && new URLSearchParams(doc.location.search).get('demo')==='1'){
+    doc.addEventListener('click',event=>{
+      const a=event.target.closest('a');
+      if(a && !a.getAttribute('href').startsWith('#')){event.preventDefault();select.onchange();}
+    },true);
+    return;
+  }
+  if(['/homework','/notebox','/app'].includes(doc.location.pathname)) {
     doc.body.inert=true;
   }
   doc.addEventListener('click',event=>{if(event.target.closest('a'))event.preventDefault();},true);

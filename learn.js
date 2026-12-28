@@ -55,7 +55,7 @@ function message(title,body,extra=''){
 }
 function shell(tab){
  $('brand').href='#home';
- $('actions').innerHTML=(demo?'<a class="demo-label center" href="/app">예시 종료</a>':'')+`<button aria-label="새로고침" class="i-btn" data-click="refresh">${icon('refresh')}</button>`;
+ $('actions').innerHTML=(demo?'<a class="demo-label center" href="/app">체험 종료</a>':'')+`<button aria-label="새로고침" class="i-btn" data-click="refresh">${icon('refresh')}</button>`;
  $('nav').hidden=false;
  $('nav').innerHTML=Object.entries(pages).map(([k,label])=>`<a href="#${k}" ${tab===k?'aria-current="page"':''}>${icon(k)}${label}</a>`).join('');
 }
@@ -141,14 +141,14 @@ function me(){
  <a href="#shop" class="row prize-link"><span class="line">${icon('gift')} 상품 고르기</span><strong class="line">${data.balance}점 ${icon('next')}</strong></a></section>
  <section class="panel">${panelTitle('성장 앨범','<small>'+n+' / 6</small>')}<div class="album">${Array.from({length:6},(_,j)=>`<div class="${j+1===n?'active':''}"><span>${j<n?person(j+1):icon('lock')}</span>Lv. ${j+1}</div>`).join('')}</div></section>
  <section class="panel links"><a href="${demo?'#notes':'/notebox'}" class="row"><span class="line">${icon('notes')} 오답 보관함</span>${icon('next')}</a>
- <button class="row" data-click="logout"><span class="line">${icon('leave')} ${demo?'예시 종료':'로그아웃'}</span>${icon('next')}</button></section></div>`;
+ <button class="row" data-click="logout"><span class="line">${icon('leave')} ${demo?'체험 종료':'로그아웃'}</span>${icon('next')}</button></section></div>`;
 }
 function shop(){
  return `<div class="narrow"><div class="line"><a class="i-btn" href="#me" aria-label="나로 이동">${icon('back')}</a><h1>상품 고르기</h1></div>
  <div class="panel balance row"><span>사용 가능한 상점</span><strong>${data.balance}점</strong></div>
  <section class="panel"><h2>교환할 상품</h2>
  ${data.prizes.map(p=>`<div class="task"><span class="bubble">${icon('gift')}</span><div class="grow"><strong>${esc(p.name)}</strong><small>${p.cost}점</small></div><button class="btn soft" data-click="choose" data-id="${esc(p.id)}" ${data.balance<p.cost?'disabled':''}>${data.balance<p.cost?(p.cost-data.balance)+'점 부족':'선택'}</button></div>`).join('')||empty('gift','아직 준비된 상품이 없어요','선생님이 등록하면 여기에 표시돼요.')}
- <p class="fine">신청하면 상점이 차감돼요. 선생님이 승인하지 않으면 상점이 돌아와요.</p></section>
+ <p class="fine">신청하면 상점이 차감돼요. 선생님이 반려하면 상점이 돌아와요.</p></section>
  <section class="panel"><h2>신청 내역</h2>${data.claims.map(p=>`<div class="task"><div class="grow"><strong>${esc(p.name)}</strong><small>${day(p.created_at)} · ${p.cost}점</small></div><span class="tag">${({pending:'승인 대기',approved:'승인 완료',rejected:'반려 · 환급'})[p.status]}</span></div>`).join('')||'<p class="fine">신청한 상품이 없어요.</p>'}</section></div>`;
 }
 function question(q,j,review){
@@ -171,7 +171,7 @@ async function detail(i,stamp){
   const url='/homework?set='+encodeURIComponent(i.set_code);
   $('body').innerHTML=`<a class="btn full" href="${url}">${r?'과제 다시 열기':'답안 입력'} ${icon('arrow')}</a>`;return;
  }
- if(demo&&r&&!i.review){$('body').innerHTML='<p class="fine">예시로 제공한 성적이에요. 할 일에서 직접 문제를 풀 수 있어요.</p>';return}
+ if(demo&&r&&!i.review){$('body').innerHTML='<p class="fine">체험용 성적이에요. 할 일에서 직접 문제를 풀 수 있어요.</p>';return}
  $('body').innerHTML='<p class="panel" role="status">문제를 불러오고 있어요.</p>';
  const {questions}=await call('open',{id:i.id});
  if(stamp!==version)return;
@@ -300,7 +300,7 @@ async function transact(action,id){
   if(action==='submit'){drafts.delete(id);task=null;}
   tickets.delete(id);
   await render(action==='submit');
-  flash(action==='claim'?'상품을 신청했어요.':lv()>before?'레벨 업! Lv. '+lv()+'이 됐어요.':'제출이 완료됐어요.');
+  flash(action==='claim'?'상품을 신청했어요.':lv()>before?'레벨 업! Lv. '+lv()+' 달성':'제출이 완료됐어요.');
  }catch(e){
   if(user!==account)return;
   if($('notice'))$('notice').textContent=e.message||'다시 시도해 주세요.';
