@@ -26,8 +26,22 @@ const kindIcon={homework:'book',test:'test',offline:'test',quiz:'pen'};
 const demo=new URLSearchParams(location.search).get('demo')==='1';
 const day=x=>new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',timeZone:'Asia/Seoul'}).formatToParts(new Date(x)).filter(y=>y.type!=='literal').map(y=>y.value).join('/');
 const due=x=>day(x)+' '+new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(x));
-const stages=['잠든 아기 백호','눈을 뜬 백호','책을 읽는 백호','붓을 문 백호','갓을 쓴 백호','푸른 망토의 백호','갑옷을 입은 백호','왕관을 쓴 백호','푸른 불꽃의 백호','청룡과 백호'];
-const person=(n,priority=false)=>`<img class="portrait" src="/brand/baekho-${n}.webp" alt="${priority?stages[n-1]:''}" draggable="false" ${priority?'fetchpriority="high"':'decoding="async"'}>`;
+const stages=[
+ {art:'1',name:'책을 읽는 백호'},
+ {art:'2',name:'목도리를 두른 백호'},
+ {art:'3',name:'안경을 쓴 백호'},
+ {art:'4',name:'서당에 간 백호'},
+ {art:'5',name:'갓을 쓴 백호'},
+ {art:'official',name:'벼슬을 얻은 백호'},
+ {art:'6',name:'임금이 된 백호'},
+ {art:'pearl',name:'여의주를 안은 백호'},
+ {art:'hatchling',name:'아기 청룡을 만난 백호'},
+ {art:'embrace',name:'서로 꼭 안은 청룡과 백호'}
+];
+function person(n,priority=false){
+ const {art,name}=stages[n-1];
+ return `<img class="portrait" src="/brand/scholar-${art}.webp" alt="${priority?name:''}" draggable="false" ${priority?'fetchpriority="high"':'decoding="async"'}>`;
+}
 const land=`<svg viewBox="0 0 520 280" preserveAspectRatio="none" aria-hidden="true" class="land">
  <path fill="#ffffff" opacity=".52" d="M220 280C240 104 289 20 414 17C480 16 521 54 542 85V280Z"/>
  <path fill="#b6cff0" d="M0 263Q96 216 143 234T286 198Q334 158 380 188T520 124V280H0Z"/>
@@ -181,7 +195,7 @@ function me(){
  <p>${esc(data.classes.map(c=>c.name).join(' · ')||'조한서 국어')}</p></div>
  <section class="panel level-link">${progress()}${giftLink()}${literatureLink()}</section>
  <section class="panel collection">${panelTitle('백호 성장 앨범','<span class="tag">'+n+' / '+stages.length+'</span>')}
- <div class="album">${stages.map((name,j)=>{
+ <div class="album">${stages.map(({name},j)=>{
   const k=j+1;
   return `<button type="button" data-click="stage" data-id="${k}" class="${k===n?'active':k>n?'future':''}" aria-label="Lv. ${k} ${name} ${k===n?'현재 레벨':k>n?'미리보기':'달성'}"><span>${person(k)}${k>n?icon('lock'):''}</span>Lv. ${k}</button>`;
  }).join('')}</div></section>
@@ -192,7 +206,7 @@ function showStage(k,unlocked=false){
  if(!Number.isInteger(k)||k<1||k>stages.length)return;
  const n=lv(),preview=k>n;
  const label=unlocked?'레벨 업!':preview?'미리보기':k===n?'현재 레벨':'달성한 레벨';
- const art=`<div class="exhibit ${k===stages.length?'final':''}">${person(k)}<strong>Lv. ${k}</strong><h3>${stages[k-1]}</h3>
+ const art=`<div class="exhibit ${k===stages.length?'final':''}">${person(k)}<strong>Lv. ${k}</strong><h3>${stages[k-1].name}</h3>
  <p>${unlocked?(demo?'체험용 선물이에요.':'수업 시간에 선생님께 선물을 받으세요.'):preview?'누적 '+data.thresholds[k-1]+'P에 만나요.':k===stages.length?'최고 레벨을 달성했어요.':label}</p></div>`;
  const nav=unlocked?`<div class="line buttons"><a class="btn soft" href="#gifts">선물 보기</a><button class="btn" data-click="close">결과 확인</button></div>`:
  `<div class="row stage-nav"><button class="i-btn" aria-label="이전 레벨" data-click="stage" data-id="${k-1}" ${k===1?'disabled':''}>${icon('back')}</button><small>${k} / ${stages.length}</small><button class="i-btn" aria-label="다음 레벨" data-click="stage" data-id="${k+1}" ${k===stages.length?'disabled':''}>${icon('next')}</button></div>`;

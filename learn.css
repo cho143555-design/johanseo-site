@@ -177,11 +177,11 @@ figcaption span:nth-child(2):before{border-top:2px dashed #97a7bd}
 .album button{font-size:14px;font-weight:700;color:var(--muted)}
 .album span{display:block;position:relative;aspect-ratio:1;border-radius:20px;background:linear-gradient(150deg,#f7faff,#e8effa);margin-bottom:7px}
 .album .portrait,.medallion .portrait{position:static;width:100%;height:100%;object-fit:contain;padding:5%;display:block}
-.album button:last-child span{background:linear-gradient(145deg,#182d60,#36509b);box-shadow:inset 0 0 0 1px #e7c16c}
-.album .future:not(:last-child) .portrait{filter:saturate(.38);opacity:.53}
+.album button:last-child span{background:linear-gradient(145deg,#edfaff,#cde6ff);box-shadow:inset 0 0 0 1px #9dc8f5}
+.album .future:not(:last-child) .portrait{filter:saturate(.78);opacity:.74}
 .album .active{color:var(--blue)}
 .album .active span{background:#d6e8ff;outline:2px solid #3267d5;outline-offset:2px}
-.album .icon{position:absolute;bottom:3%;right:3%;padding:4%;width:30%;height:30%;min-width:16px;min-height:16px;color:#455c84;background:#fffffff2;border-radius:50%;stroke-width:2.4}
+.album .icon{position:absolute;bottom:-2px;right:-2px;padding:3%;width:23%;height:23%;min-width:14px;min-height:14px;color:#455c84;background:white;border-radius:50%;box-shadow:0 1px 4px #1c3e6824;stroke-width:2.4}
 .medallion{display:block;width:55px;height:55px;background:#edf4fe;border-radius:15px;flex:none}
 .stage-nav{margin-top:14px}
 .stage-nav button{background:var(--ice);color:var(--blue)}
@@ -191,9 +191,7 @@ figcaption span:nth-child(2):before{border-top:2px dashed #97a7bd}
 .exhibit strong{font-size:15px;color:var(--blue)}
 .exhibit h3{font-size:24px;font-weight:800;margin:3px 0}
 .exhibit p{font-size:14px;color:#43597d;margin-top:6px}
-.exhibit.final{color:white;background:radial-gradient(ellipse at top,#305aa5 2%,#182f61 64%,#132347)}
-.exhibit.final strong{color:#ffe29f}
-.exhibit.final p{color:#d4e5ff}
+.exhibit.final{background:radial-gradient(ellipse at 50% 40%,#fffcf1 4%,#e5f5ff 57%,#c9e2ff)}
 .gift-banner{background:linear-gradient(123deg,#132c57,#284779);color:white;border:0;padding:26px}
 .gift-banner .icon{color:#a5cfff}
 .gift-banner p{margin-top:10px;color:#d9e9ff;font-size:15px;line-height:1.6}

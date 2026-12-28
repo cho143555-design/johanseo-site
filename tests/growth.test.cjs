@@ -28,11 +28,15 @@ async function app(hash,call){
 test('Ten unique album images, previewing locked levels never awards them',async()=>{
  const a=await app('#me');
  assert.equal(a.html().match(/data-click="stage"/g).length,10);
+ const names=['1','2','3','4','5','official','6','pearl','hatchling','embrace'];
  for(let j=1;j<=10;j++){
-  assert.ok(existsSync(join(__dirname,'../brand/baekho-'+j+'.webp')));
+  const asset='scholar-'+names[j-1]+'.webp';
+  assert.ok(existsSync(join(__dirname,'../brand',asset)));
+  assert.ok(a.html().includes('/brand/'+asset));
   a.click('stage',String(j));
-  assert.ok(a.dialog().includes('baekho-'+j+'.webp'));
+  assert.ok(a.dialog().includes('/brand/'+asset));
  }
+ assert.doesNotMatch(a.html(),/\[object Object\]|baekho-|undefined/);
  assert.match(a.dialog(),/청룡과 백호/);
  assert.match(a.html(),/4 \/ 10/);
  await a.jump('#shop');
