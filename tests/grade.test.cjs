@@ -1,5 +1,5 @@
 'use strict';
-// Local fixtures only. Both Deno handlers run with the actual session helper and a shared mock database.
+// Local fixtures only. Grade handler runs with the actual session helper and a mock database.
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
@@ -29,7 +29,7 @@ function fixture(){
     students:users,
     student_sessions:users.slice(0,2).map(u=>({student_id:u.id,token_hash:hash(u.session_token),expires_at})),
     student_material_access:[{material:'restricted',student_id:users[0].id}],
-    assignment_targets:[],problem_sets:[],submissions:[],questions:[],answer_keys:[],review_notes:[],
+    assignment_targets:[],problem_sets:[],submissions:[],questions:[],answer_keys:[],
     answer_bank:['general','restricted',targeted].flatMap(material=>
       [5,6,7,8].map(question_no=>({...general,material,section:null,question_no,
         correct_answer:question_no===5?2:3,is_plus:false})).concat(
@@ -70,7 +70,6 @@ function fixture(){
             return resolve({data:null,error:{code:'23505'}});
           }
           const saved=structuredClone(write);
-          if(table==='review_notes')saved.id=uuid();
           db[table].push(saved);
           return resolve({error:null,data:one?saved:null});
         }
@@ -97,11 +96,11 @@ function fixture(){
   }
   const who=(i=0)=>({student_name:users[i].name,...(i<2?{session_token:users[i].session_token}:{})});
   const attempt=(details={},i=0)=>({...who(i),...range,answers:[1,3],request_id:uuid(),...details});
-  return {db,users,assign,who,attempt,grade:handler('grade.ts'),note:handler('notebox.ts'),notifications,collide,conflicts:()=>conflicts};
+  return {db,users,assign,who,attempt,grade:handler('grade.ts'),notifications,collide,conflicts:()=>conflicts};
 }
 
 test('grades and questions enforce student identity and deny private materials and foreign targets',async()=>{
-  const {grade,attempt,who,assign,users,db}=fixture();
+  const {grade,attempt,who,assign,users,db,notifications}=fixture();
   assign('assigned',0);
   const anonymous={session_token:null};
   for(const extra of [{},{type:'question',question:'x'}]){
@@ -110,16 +109,16 @@ test('grades and questions enforce student identity and deny private materials a
   }
   assert.equal((await grade(attempt({material:'restricted'},1))).status,403);
   assert.equal((await grade(attempt({set_code:'assigned'},1))).status,403);
-  assert.equal((await grade(attempt({set_code:'assigned',...anonymous,student_name:'guest'}))).status,403);
-  assert.equal(db.submissions.length+db.questions.length,0);
-  assert.equal((await grade(attempt({material:'restricted'}))).status,200);
-  assert.equal((await grade(attempt({...anonymous,student_name:'guest',student_id:users[0].id}))).status,200);
-  assert.equal(db.submissions[1].student_id,null);
+  assert.equal((await grade(attempt({set_code:'assigned',...anonymous,student_name:'guest'}))).status,401);
+  assert.equal((await grade(attempt({...anonymous,student_name:'guest',student_id:users[0].id}))).status,401);
   assign('no-pin',2);
-  assert.equal((await grade(attempt({set_code:'no-pin'},2))).status,200);
-  assert.equal(db.submissions[2].student_id,users[2].id);
-  assert.equal((await grade({type:'question',question:'q',...who(2)})).status,200);
-  assert.equal(db.questions[0].student_id,users[2].id);
+  assert.equal((await grade(attempt({set_code:'no-pin'},2))).status,401);
+  assert.equal((await grade({type:'question',question:'q',...who(2)})).status,401);
+  assert.equal((await grade({type:'question',question:'q',student_name:'guest'})).status,401);
+  assert.equal((await grade({})).status,401);
+  assert.equal(db.submissions.length+db.questions.length+notifications.length,0);
+  assert.equal((await grade(attempt({material:'restricted',student_id:users[1].id}))).status,200);
+  assert.equal(db.submissions[0].student_id,users[0].id);
   db.students[0].archived_at=new Date().toISOString();
   assert.equal((await grade(attempt())).status,401);
 });
@@ -193,8 +192,8 @@ test('reject invalid choices, unverified retry parents and wrong-question subset
   assert.equal((await grade(attempt(retry))).status,200);
 });
 
-test('non-contiguous assigned questions preserve reasons, plus metadata and server-verified note answers',async()=>{
-  const {grade,note,attempt,assign,db,users}=fixture();
+test('non-contiguous assigned questions preserve reasons, plus metadata and grading details',async()=>{
+  const {grade,attempt,assign,db,users}=fixture();
   assign('reason',0,{material:targeted,section:'unit',start_no:null});
   const body=attempt({...section,material:targeted,answers:[4,3]});
   body.reasoning={request_id:body.request_id,items:[{n:3,reason:'yes'},{n:8,reason:'initial'}]};
@@ -204,11 +203,10 @@ test('non-contiguous assigned questions preserve reasons, plus metadata and serv
   assert.equal(first.data.set_code,'reason');
   assert.equal(db.submissions[0].student_id,users[0].id);
   assert.deepEqual(db.submissions[0].study_scope.question_nos,[3,8]);
-  const saved=await note({action:'save',session_token:body.session_token,submission_id:first.data.submission_id,
-    question_no:8,correct_answer:2,was_correct:true,note:'keep'});
-  assert.equal(saved.status,200);
-  const item=db.review_notes[0];
-  assert.deepEqual([item.is_plus,item.was_correct,item.correct_answer,item.picked_answer,item.reasoning],[true,false,4,3,'initial']);
+  assert.deepEqual(db.submissions[0].wrong_detail,[{n:8,p:3,a:4}]);
+  assert.equal(db.submissions[0].reasoning.items[1].first_reason,'initial');
+  assert.equal(db.submissions[0].study_scope.plus_no,8);
+  assert.equal(Object.hasOwn(first.data,'wrong_detail'),false);
   const retry=attempt({set_code:'reason',parent_id:first.data.submission_id,answers:[4],retry_questions:[8]});
   retry.reasoning={request_id:retry.request_id,parent_id:retry.parent_id,items:[{n:8,reason:'again',mistake:'missed'}]};
   const response=await grade(retry);

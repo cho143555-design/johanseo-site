@@ -75,7 +75,6 @@
     const results = await Promise.allSettled([
       allRows('submissions','id,student_name,label,set_code,score,total,wrong_questions,wrong_detail,part_times,reasoning,created_at',filter),
       allRows('questions','id,student_name,label,question,answered,created_at',filter),
-      allRows('review_notes','id,student_name,source_label,material,chapter,section,question_no,note,resolved,created_at',filter),
       assignments(db, name)
     ]);
     if (ticket !== generation) return;
@@ -86,7 +85,7 @@
       setStatus('학습 기록을 불러오지 못했어요. 연결 상태를 확인한 뒤 다시 조회해 주세요.',true);
       return;
     }
-    report = {name,start,end,summary:M.summarize(results[0].value,start,end),questions:results[1],notes:results[2],assigned:results[3]};
+    report = {name,start,end,summary:M.summarize(results[0].value,start,end),questions:results[1],assigned:results[2]};
     historyFilter = 'all'; historyLimit = 30;
 
     render();
@@ -178,15 +177,14 @@
     }).join('')}</section>`).join('')}</div>`;
   }
 
-  function renderNotes(result,kind) {
-    const title = kind === 'questions' ? '질문·소감' : '기억해둘 문제';
+  function renderQuestions(result) {
+    const title = '질문·소감';
     if (result.status !== 'fulfilled') return `<div class="study-small-panel"><h3>${title}</h3><p class="study-muted">불러오지 못했어요. 다시 조회해 주세요.</p></div>`;
     const rows = result.value.slice().reverse();
     const cards = rows.map(r => {
-      const done = kind === 'questions' ? r.answered : r.resolved;
-      const badge = kind === 'questions' ? (done?'답변 완료':'답변 확인 필요') : (done?'복습 완료':'복습 중');
-      const label = kind === 'questions' ? r.label : `${r.source_label || [r.material,r.chapter,r.section].filter(Boolean).join(' ')} · ${r.question_no}번`;
-      return `<article><span class="study-badge${done?'':' pending'}">${badge}</span><time class="study-muted">${dateText(M.kstDate(r.created_at))}</time><p>${escape(kind === 'questions'?r.question:r.note || '메모 없이 보관한 문항')}</p><p class="study-muted">${escape(label)}</p></article>`;
+      const done = r.answered;
+      const badge = done ? '답변 완료' : '답변 확인 필요';
+      return `<article><span class="study-badge${done?'':' pending'}">${badge}</span><time class="study-muted">${dateText(M.kstDate(r.created_at))}</time><p>${escape(r.question)}</p><p class="study-muted">${escape(r.label)}</p></article>`;
     });
     return `<div class="study-small-panel"><h3>${title} <span class="study-muted">${rows.length}건</span></h3><p class="study-muted">기간 안에 남긴 기록 · 처리 상태는 현재 기준</p>${cards.length?cards.slice(0,3).join(''):'<p class="study-muted" style="margin-top:12px">이 기간에 남긴 기록이 없어요.</p>'}${cards.length>3?`<details><summary>나머지 ${cards.length-3}건 보기</summary>${cards.slice(3).join('')}</details>`:''}</div>`;
   }
@@ -201,7 +199,7 @@
       <div class="homework-guide"><strong>${s.groups.length}개 세트</strong><span>세트를 누르면 틀린 문제와 고른 답이 펼쳐져요.</span></div>
       <p class="homework-basis">‘처음 오답’은 선택한 기간의 첫 일반 풀이 기준. 재풀이로 맞혀도 그대로 남아요.</p>
       ${renderHomework(s)}
-      <details class="study-secondary"><summary><span>학습 현황도 보기</span><small>정답률 · 질문 · 보관함 · 풀이 내역</small></summary><div class="study-secondary-body">
+      <details class="study-secondary"><summary><span>학습 현황도 보기</span><small>정답률 · 질문 · 풀이 내역</small></summary><div class="study-secondary-body">
       <dl class="study-metrics">
         ${metric('공부한 날',num(s.activeDays),'일',`선택한 ${s.daily.length}일 중 채점한 날`)}
         ${metric('일반 풀이',num(s.firstTotal),'문항',`일반 채점 ${num(s.firstCount)}회`)}
@@ -210,7 +208,7 @@
       </dl>
       <div class="study-insight">${last?`마지막 채점 <b>${dateText(M.kstDate(last.created_at))} ${timeText(last.created_at)}</b> · 세트별 최근 채점에 남은 오답 <b>${num(s.remainingWrong)}문항</b>${s.unknownWrongGroups?` · 오답 정보 없는 세트 ${s.unknownWrongGroups}개`:''}`:'선택한 기간에 제출된 채점 기록이 없어요. 다른 기간도 확인해 보세요.'}</div>
 
-      <div class="study-section study-columns">${renderNotes(report.questions,'questions')}${renderNotes(report.notes,'notes')}</div>
+      <div class="study-section">${renderQuestions(report.questions)}</div>
       <div class="study-section"><div class="study-section-title"><h3>풀이 내역</h3><div class="study-filter" role="group" aria-label="풀이 종류"><button type="button" data-history="all" aria-pressed="true">전체 ${s.rows.length}</button><button type="button" data-history="first" aria-pressed="false">일반 풀이 ${s.firstCount}</button><button type="button" data-history="retry" aria-pressed="false">재풀이 ${s.retryCount}</button></div></div><p class="study-muted" style="margin-bottom:8px">내역을 누르면 틀린 문항과 입력된 풀이 시간을 볼 수 있어요.</p><div id="studyHistory"></div></div>
       <div class="study-footnote">일반 풀이 = ‘오답 재풀이’ 표시가 없는 일반 채점. 같은 범위를 다시 일반 채점하면 각각 포함돼요.<br>최근 오답은 선택한 기간 내 각 세트의 마지막 채점 기준이에요. 기간 밖 재풀이와 별도로 한 공부는 반영되지 않아요.<br>풀이 시간은 학생이 입력한 경우에만 표시해요. 채점 사이의 시간으로 공부 시간을 추정하지 않아요.</div></div></details>`;
     el('studyResults').querySelectorAll('[data-history]').forEach(button => button.addEventListener('click',()=>{
@@ -250,12 +248,12 @@
     clearReport();
     const ticket=generation;
     setStatus('마지막 학습 기록을 찾고 있습니다.');
-    const results=await Promise.allSettled(['submissions','questions','review_notes'].map(
+    const results=await Promise.allSettled(['submissions','questions'].map(
       table=>db.from(table).select('created_at').eq('student_name',name).order('created_at',{ascending:false}).limit(1)));
     if (ticket!==generation) return;
     if (results.some(r=>r.status==='rejected'||r.value.error)) return setStatus('마지막 학습 날짜를 불러오지 못했습니다. 다시 시도해 주세요.',true);
     const days=results.map(r=>M.kstDate(r.value.data?.[0]?.created_at)).filter(Boolean).sort();
-    if (!days.length) return setStatus('해당 학생의 채점, 질문, 보관함 기록이 없습니다.');
+    if (!days.length) return setStatus('해당 학생의 채점이나 질문 기록이 없습니다.');
     const end=days.at(-1);
     el('studyStart').value=M.addDays(end,-29);
     el('studyEnd').value=end;

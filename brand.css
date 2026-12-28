@@ -66,8 +66,8 @@ body .tabs .tab.on { background:#fff; color:#304dbd; box-shadow:0 1px 4px #12233
 .result { background:#fff; border-color:#cfd9f3; border-radius:14px; }
 .result .score-big { font-family:var(--sans); letter-spacing:-2px; }
 .result .wrong-list b { color:#b43c39; }
-.ask-box,.keep-pin,.install-card { background:#f5f7fb; border-color:var(--line); }
-.ask-box textarea,.keep-form textarea,.nb-note { background:#fff; }
+.ask-box,.install-card { background:#f5f7fb; border-color:var(--line); }
+.ask-box textarea { background:#fff; }
 .song-card { background:linear-gradient(135deg,#141b2d,#1d2950); color:#edf1ff; }
 .song-card:before { background:radial-gradient(circle at 85% 12%,#6b86ff24,transparent 55%); }
 .song-label,.song-note { color:#aebeff; }

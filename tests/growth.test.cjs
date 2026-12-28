@@ -267,3 +267,24 @@ test('Real study uses server credit totals, sends only attempted choices, keeps 
  assert.doesNotMatch(a.html(),/undefined|NaN|Lv. 11/);
  await a.jump('#gifts');assert.match(a.html(),/수령 대기/);assert.doesNotMatch(a.html(),/Lv. 11/);
 });
+
+test('Grading and asking questions stay inside the signed-in app, including deep links',async()=>{
+ const a=await app('#grading/Ab%2FC',literatureAPI(),{account:null});
+ assert.equal(a.location.hash,'#grading/Ab%2FC');
+ assert.doesNotMatch(a.html(),/iframe/);
+ await a.signIn({id:'new',name:'학생'});
+ assert.match(a.html(),/src="\/homework\?embedded=1&amp;set=Ab%2FC"/);
+ const frame=a.el('gradeFrame');
+ frame.contentWindow={canLeaveGrading:()=>false};
+ await a.jump('#book');
+ assert.equal(a.location.hash,'#grading/Ab%2FC');
+ frame.contentWindow.canLeaveGrading=()=>true;
+ await a.jump('#book');
+ assert.match(a.html(),/href="#grading"/);
+ await a.jump('#ask');
+ assert.match(a.html(),/embedded=1#askFold/);
+ await a.click('logout');
+ assert.equal(a.html(),'');
+ await a.jump('#grading');
+ assert.equal(a.html(),'');
+});

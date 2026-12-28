@@ -30,16 +30,12 @@ test('invalid and out-of-range forms fail before rendering a sheet',()=>{
   assert.deepEqual(M.exercise(range).rows.map(row=>row.question_no),[3,4,5]);
   assert.equal(M.range(1,200).length,200);
 });
-test('student choices cannot mutate a loaded exercise or use another assignment for a note',()=>{
+test('student choices cannot mutate a loaded exercise or relabel it during a retry',()=>{
   const options = {...section}, ex = M.exercise(options,numbers);
   options.section='이전 과제';
   assert.equal(M.label(ex,false),'문학 · 현대시 · 세트');
-  const result={submission_id:'fixture',wrong_questions:[7]};
-  const note=M.note(ex,ex.rows,result,user,3,true,false,' 메모 ');
-  assert.equal(note.source_label,ex.label); assert.equal(note.submission_id,'fixture');
-  assert.equal(note.note,'메모'); assert.equal(note.was_correct,true);
-  for(const [n,correct] of [[2,true],[3,false],[7,true],[0,true],[3.1,true]])
-    assert.throws(()=>M.note(ex,ex.rows,result,user,n,correct,false,''));
+  assert.match(M.label(ex,true),/문학 · 현대시 · 세트/);
+  assert.equal(M.grade(ex,ex.rows,user,[1,2]).section,'세트');
 });
 test('progress includes both mandatory reasons and first absent field, including retry',()=>{
   const rows=M.exercise(section,numbers).rows;
@@ -96,9 +92,13 @@ test('homework page script, element hooks and help destinations remain consisten
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(ids.length,new Set(ids).size);
   for(const match of js.matchAll(/(?:on|set|display|[$])\('([\w-]+)'/g)) assert.ok(ids.includes(match[1]),match[1]);
-  for(const id of ['guideDetails','askFold','habitDetails','installDetails','studentSession','hwProgress']) assert.ok(ids.includes(id));
+  for(const id of ['guideDetails','askFold','habitDetails','studentSession','hwProgress','wrongQuestions','correctNumbers']) assert.ok(ids.includes(id));
   assert.doesNotMatch(html+js,/student_names|nb_pin_|NAME_ONLY_MATERIALS|nameList|window\.fetch\s*=/);
   assert.match(html,/noindex/);
+  assert.match(html,/<main [^>]*id="studentContent"[^>]*hidden/);
+  assert.match(html,/<div id="studentSession" hidden/);
+  assert.doesNotMatch(html+js,/guestName|guestSets|keepNote|keepSave|보관함|notebox|<nav[ >]|<footer[ >]/);
+  assert.match(html,/href="\/app#scores" target="_top"/);
 });
 test('the same recorded times in a reordered mock form keep the original request ID',()=>{
   const body={student_name:user,answers:[1,2],part_times:{독서:10,문학:15}};

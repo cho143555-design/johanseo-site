@@ -16,7 +16,7 @@ const icons={
  refresh:'M21 4v6h-6M3 20v-6h6M4 9a8.3 8.3 0 0 1 17 1M20 15a8.3 8.3 0 0 1-17-1',
  lock:'M6 10h12v11H6zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
  crown:'M3 6l5 5 4-8 4 8 5-5-2 11H5zm3 14h12',
- notes:'M6 3h13v18H6q-2 0-2-2V5q0-2 2-2M4 19q0-2 2-2h13M9 8h6m-6 4h4',
+ grade:'M10 3H4v18h16V10m-9 3 9-9-2-2-9 9-1 3 3-1M8 17h8',
  leave:'M11 3H4v18h7m-1-9h11m-4-4 4 4-4 4',
 };
 const icon=k=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[k]}"/></svg>`;
@@ -113,7 +113,7 @@ function rankLine(r,summary=false){
 }
 function home(){
  const todo=pending(),last=ordered()[0],n=lv();
- const shortcuts=[['book','과제','#book'],['test','레벨테스트','#test'],['pen','복습 퀴즈','#quiz'],['star','문학 퀴즈','#literature'],['notes','오답 보관함','/notebox']];
+ const shortcuts=[['book','과제','#book'],['test','레벨테스트','#test'],['pen','복습 퀴즈','#quiz'],['star','문학 퀴즈','#literature'],['grade','과제 채점','#grading']];
  return `<h1 class="sr">학습 홈</h1><div class="home-grid">
  <div class="hero scenic">${land}${person(n,true)}<a class="level" href="#me">${icon('star')} Lv. ${n} ${icon('next')}</a>
  <h2>${esc(user.name)} 학생,<br>${todo.length?`<span>${todo.length}개</span> 남았어요`:'오늘도 반가워요'}</h2>
@@ -143,7 +143,7 @@ function list(tab){
  const name={book:'과제',test:'레벨테스트',quiz:'복습 퀴즈',all:'전체 학습'}[tab];
  const all=[...pending(),...data.items.filter(i=>i.kind==='offline'&&!i.result),...ordered()].filter(i=>tab==='all'||(tab==='quiz'?'pen':tab)===group(i));
  const rows=all.filter(i=>filter==='all'||(filter==='done')===!!i.result);
- return `<div class="narrow"><div class="row"><h1>${name}</h1>${tab==='book'?link('/homework','직접 채점'):tab==='test'?link('#quiz','복습 퀴즈'):tab==='quiz'?link('#test','레벨테스트'):''}</div>
+ return `<div class="narrow"><div class="row"><h1>${name}</h1>${tab==='book'?link('#grading','과제 채점'):tab==='test'?link('#quiz','복습 퀴즈'):tab==='quiz'?link('#test','레벨테스트'):''}</div>
  ${tab==='quiz'?literatureLink():''}${tabs('filter',filter,{all:'전체',todo:'미완료',done:'완료'})}<section class="panel">${rows.map(taskRow).join('')||empty('book','표시할 학습이 없어요',filter==='todo'?'진행할 과제가 남아 있지 않아요.':'배정된 학습과 제출 결과를 여기에서 볼 수 있어요.')}</section></div>`
 }
 function tabs(action,selected,options){
@@ -204,7 +204,7 @@ function me(){
   const k=j+1;
   return `<button type="button" data-click="stage" data-id="${k}" class="${k===n?'active':k>n?'future':''}" aria-label="Lv. ${k} ${name} ${k===n?'현재 레벨':k>n?'미리보기':'달성'}"><span>${person(k)}${k>n?icon('lock'):''}</span>Lv. ${k}</button>`;
  }).join('')}</div></section>
- <section class="panel links"><a href="/notebox" class="row"><span class="line">${icon('notes')} 오답 보관함</span>${icon('next')}</a>
+ <section class="panel links"><a href="#grading" class="row"><span class="line">${icon('grade')} 과제 채점</span>${icon('next')}</a>
  <button class="row" data-click="logout"><span class="line">${icon('leave')} 로그아웃</span>${icon('next')}</button></section></div>`;
 }
 function showStage(k,unlocked=false){
@@ -323,7 +323,7 @@ async function detail(i,stamp){
  content.innerHTML=`<div class="narrow">${head}<div id="body"></div></div>`;
  if(i.kind==='offline'){if(!r)$('body').innerHTML='<p class="panel">선생님이 성적을 입력하면 여기에서 확인할 수 있어요.</p>';return}
  if(i.kind==='homework'){
-  const url='/homework?set='+encodeURIComponent(i.set_code);
+  const url='#grading/'+encodeURIComponent(i.set_code);
   $('body').innerHTML=`<a class="btn full" href="${url}">${r?'과제 다시 열기':'답안 입력'} ${icon('arrow')}</a>`;return;
  }
  $('body').innerHTML='<p class="panel" role="status">문제를 불러오고 있어요.</p>';
@@ -346,6 +346,52 @@ function updateCount(){
  $('progress').textContent=task.answers.filter(Boolean).length+' / '+task.answers.length+'문항 선택 · '+(task.retry?'맞힌 문제는 복습에서 빠져요.':'제출 후에는 답을 바꿀 수 없어요.');
 }
 
+let gradingHash='',refreshAfterGrade=false;
+function canLeave(){
+ if(!gradingHash)return true;
+ return $('gradeFrame')?.contentWindow?.canLeaveGrading?.()!==false;
+}
+function grading(code,ask){
+ const target='/homework?embedded=1'+(code?'&set='+encodeURIComponent(code):'')+(ask?'#askFold':'');
+ gradingHash=location.hash;
+ const heading=ask?'질문하기':'과제 채점';
+ document.title=heading+' · 조한서 국어';
+ content.innerHTML=`<section class="grading" aria-labelledby="gradingTitle">
+ <div class="row grade-top"><div class="line"><a href="#book" class="i-btn" aria-label="과제 목록">${icon('back')}</a><h1 id="gradingTitle">${heading}</h1></div>
+ ${link(ask?'#grading':'#ask',ask?'과제 채점':'질문하기')}</div>
+ <div class="grade-pane"><p role="status" id="gradeStatus">학습 정보를 확인하고 있어요.</p>
+ <iframe id="gradeFrame" title="${heading}" src="${esc(target)}"></iframe></div></section>`;
+}
+window.addEventListener('message',async e=>{
+ const frame=$('gradeFrame');
+ if(!user||!gradingHash||e.origin!==location.origin||!frame?.contentWindow||e.source!==frame.contentWindow)return;
+ const type=e.data?.type;
+ if(type==='grading-ready')$('gradeStatus').hidden=true;
+ if(type==='grading-login-required'){
+  // A failed connection must not sign out a valid user or reload in a loop.
+  const active=user;
+  try{
+   await call('dashboard');
+   if(user===active&&frame===$('gradeFrame')){
+    gradingHash='';
+    problem(new Error('과제 화면을 열지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.'));
+   }
+  }catch(err){
+   if(user===active&&frame===$('gradeFrame')){gradingHash='';problem(err)}
+  }
+ }
+ if(type==='grading-refresh'){
+  // Refresh the score and points without discarding the graded answer sheet.
+  const owner=user;
+  refreshAfterGrade=true;
+  try{
+   const fresh=await call('dashboard');
+   if(user!==owner||frame!==$('gradeFrame'))return;
+   data=dashboard(fresh);
+   refreshAfterGrade=false;
+  }catch{if(user===owner)flash('성적 화면에서 새로고침해 주세요.')}
+ }
+});
 const call=(action,body={})=>LearnAPI.call(action,body);
 function problem(err){
  content.innerHTML=`<section class="panel narrow"><h2>불러오지 못했어요</h2><p class="subtitle">${esc(err.message||'잠시 후 다시 시도해 주세요.')}</p><div class="line"><button class="btn" data-click="refresh">다시 시도</button><button class="btn soft" data-click="logout">로그아웃</button></div></section>`;
@@ -355,9 +401,10 @@ async function render(scroll=true){
  if(!user||!data)return;
  modal.close();
  const [page,arg,mode]=route();
+ gradingHash='';
  task=null;
  const item=page==='literature'?data.literature.find(v=>v.id===arg):page==='item'&&getItem(decodeURIComponentSafe(arg));
- const tab=page==='literature'?'home':item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({quiz:'test',shop:'me',gifts:'me',all:'home'})[page]||page||'home';
+ const tab=page==='literature'?'home':item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({grading:'book',ask:'book',quiz:'test',shop:'me',gifts:'me',all:'home'})[page]||page||'home';
  shell(tab);
  if(scroll){window.scrollTo(0,0);$('screen').focus({preventScroll:true})}
  if(item?.result&&page!=='literature')followScore(item);
@@ -365,7 +412,8 @@ async function render(scroll=true){
  else if(page!=='scores')selected=null;
  document.title=(pages[tab]||'홈')+' · 조한서 국어';
  try{
-  if(page==='literature'&&item&&mode==='retry')await retryDetail(item,stamp);
+  if(page==='grading'||page==='ask')grading(page==='grading'?decodeURIComponentSafe(arg||''):'',page==='ask');
+  else if(page==='literature'&&item&&mode==='retry')await retryDetail(item,stamp);
   else if(page==='literature'&&item&&mode==='correction')content.innerHTML=correction(item);
   else if(item)await detail(item,stamp);
   else if(['book','quiz','test','all'].includes(page))content.innerHTML=list(page);
@@ -395,12 +443,13 @@ async function refresh(start=false){
 }
 function change(account){
  version++;
+ gradingHash='';refreshAfterGrade=false;
  user=account;data=null;task=null;loading=false;modal.close();modal.innerHTML='';drafts.clear();filter='all';selected=null;scoreGroup=null;series='test';
  content.hidden=!user;$('login').hidden=!!user;content.innerHTML='';$('toast').hidden=true;
  if(!user){
   $('nav').hidden=true;$('nav').innerHTML='';$('actions').innerHTML='<a class="link" href="/">홈페이지 '+icon('arrow')+'</a>';$('brand').href='/';
   if($('studentSessionName'))$('studentSessionName').placeholder='등록한 이름';
-  if(location.hash&&location.hash!=='#literature')history.replaceState(null,'',location.pathname+location.search);
+  if(location.hash&&!/^#(?:literature|ask|grading(?:\/[^/]*)?)$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
   document.title='학생 로그인 · 조한서 국어';return;
  }
  shell('home');
@@ -439,7 +488,16 @@ async function transact(id){
   modal.querySelectorAll('button').forEach(b=>b.disabled=false);
  }finally{loading=false}
 }
-window.addEventListener('hashchange',()=>{filter='all';render()});
+window.addEventListener('hashchange',()=>{
+ if(gradingHash&&!canLeave()){
+  history.replaceState(null,'',gradingHash);return;
+ }
+ filter='all';
+ const sync=refreshAfterGrade;
+ refreshAfterGrade=false;
+ render();
+ if(sync)refresh();
+});
 window.addEventListener('pageshow',e=>{if(e.persisted&&user)refresh()});
 document.addEventListener('change',e=>{
  if(e.target.id==='scoreClass'){
@@ -467,7 +525,7 @@ document.addEventListener('click',e=>{
  const {click,id}=btn.dataset;
  if(click==='logout')return StudentSession.logout();
  if(click==='close')return modal.close();
- if(click==='refresh')return refresh();
+ if(click==='refresh'&&canLeave())return refresh();
  if(click==='filter'){filter=id;return render(false)}
  if(click==='series'){series=id;selected=null;return render(false)}
  if(click==='select'){selected=id;return render(false)}

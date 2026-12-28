@@ -27,7 +27,7 @@
     ui.retry.hidden=!error;
     info.dataset.state='';
     if (id===publicMode) {
-      info.textContent='누구나 과제를 열 수 있어요. 반 등수는 표시되지 않아요.';
+      info.textContent='로그인한 모든 학생이 과제를 열 수 있어요. 반 등수는 표시되지 않아요.';
     } else if (id===direct) {
       info.textContent=loading?'반 목록을 불러오고 있어요.':error?'반 목록을 불러오지 못했어요.':
         groups.size?'반을 선택하면 소속 학생 전원에게 배정하고 반 안에서만 등수를 매겨요.':
@@ -45,7 +45,7 @@
       info.replaceChildren(summary,list);
       if (group.ids.some(id=>missingPin.has(id))) {
         const note=document.createElement('small');
-        note.textContent='확인번호가 없는 학생은 번호를 설정하고 로그인한 뒤 제출해야 반 등수에 반영돼요.';
+        note.textContent='확인번호가 없는 학생은 로그인할 수 없어요. 학생 명단에서 번호를 설정해 주세요.';
         info.appendChild(note);
       }
     }
@@ -63,7 +63,7 @@
       stale.disabled=true;
       entries.push(stale);
     }
-    entries.push(new Option('공개 과제 · 전체 공개',publicMode));
+    entries.push(new Option('공개 과제 · 모든 수강생',publicMode));
     ui.select.replaceChildren(...entries);
     ui.select.disabled=!ready || loading;
     ui.select.value=ui.chosen;

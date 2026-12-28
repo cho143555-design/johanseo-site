@@ -3,6 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    (() => {
+      const query = new URLSearchParams(location.search);
+      if (window.self !== window.top && query.get('embedded') === '1') return;
+      const code = query.get('set');
+      const dest = code ? 'grading/' + encodeURIComponent(code) : location.hash === '#askFold' ? 'ask' : 'grading';
+      location.replace('/app#' + dest);
+    })();
+  </script>
   <meta name="robots" content="noindex,nofollow" />
   <title>과제 채점 — 조한서 국어</title>
   <meta property="og:type" content="website" />
@@ -16,7 +25,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://johanseo.com/brand/study.png" />
 <meta name="twitter:image:alt" content="조한서 국어 — 과제 채점과 복습" />
-  <meta property="og:url" content="https://johanseo.com/homework" />
+  <meta property="og:url" content="https://johanseo.com/app#grading" />
 
   <link rel="icon" href="/favicon.ico?v=20261221" sizes="16x16 32x32 48x48 64x64">
   <link rel="icon" href="/brand/icon-20261221.svg" type="image/svg+xml" sizes="any">
@@ -28,30 +37,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="조한서 국어" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <link rel="stylesheet" href="style.css?v=20261212a" />
-  <link rel="stylesheet" href="brand.css?v=20261212a" />
-  <link rel="stylesheet" href="student.css?v=20261212a" />
-  <link rel="stylesheet" href="homework.css?v=20261228a" />
+  <link rel="stylesheet" href="style.css?v=20261229c" />
+  <link rel="stylesheet" href="brand.css?v=20261229c" />
+  <link rel="stylesheet" href="student.css?v=20261229grading" />
   <link rel="stylesheet" href="/student-shell.css?v=20261212a" />
+  <link rel="stylesheet" href="homework.css?v=20261229grading" />
 </head>
 <body class="student-page page-homework">
-  <a class="student-skip" href="#studentContent">본문 바로가기</a>
-  <div class="topbar">
-    <div class="wrap">
-      <a class="brand-line student-wordmark" href="/" aria-label="조한서 국어 홈">조한서 <span class="brand-subject">국어</span></a>
-      <nav class="nav" aria-label="학생 메뉴">
-        <a href="/app">학생 앱</a>
-        <a href="/homework" aria-current="page">과제 채점</a>
-        <a href="/notebox">보관함</a>
-      </nav>
-    </div>
-  </div>
-
-  <main class="student-main" id="studentContent" tabindex="-1">
+  <main class="student-main" id="studentContent" tabindex="-1" hidden>
     <div class="wrap student-shell">
-      <h1 class="hw-title">과제 채점</h1>
-
-      <div id="studentSession"></div>
+      <div id="studentSession" hidden></div>
       <p id="linkedHomeworkNotice" class="hw-message" role="status" hidden></p>
       <div id="hwAssignments" hidden>
         <h2>내 과제</h2>
@@ -65,13 +60,6 @@
         </ol>
         <fieldset id="chooseExercise" disabled>
         <legend class="hw-sr">채점할 과제 선택</legend>
-        <div class="field" id="guestName">
-          <label for="name">이름</label>
-          <div class="hw-inline"><input id="name" aria-describedby="guestHelp" type="text" placeholder="이름을 입력해 주세요" autocomplete="off" maxlength="40" /><button id="lookup" type="button" class="btn ghost">내 과제 확인</button></div>
-          <p class="hw-message" id="guestHelp">확인번호를 아직 받지 않았다면 이름을 입력하고 ‘내 과제 확인’을 눌러 주세요.</p>
-          <p id="lookupMessage" class="hw-message" role="status"></p>
-        </div>
-
         <div class="tabs" id="tabs" style="display:none">
           <button type="button" class="tab on" id="tabRange">교재 범위</button>
           <button type="button" class="tab" id="tabSet">등록된 과제</button>
@@ -151,7 +139,7 @@
           <div class="score-big"><span id="scoreLabel"></span></div>
           <div id="hwStanding" hidden>
             <div id="hwClassRank" role="status" aria-live="polite" aria-atomic="true"></div>
-            <a href="/app#scores">내 성적 보기 <span aria-hidden="true">→</span></a>
+            <a href="/app#scores" target="_top">내 성적 보기 <span aria-hidden="true">→</span></a>
           </div>
           <div class="wrong-list" id="wrongList"></div>
           <p class="hw-message" id="reasonReceipt" hidden>선택 근거가 함께 저장됐어요. 근거는 선생님이 따로 확인해요.</p>
@@ -163,30 +151,16 @@
             <summary>내가 제출한 답 보기</summary>
             <div id="answerReview"></div>
           </details>
-          <div class="keep-box" id="keepBox">
-            <h3 id="keepHeading">틀린 문항</h3>
-            <p class="keep-lead" id="keepLead">번호를 누르면 메모를 남기거나 선생님께 질문할 수 있어요.</p>
-            <div class="keep-chips" id="keepChips"></div>
-            <details class="keep-extra" id="keepExtra">
-              <summary>맞았지만 헷갈렸던 문제도 담기</summary>
-              <div class="keep-chips" id="keepCorrectChips"></div>
+          <section class="ask-questions" aria-labelledby="questionTitle">
+            <h3 id="questionTitle">문항별 질문</h3>
+            <p class="hw-message">번호를 누르면 해당 문항에 대해 질문할 수 있어요.</p>
+            <div id="wrongQuestions" class="question-buttons" role="group" aria-label="틀린 문항"></div>
+            <details id="correctQuestions">
+              <summary>맞힌 문항도 질문하기</summary>
+              <div id="correctNumbers" class="question-buttons"></div>
             </details>
-            <div class="keep-form" id="keepForm">
-              <label for="keepNote" id="keepTopic"></label>
-              <p id="keepNoteHelp" class="hw-message">메모는 500자까지 쓸 수 있어요. 비워 두고 담아도 돼요.</p>
-              <textarea id="keepNote" maxlength="500" aria-describedby="keepNoteHelp" placeholder="무엇이 헷갈렸나요?"></textarea>
-              <div class="hw-actions">
-                <button type="button" class="btn" id="keepSave">보관함에 담기</button>
-                <button type="button" class="btn ghost" id="keepAsk">질문하기</button>
-                <button type="button" class="hw-link" id="keepCancel">닫기</button>
-              </div>
-            </div>
-            <p id="keepFormMsg" role="status" class="hw-message"></p>
-            <div class="hw-actions">
-              <a class="keep-link" href="/notebox" id="keepLink">보관함으로 이동 →</a>
-              <a class="keep-link" href="#guideDetails">사고과정 피드백 →</a>
-            </div>
-          </div>
+            <button type="button" id="goFeedback" class="hw-link">사고과정 피드백 →</button>
+          </section>
           <!-- 채점 후 노래 추천 — admin '오노추'에서 편집 -->
           <div class="song-card" id="songCard" style="display:none">
             <div class="song-head"><span class="song-label" id="songLabel">오노추</span><span class="song-note">♪</span></div>
@@ -204,16 +178,13 @@
         <div class="habit-core" id="habitCore"></div>
       </div>
 
-      <!-- 채점 도구 묶음: 보관함 → 질문 → 채점 습관 → 피드백 → 앱 안내 -->
       <div class="tool-stack">
-        <a class="faq-item tool-link" href="/notebox"><span>기억해둘 문제 보관함</span><span class="tool-chevron" aria-hidden="true"></span></a>
         <details class="faq-item" id="habitDetails" style="display:none">
           <summary id="habitTitle"></summary>
           <div class="faq-body">
             <div class="fb" id="habitBody" style="margin-top:0"></div>
           </div>
         </details>
-        <!-- 채점 전에도 질문 가능: 채점하면 질문 칸이 결과 안으로 이동하고 이 접이식은 숨는다 -->
         <details class="faq-item" id="askFold">
           <summary id="askFoldTitle">질문 남기기</summary>
           <div class="faq-body"><div id="askFoldBody">
@@ -228,7 +199,8 @@
                 <div class="ex-cards" id="askExCards"></div>
               </details>
               <label class="hw-sr" for="askText">질문 내용</label>
-              <p id="questionScope" class="hw-message"></p>
+              <p id="questionScope" class="hw-message" aria-live="polite"></p>
+              <button type="button" id="clearQuestion" class="hw-link" hidden>문항 선택 해제</button>
               <textarea id="askText" rows="4" maxlength="1000" placeholder="예) 12번 ③이 왜 틀렸는지 모르겠어요. 지문 3문단이랑 상충한다고 봤는데 아닌가요?"></textarea>
               <div class="ask-row">
                 <span class="mini" id="askCount">0 / 1000</span>
@@ -246,26 +218,6 @@
           </div>
         </div>
       </details>
-      <details class="faq-item" id="installDetails">
-        <summary>앱처럼 쓰기 (홈 화면에 추가)</summary>
-        <div class="faq-body">
-          <p style="margin-bottom:12px">홈 화면에 아이콘으로 추가해 두면, 다음부터는 아이콘 한 번으로 이 채점 화면이 열립니다.</p>
-        <div class="install-tabs">
-          <button type="button" class="install-tab" data-os="ios">아이폰</button>
-          <button type="button" class="install-tab" data-os="android">안드로이드</button>
-        </div>
-        <ol class="install-steps" data-panel="ios">
-          <li>아이폰 브라우저에서 이 페이지를 열고 <b>공유</b> 버튼을 누릅니다.</li>
-          <li><b>홈 화면에 추가</b>를 선택합니다. 메뉴가 보이지 않으면 Safari에서 다시 열어 보세요.</li>
-          <li>이름을 확인한 뒤 <b>추가</b>를 누릅니다.</li>
-        </ol>
-        <ol class="install-steps" data-panel="android">
-          <li><b>크롬(Chrome)</b>에서 이 화면을 엽니다.</li>
-          <li><b>더보기(⋮)</b> 메뉴에서 <b>홈 화면에 추가</b>를 선택합니다.</li>
-          <li>화면에 표시되는 <b>추가</b> 또는 <b>설치</b>를 누릅니다.</li>
-        </ol>
-        </div>
-      </details>
       </div>
     </div>
   </main>
@@ -273,11 +225,11 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=20261212a"></script>
-  <script src="student-session.js?v=20261212a"></script>
+  <script src="student-session.js?v=20261229grading"></script>
   <script src="/learn-api.js?v=20261228a"></script>
   <script src="reasoning-core.js?v=20261212a"></script>
   <script src="student-reasons.js?v=20261212a"></script>
-  <script src="hw-model.js?v=20261212c"></script>
+  <script src="hw-model.js?v=20261229grading"></script>
   <script>
     const sb = window.supabase?.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     const $ = (id) => document.getElementById(id);
@@ -512,20 +464,6 @@
     }
 
   </script>
-  <script>
-    (() => {
-      const tabs = document.querySelectorAll(".install-tab");
-      const panels = document.querySelectorAll(".install-steps");
-      if (!tabs.length) return;
-      const pick = (os) => {
-        tabs.forEach(t => t.classList.toggle("on", t.dataset.os === os));
-        panels.forEach(p => p.classList.toggle("on", p.dataset.panel === os));
-      };
-      tabs.forEach(t => t.addEventListener("click", () => pick(t.dataset.os)));
-      pick(/iphone|ipad|ipod|macintosh/i.test(navigator.userAgent) ? "ios" : "android");
-    })();
-  </script>
-
-  <script src="student-ui.js?v=20261228c"></script>
+  <script src="student-ui.js?v=20261229grading"></script>
 </body>
 </html>

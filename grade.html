@@ -1,14 +1,10 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta http-equiv="refresh" content="0; url=/homework" />
-  <title>조한서 국어 — 이동 중</title>
-  <link rel="icon" href="/favicon.ico?v=20261221" sizes="16x16 32x32 48x48 64x64">
-  <link rel="icon" href="/brand/icon-20261221.svg" type="image/svg+xml" sizes="any">
-  <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon-20261221.png">
-</head>
-<body style="font-family:sans-serif;padding:24px">
-  <p>채점 페이지 주소가 바뀌었어요 → <a href="/homework">johanseo.com/homework</a></p>
-</body>
-</html>
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<title>과제 채점 · 조한서 국어</title>
+<script>
+ const code=new URLSearchParams(location.search).get('set');
+ location.replace('/app#grading'+(code?'/'+encodeURIComponent(code):''));
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=/app#grading"></noscript>
+</head><body><a href="/app#grading">과제 채점</a></body></html>

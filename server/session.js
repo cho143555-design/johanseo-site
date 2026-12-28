@@ -88,28 +88,16 @@
     }
     return {id:student.id,name:student.name,materials:student.materials||[]};
   }
-  async function authorize(db, body, name) {
-    if (typeof name !== 'string' || !name.trim() || name.length>40) fail(400, '이름을 확인해 주세요.');
-    if (body.session_token) {
-      const student = await identity(db, body.session_token);
-      if (student.name !== name) loginRequired();
-      return {student,verified:true};
-    }
-    const row = result(await db.from('students').select('id,name,pin,archived_at').eq('name',name).maybeSingle());
-    if (row?.pin || row?.archived_at) loginRequired();
-    return {student:row ? {id:row.id,name:row.name,materials:[]} : null, verified:false};
-  }
   const deny = () => fail(403, '이 과제를 이용할 수 없습니다. 선생님께 배정 여부를 확인해 주세요.');
-  async function checkAccess(db, student, verified, material, setCode) {
-    // Existing students without a PIN can submit an explicitly assigned set by exact name.
-    // A private textbook, unlike a class assignment, always requires authentication.
+  async function checkAccess(db, student, material, setCode) {
+    if (!student?.id || !student.name) loginRequired();
     const [rule,targets] = await Promise.all([
       material ? db.from('student_material_access').select('student_id').eq('material',material).maybeSingle() : {data:null},
       setCode ? db.from('assignment_targets').select('student_name').eq('set_code',setCode) : {data:[]}
     ]);
     const guard = result(rule), assigned = result(targets);
-    if (guard && (!verified || !student || guard.student_id !== student.id)) deny();
-    if (assigned.length && !assigned.some(t => t.student_name === student?.name)) deny();
+    if (guard && guard.student_id !== student.id) deny();
+    if (assigned.length && !assigned.some(t => t.student_name === student.name)) deny();
   }
-  globalThis.StudentSessionServer = {fail, result, login, logout, identity, authorize, checkAccess};
+  globalThis.StudentSessionServer = {fail, result, login, logout, identity, checkAccess};
 })();

@@ -60,7 +60,6 @@ async function fetchKeys(db,scope){
 // current assignment has the same complete range / section. Compare before
 // narrowing to wrong questions. A passed due date still permits late work.
 async function assignedSet(db,student,scope,count){
-  if(!student)return null;
   const matches=new Map();
   for(let start=0;;start+=500){
     const targets=result(await db.from('assignment_targets').select('set_code').eq('student_name',student.name)
@@ -79,7 +78,7 @@ async function assignedSet(db,student,scope,count){
   }
 }
 
-async function exercise(db,body,student,verified){
+async function exercise(db,body,student){
   const scope={material:null,chapter:null,section:null,start_no:null,end_no:null,set_code:null};
   let label,keys,assignment=null;
   if(body.set_code){
@@ -88,7 +87,7 @@ async function exercise(db,body,student,verified){
       .select('set_code,title,material,chapter,section,start_no,question_count,choice_count')
       .eq('set_code',body.set_code).maybeSingle());
     if(!set)fail(404,"과제를 찾을 수 없습니다.");
-    await auth.checkAccess(db,student,verified,set.material,set.set_code);
+    await auth.checkAccess(db,student,set.material,set.set_code);
     assignment=set;
     label=set.title;
     Object.assign(scope,{material:set.material||null,chapter:set.chapter||null,section:set.section||null,set_code:set.set_code});
@@ -120,7 +119,7 @@ async function exercise(db,body,student,verified){
       const p3=n=>String(n).padStart(3,"0");
       label=material+" "+chapter+" "+p3(start)+"~"+p3(end);
     }
-    await auth.checkAccess(db,student,verified,material,null);
+    await auth.checkAccess(db,student,material,null);
     keys=await fetchKeys(db,scope);
     assignment=await assignedSet(db,student,scope,keys.length);
     scope.set_code=assignment?.set_code||null;
@@ -173,9 +172,11 @@ Deno.serve(async req=>{
     try{body=await req.json();}catch{fail(400,'요청 내용을 확인해 주세요.');}
     if(!body||typeof body!=='object')fail(400,'요청 내용을 확인해 주세요.');
     const db=createClient(Deno.env.get("SUPABASE_URL"),Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false,autoRefreshToken:false}});
-    const student_name=typeof body.student_name==="string"?body.student_name.trim():"";
-    const {student,verified}=await auth.authorize(db,body,student_name);
-    const student_id=student?.id??null;
+    const student=await auth.identity(db,body.session_token);
+    const {id:student_id,name:student_name}=student;
+    // Reject a stale form submitted after switching accounts.
+    if(typeof body.student_name!=='string'||body.student_name.trim()!==student_name)
+      fail(401,'로그인한 학생을 확인해 주세요.');
     if(body.type==="question"){
       const question=typeof body.question==='string'?body.question.trim():'';
       if(!question||question.length>1000)fail(400,'질문을 1000자 이내로 입력해 주세요.');
@@ -186,7 +187,7 @@ Deno.serve(async req=>{
     }
     const answers=body.answers;
     if(!Array.isArray(answers)||!answers.length)fail(400,"이름과 답안이 필요합니다.");
-    let {scope,label,keys,choice_count}=await exercise(db,body,student,verified);
+    let {scope,label,keys,choice_count}=await exercise(db,body,student);
     if(answers.some(a=>!Number.isInteger(a)||a<1||a>choice_count))fail(400,"답은 1~"+choice_count+" 중에서 선택해 주세요.");
     const retry=Array.isArray(body.retry_questions)&&body.retry_questions.length>0;
     if(retry){

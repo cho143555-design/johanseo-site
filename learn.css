@@ -371,3 +371,21 @@ body:has(dialog[open]){overflow:hidden}
  .stats.result strong{font-size:clamp(17px,5vw,19px)}
  .scope-name{font-size:14px}
 }
+
+/* Keep the app navigation outside the scrolling answer sheet. */
+body:has(#gradeFrame){height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body:has(#gradeFrame) #screen{flex:1;min-height:0;width:100%;max-width:1060px;padding:0}
+body:has(#gradeFrame) #nav{flex:none}
+#content:has(#gradeFrame){height:100%}
+.grading{height:100%;display:flex;flex-direction:column}
+.grade-top{margin:4px auto;width:min(840px,100% - 2 * var(--side));min-height:49px}
+.grade-top .line{gap:2px;margin-left:-10px}
+.grade-top h1{font-size:21px}
+.grade-pane{position:relative;min-height:0;flex:1}
+#gradeStatus{position:absolute;top:24px;left:0;right:0;text-align:center;font-size:15px;color:var(--muted);pointer-events:none}
+#gradeFrame{display:block;width:100%;height:100%;border:0}
+@media(max-width:930px){
+ body:has(#gradeFrame) #nav{position:static;transform:none;background:#fff}
+ .grade-top h1{font-size:19px}
+ .grade-top{min-height:44px;margin-block:2px}
+}

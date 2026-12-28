@@ -9,9 +9,9 @@
   <link rel="icon" href="/brand/icon-20261221.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon-20261221.png">
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="brand.css?v=20260919-brand2" />
-  <link rel="stylesheet" href="admin-study.css?v=20261212" />
+  <link rel="stylesheet" href="style.css?v=20261229c" />
+  <link rel="stylesheet" href="brand.css?v=20261229c" />
+  <link rel="stylesheet" href="admin-study.css?v=20261229c" />
   <style>
     textarea { width:100%; min-height:220px; font-family:ui-monospace,Consolas,monospace; font-size:13px;
       padding:12px 14px; border:1.5px solid var(--line); border-radius:var(--radius); background:var(--paper); color:var(--ink); }
@@ -36,7 +36,7 @@
     .note-card .no { font-family:var(--serif); font-weight:800; color:var(--jumuk); margin-right:8px; }
     .note-card .aside { display:block; margin-top:8px; font-size:13px; color:var(--ink-soft); }
   </style>
-  <link rel="stylesheet" href="admin-page.css?v=20261212" />
+  <link rel="stylesheet" href="admin-page.css?v=20261229c" />
   <link rel="stylesheet" href="editorial.css?v=20261212e" />
   <link rel="stylesheet" href="keys-admin.css?v=20261212" />
   <link rel="stylesheet" href="learn-admin.css?v=20261228g" />
@@ -69,7 +69,7 @@
       <div id="adminView" style="display:none">
         <div class="admin-page-heading">
           <h1 class="admin-page-title">수업 관리</h1>
-          <a class="admin-student-link" href="homework.html">학생 채점 화면</a>
+          <a class="admin-student-link" href="/app#grading">학생 채점 화면</a>
         </div>
         <p id="adminAlert" role="alert" class="admin-alert"></p>
         <div class="admin-layout">
@@ -98,7 +98,7 @@
                 <button type="button" data-period="lastWeek" aria-pressed="false">지난주</button>
                 <button type="button" data-period="month" aria-pressed="false">이번 달</button>
                 <button type="button" data-period="last30" aria-pressed="false">최근 30일</button>
-                <button type="button" id="studyLatest" title="마지막 채점, 질문 또는 보관함 기록까지 30일간 조회">마지막 기록까지 30일</button>
+                <button type="button" id="studyLatest" title="마지막 채점 또는 질문 기록까지 30일간 조회">마지막 기록까지 30일</button>
                 <span class="study-zone">한국 시간 기준</span>
               </div>
             </form>
@@ -529,43 +529,6 @@ Q: 다음 질문
             </div>
           </details>
 
-          <!-- 학생 보관함 -->
-          <details class="faq-item">
-            <summary>기억해둘 문제 보관함</summary>
-            <div class="faq-body" style="padding-top:6px">
-            <div class="panel">
-              <div style="display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;margin-bottom:14px">
-                <select id="nbAdminWho"><option value="">— 전체 —</option></select>
-                <label class="mini" style="display:flex;align-items:center;gap:6px;white-space:nowrap">
-                  <input type="checkbox" id="nbAdminLive" checked /> 아직 볼 것만
-                </label>
-                <button class="btn ghost" id="nbAdminRefresh">새로고침</button>
-              </div>
-              <p class="mini" id="nbAdminCount" style="margin-bottom:12px"></p>
-              <div id="nbAdminList"></div>
-            </div>
-            </div>
-          </details>
-
-          <!-- 보관함 안내 문구 -->
-          <details class="faq-item">
-            <summary>보관함 문구</summary>
-            <div class="faq-body" style="padding-top:6px">
-            <div class="panel">
-              <div class="field">
-                <label for="nbGuideText">내용 <span class="mini">— 저장하면 보관함 화면에 즉시 반영</span></label>
-                <textarea id="nbGuideText" style="min-height:220px"></textarea>
-              </div>
-              <p class="mini" style="margin-bottom:12px">
-                '결과 안내문'과 같은 문법입니다 — <b># 제목</b> · <b>**강조**</b> · 문단은 빈 줄 · <b>---</b> 구분선.
-                맨 위 <b># 제목</b> 줄이 접이식 제목으로도 쓰입니다.
-              </p>
-              <button class="btn jumuk" id="nbGuideSaveBtn" style="width:100%">저장 (즉시 반영)</button>
-              <p class="msg" id="nbGuideMsg" style="display:none"></p>
-            </div>
-            </div>
-          </details>
-
           <!-- 수업 안내 -->
           <details class="faq-item">
             <summary>수업 안내</summary>
@@ -594,7 +557,7 @@ Q: 다음 질문
                 <div class="field" style="margin-bottom:0"><input id="stuName" maxlength="40" placeholder="학생 이름" /></div>
                 <button class="btn" id="stuAddBtn">추가</button>
               </div>
-              <p class="admin-help">학생을 추가한 뒤 확인번호와 교재를 설정하세요. 확인번호를 설정하지 않으면 이름만으로 일반 과제를 조회하고 제출할 수 있습니다.</p>
+              <p class="admin-help">학생을 추가한 뒤 확인번호와 교재를 설정하세요. 학생 앱에 로그인하려면 이름과 네 자리 확인번호가 필요합니다.</p>
               <div class="admin-subactions"><label><input type="checkbox" id="includeArchived"> 수업이 끝난 학생도 표시</label><button type="button" class="admin-action" id="loadArchive">이전 기록 조회</button></div>
               <div id="legacyNames" class="admin-subactions" aria-live="polite"></div>
               <div id="stuList" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"></div>
@@ -738,7 +701,6 @@ Q: 다음 질문
       <p class="admin-help">변경하면 이 학생은 모든 기기에서 다시 로그인해야 합니다.</p>
       <p class="msg err" id="pinErr" role="alert"></p>
       <div class="admin-subactions">
-        <button type="button" id="pinClear" class="admin-action warn">번호 해제</button>
         <button type="button" id="pinClose" class="admin-action">취소</button>
         <button type="submit" class="btn">저장</button>
       </div>
@@ -752,9 +714,9 @@ Q: 다음 질문
   <script src="keys-model.js?v=20261212"></script>
   <script src="keys-admin.js?v=20261212"></script>
   <script src="admin-study-model.js?v=20261212"></script>
-  <script src="admin-study.js?v=20261212"></script>
-  <script src="admin-nav.js?v=20261228"></script>
-  <script src="class-assign.js?v=20261228c"></script>
+  <script src="admin-study.js?v=20261229c"></script>
+  <script src="admin-nav.js?v=20261229c"></script>
+  <script src="class-assign.js?v=20261229c"></script>
   <script src="learn-admin.js?v=20261228g"></script>
   <script>
     const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
@@ -835,13 +797,13 @@ Q: 다음 질문
       if (primary.some(x=>x.status==='rejected')) adminWarn("일부 관리 정보를 읽지 못했습니다. 새로고침 후 다시 확인해 주세요.");
       busy.inert=false;
       busy.removeAttribute('aria-busy');
-      const editors={result_guide:"guideText",hero:"heroText",teacher:"teacherText",faq:"faqText",columns:"colText",perfect_msgs:"perfText",song_requests:"songText",ask_box:"askText2",ask_box_mock:"askMockText",mock_parts:"partsText",mock_examples:"exText",habit_guide:"habitText2",notebox_guide:"nbGuideText",lessons:"lessonsText"};
+      const editors={result_guide:"guideText",hero:"heroText",teacher:"teacherText",faq:"faqText",columns:"colText",perfect_msgs:"perfText",song_requests:"songText",ask_box:"askText2",ask_box_mock:"askMockText",mock_parts:"partsText",mock_examples:"exText",habit_guide:"habitText2",lessons:"lessonsText"};
       const area=["admin-home","admin-guides"].map($).filter(Boolean);
       area.forEach(el=>el.inert=true);
       window.AdminNavigation.refresh();
       const task=document.getElementById(location.hash.slice(1))?.closest('details');
       if(task?.open) {
-        for(const [id,fn] of [['subFilter',refreshSubs],['stSel',loadStats],['nbAdminList',loadNotebox]]) if(task.contains($(id)))fn();
+        for(const [id,fn] of [['subFilter',refreshSubs],['stSel',loadStats]]) if(task.contains($(id)))fn();
       }
       try {
         const {data,error}=await sb.from("site_content").select("key,content").in("key",Object.keys(editors));
@@ -861,7 +823,6 @@ Q: 다음 질문
     }
     onOpen("subFilter",refreshSubs);
     onOpen("stSel",loadStats);
-    onOpen("nbAdminList",loadNotebox);
     onOpen("qList",loadQuestions);
     onOpen("setList",refreshSets);
 
@@ -931,7 +892,7 @@ Q: 다음 질문
       const button=$('loadArchive');
       button.disabled=true;
       try {
-        const result=await Promise.all(['submissions','review_notes','questions'].map(table=>
+        const result=await Promise.all(['submissions','questions'].map(table=>
           AM.readAll(()=>sb.from(table).select('student_name',{count:'exact'}).order('student_name').order('id'))));
         const current=new Set(students.map(s=>s.name));
         legacyNames=[...new Set([...roster.filter(s=>s.archived_at).map(s=>s.name),...result.flat().map(r=>r.student_name)].filter(name=>name&&!current.has(name)))].sort((a,b)=>a.localeCompare(b,"ko"));
@@ -1057,7 +1018,7 @@ Q: 다음 질문
         if (!field.validity.valid) throw new Error("마감일과 시간을 확인해 주세요.");
         set.due_at=AM.dueISO(field.value);
         if (set.due_at && Date.parse(set.due_at)<Date.now() && !confirm('이미 지난 마감 시각입니다. 그대로 등록할까요?')) return false;
-        if (!targets.length && (!choice?.public || !confirm('모든 학생이 볼 수 있는 공개 과제로 등록할까요?'))) return false;
+        if (!targets.length && (!choice?.public || !confirm('로그인한 모든 학생이 볼 수 있는 공개 과제로 등록할까요?'))) return false;
         const result=await window.adminRPC("create_assignment",{p_set:set,p_targets:targets,p_keys:keys});
         if (result!==set.set_code) throw new Error("등록된 과제 목록을 확인해 주세요.");
         const recipient=choice?.id ? choice.name+' · '+targets.length+'명 · 반 등수 적용' : targets.length?targets.join(', '):'공개 과제';
@@ -1421,83 +1382,29 @@ Q: 다음 질문
     };
     $("pinDialog").addEventListener("close",()=>{$("pinEntry").value="";delete $("pinDialog").dataset.student;});
     $("pinClose").addEventListener("click",()=>$("pinDialog").close());
-    $("pinClear").addEventListener("click",()=>{
-      if(confirm("확인번호를 해제하면 이름만으로 일반 과제를 조회하고 제출할 수 있습니다. 해제할까요?")) savePin(null);
-    });
     $("pinForm").addEventListener("submit",event=>{
       event.preventDefault(); savePin($("pinEntry").value);
     });
     async function savePin(pin){
       const dlg=$("pinDialog"),id=dlg.dataset.student;
       if(!id||$("pinForm").inert)return;
+      if (typeof pin!=="string" || !/^[0-9]{4}$/.test(pin)) {
+        $("pinErr").textContent="확인번호는 숫자 네 자리로 입력해 주세요.";
+        return;
+      }
       $("pinForm").inert=true;
       try {
         const {error}=await sb.from("students").update({pin}).eq("id",id).select("id").single();
         if(error)throw error;
         if(dlg.dataset.student===id)dlg.close();
-        document.dispatchEvent(new CustomEvent("admin:pin",{detail:{id,has_pin:!!pin}}));
-        toast(pin?"학생 확인번호를 변경했습니다.":"학생 확인번호를 해제했습니다.");
+        document.dispatchEvent(new CustomEvent("admin:pin",{detail:{id,has_pin:true}}));
+        toast("학생 확인번호를 저장했습니다.");
         await loadStudents();
       }catch(_){
         if(dlg.open)$("pinErr").textContent="저장 결과를 확인하지 못했습니다. 다시 시도해 주세요.";
         else adminWarn("학생 명단을 새로고침해 주세요.");
       }finally{$("pinForm").inert=false;}
     }
-
-    let nbAll = [];
-    async function loadNotebox() {
-      const who=$("nbAdminWho").value;
-      try {
-        nbAll=await AM.readAll(()=>sb.from("review_notes").select("*",{count:"exact"}).order("created_at",{ascending:false}).order('id'));
-      } catch (_) {nbAll=[];$("nbAdminList").textContent="보관함을 불러오지 못했습니다.";return;}
-      const names = [...new Set(nbAll.map(n => n.student_name))].sort();
-      $("nbAdminWho").innerHTML = '<option value="">— 전체 —</option>' +
-        names.map(n => `<option value="${adminEsc(n)}">${adminEsc(n)}</option>`).join("");
-      if(names.includes(who)) $("nbAdminWho").value=who;
-      renderNotebox();
-    }
-    function renderNotebox() {
-      const who = $("nbAdminWho").value;
-      const onlyLive = $("nbAdminLive").checked;
-      let rows = nbAll.filter(n => (!who || n.student_name === who) && (!onlyLive || !n.resolved));
-      $("nbAdminCount").textContent = `${rows.length}건` +
-        (nbAll.length !== rows.length ? ` (전체 ${nbAll.length}건 중)` : "");
-      if (!rows.length) { $("nbAdminList").innerHTML = '<p class="mini">아직 담아둔 문제가 없습니다.</p>'; return; }
-      const esc2 = (t) => String(t == null ? "" : t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-      $("nbAdminList").innerHTML = rows.map(n => {
-        const src = esc2(n.source_label || [n.material, n.chapter, n.section].filter(Boolean).join(" "));
-        const ans = n.was_correct ? "맞았지만 헷갈림"
-          : `정답 ${n.correct_answer ?? "?"} / 고른 답 ${n.picked_answer ?? "?"}`;
-        return `<div style="border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:9px;${n.resolved ? "opacity:.6" : ""}">
-          <div style="display:flex;gap:9px;align-items:baseline;flex-wrap:wrap">
-            <b style="font-family:var(--serif);font-size:15px">${esc2(n.student_name)}</b>
-            <span style="color:var(--jumuk);font-weight:700">${n.question_no}번</span>
-            <span class="mini">${src}</span>
-            <span class="mini" style="margin-left:auto">${ans}${n.resolved ? " · 졸업" : ""}</span>
-          </div>
-          ${n.reasoning?`<p class="mini">풀이 근거 · ${esc2(n.reasoning)}</p>`:''}
-          ${n.note ? `<p style="margin:8px 0 0;font-size:14px;line-height:1.6">${esc2(n.note)}</p>`
-                   : '<p class="mini" style="margin:8px 0 0">— 메모 없음 —</p>'}
-        </div>`;
-      }).join("");
-    }
-
-    async function loadNoteboxEditor() {
-      const { data } = await sb.from("site_content").select("content").eq("key", "notebox_guide").maybeSingle();
-      if (data && data.content) $("nbGuideText").value = data.content;
-    }
-    $("nbAdminWho").addEventListener("change", renderNotebox);
-    $("nbAdminLive").addEventListener("change", renderNotebox);
-    $("nbAdminRefresh").addEventListener("click", loadNotebox);
-    $("nbGuideSaveBtn").addEventListener("click", async () => {
-      msg($("nbGuideMsg"), "", false);
-      const content = $("nbGuideText").value;
-      if (!content.trim()) return msg($("nbGuideMsg"), "내용이 비어 있습니다.", true);
-      const { error } = await sb.from("site_content").upsert(
-        { key: "notebox_guide", content, updated_at: new Date().toISOString() }, { onConflict: "key" });
-      if (error) return msg($("nbGuideMsg"), "저장 실패: " + error.message, true);
-      toast("저장 완료 — 보관함 화면에 즉시 반영됨");
-    });
 
     async function loadLessonsEditor() {
       const { data } = await sb.from("site_content").select("content").eq("key", "lessons").maybeSingle();
@@ -1951,6 +1858,6 @@ Q: 다음 질문
   </script>
   <script src="admin-reasons.js?v=20261212"></script>
   <script src="column-model.js?v=20261212e"></script>
-  <script src="editorial.js?v=20261212e"></script>
+  <script src="editorial.js?v=20261229c"></script>
 </body>
 </html>

@@ -22,6 +22,7 @@
     catch { /* Browser storage unavailable. */ }
   }
   purge('localStorage','nb_pin_');
+  purge('sessionStorage','nb-draft:');
   const styles=document.createElement('style');
   styles.textContent=`
     #studentSession {margin:0 0 1.2rem;scroll-margin-top:6rem;font-size:.9rem;color:#172638}
@@ -57,7 +58,7 @@
     const ctrl=new AbortController();
     const timer=setTimeout(()=>ctrl.abort(),16000);
     try {
-      const res=await fetch(window.SUPABASE_URL+'/functions/v1/study-notes-v2',{
+      const res=await fetch(window.SUPABASE_URL+'/functions/v1/study-session-v3',{
         method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+window.SUPABASE_ANON_KEY,apikey:window.SUPABASE_ANON_KEY},
         body:JSON.stringify(body),cache:'no-store',signal:ctrl.signal
       });
@@ -94,7 +95,6 @@
   async function logout() {
     if(config.onBeforeLogout && await config.onBeforeLogout()===false)return;
     const old=credentials;
-    purge('sessionStorage','nb-draft:');
     expire('');
     if(old){
       const r=await send({action:'logout',session_token:old.token});
@@ -142,8 +142,7 @@
       return;
     }
     if(credentials) {
-      // Keep the saved session on transient errors. Do not expose a guest picker or
-      // start a second, anonymous request while the student is trying to reconnect.
+      // Keep the saved session while reconnecting.
       title.textContent='로그인 확인 필요';
       sub.textContent=unavailable;
       button.textContent='다시 확인';
@@ -159,8 +158,8 @@
       root.querySelector('.ss-shell').append(signOut);
       return;
     }
-    title.textContent=config.required?'보관함 로그인':'학생 로그인';
-    sub.textContent=config.required?'보관함을 열려면 확인번호가 필요해요. 아직 받지 않았다면 선생님께 요청해 주세요.':'확인번호가 있으면 로그인해서 내 과제와 보관함을 확인하세요.';
+    title.textContent='학생 로그인';
+    sub.textContent='확인번호를 받지 않았다면 선생님께 요청해 주세요.';
     line.insertAdjacentHTML('afterend',`<form id="studentSessionForm" autocomplete="off">
       <div class="ss-fields">
         <label>이름<input id="studentSessionName" type="text" maxlength="40" autocomplete="off" required /></label>
@@ -170,16 +169,7 @@
       <label class="ss-remember"><input type="checkbox" id="studentSessionRemember" /> 내 기기에서만 7일간 로그인 유지</label>
     </form>`);
     const form=byId('studentSessionForm');
-    form.hidden=!config.required;form.addEventListener('submit',login);
-    if(!config.required){
-      button.id='studentSessionToggle';button.textContent='로그인';button.setAttribute('aria-expanded','false');
-      button.setAttribute('aria-controls','studentSessionForm');line.append(button);
-      button.addEventListener('click',()=>{
-        if(form.hidden)return prompt();
-        form.hidden=true;button.setAttribute('aria-expanded','false');button.textContent='로그인';
-        byId('studentSessionPin').value='';message('');
-      });
-    }
+    form.addEventListener('submit',login);
   }
   async function refresh() {
     if(!credentials)return null;
@@ -190,16 +180,25 @@
       if(!account){
         render();
         config.onUnavailable?.();
-        if(byId('nbInit'))byId('nbInit').hidden=true;
       } else message(data?.error||'로그인 상태를 확인하지 못했습니다.');
       return account;
     }
     account=data.profile;schedule();render();notify();
     return account;
   }
+  function savedSession() {
+    // Revalidate the app's active account in the embedded sheet, even if
+    // browser storage is off. No credentials in URLs or window messages.
+    if(window.frameElement?.id==='gradeFrame'){
+      const owner=window.parent.StudentSession;
+      if(!owner?.profile)return null;
+      return {token:owner.withSession({}).session_token,deadline:owner.deadline};
+    }
+    return read('sessionStorage')||read('localStorage');
+  }
   async function mount(options={}) {
     config=options;root=byId('studentSession');
-    credentials=read('sessionStorage')||read('localStorage');
+    credentials=savedSession();
     if(credentials){schedule();if(root)root.textContent='로그인 상태를 확인하고 있어요.';return refresh();}
     render();notify();return null;
   }
@@ -209,7 +208,7 @@
   });
   window.addEventListener('pageshow',e=>{
     if(!e.persisted)return;
-    const stored=read('sessionStorage')||read('localStorage');
+    const stored=savedSession();
     if(credentials && credentials.token!==stored?.token){expire('로그인 상태가 바뀌었습니다. 다시 로그인해 주세요.');return;}
     if(stored){credentials=stored;refresh();}
   });
@@ -233,8 +232,9 @@
   window.StudentSession={
     mount,call,prompt,expire,logout,refresh,withSession,catalog,
     get profile(){return account;},
+    get deadline(){return account&&credentials?.deadline;},
     canShowMaterial:m=>!m||!catalogNames||catalogNames.has(m)||account?.assignments?.some(set=>set.material===m)||m==='자작',
     numbers:(material,chapter,section)=>items({action:'numbers',material,chapter,section}),
-    publicSets:()=>choices({action:'public_sets'}),guestSets:student_name=>choices({action:'guest_sets',student_name})
+    publicSets:()=>choices({action:'public_sets'})
   };
 })();

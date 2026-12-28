@@ -20,6 +20,33 @@ test('admin script is valid and the protected editing panels are present once',(
   assert.match(inline,/adminRPC\("create_assignment"/);
   assert.doesNotMatch(inline,/\.ilike\("student_name"/);
   assert.doesNotMatch(inline,/from\("students"\)\.delete/);
+  assert.match(page,/href="\/app#grading">학생 채점 화면/);
+  assert.doesNotMatch(page,/pinClear|이름만으로|보관함|review_notes|notebox/i);
+});
+
+test('student login settings allow only individual four-digit PINs and preserve leading zeros',async()=>{
+  const source=inline.slice(inline.indexOf('    window.setPin ='),inline.indexOf('    async function loadLessonsEditor()'));
+  const inputs={
+    pinDialog:{dataset:{},addEventListener(){},showModal(){},close(){}},
+    pinClose:{addEventListener(){}},pinEntry:{focus(){}},pinTitle:{},pinErr:{},pinForm:{addEventListener(){}}
+  };
+  const updates=[],events=[];
+  const sb={from(table){
+    return {update({pin}){this.pin=pin;return this;},
+      eq(column,id){updates.push([table,column,id,this.pin]);return this;},
+      select(){return this;},single:async()=>({error:null})};
+  }};
+  const context={window:{},$:id=>inputs[id],sb,toast(){},loadStudents(){},
+    document:{dispatchEvent(event){events.push(event);}},CustomEvent:class{constructor(name,{detail}){this.name=name;this.detail=detail;}}};
+  vm.runInNewContext(source,context);
+  context.window.setPin('first','가');
+  for(const invalid of [null,'','123','12345','12ab']) await context.savePin(invalid);
+  assert.equal(updates.length,0);
+  await context.savePin('0123');
+  context.window.setPin('second','나');
+  await context.savePin('0001');
+  assert.deepEqual(updates,[['students','id','first','0123'],['students','id','second','0001']]);
+  assert.deepEqual(events.map(e=>[e.name,e.detail.id,e.detail.has_pin]),[['admin:pin','first',true],['admin:pin','second',true]]);
 });
 
 test('due times are interpreted as Korea time with explicit empty and invalid states',()=>{
@@ -150,6 +177,9 @@ test('admin initialisation gates database reads on admin_access, masks confirmat
   await runtime.AdminStudyDashboard.refresh();
   assert.match($('studyResults').innerHTML,/배정 과제/);
   assert.match($('studyResults').innerHTML,/날짜별 기록/);
+  assert.match($('studyResults').innerHTML,/질문·소감/);
+  await $('loadArchive').listeners.click();
+  assert.ok(!read.includes('review_notes'));
 });
 
 

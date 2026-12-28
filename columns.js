@@ -129,7 +129,7 @@
 
   document.addEventListener('click',event=>{
     if (!event.defaultPrevented && event.target.closest('a.consult')) count('consult_column');
-    if (!event.defaultPrevented && event.target.closest('a[href="/homework"]')) count('student_open');
+    if (!event.defaultPrevented && event.target.closest('a[href^="/app"]')) count('student_open');
     const a = event.target.closest('a[data-read],a[data-return]');
     if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();

@@ -3,14 +3,16 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  if (!$('omr') && document.body?.classList?.contains('page-notebox')) return;
+  if (window.self === window.top || window.frameElement?.id !== 'gradeFrame' ||
+      new URLSearchParams(location.search).get('embedded') !== '1') return;
+  const notify = type => window.parent.postMessage({type},location.origin);
   const S = window.StudentSession, M = window.HomeworkModel, Reasons = window.StudentReasons;
   const hooks = [
-    'studentSession','omr','chooseExercise','guestName','loadMessage','retryLoad','lookup','lookupMessage',
+    'studentContent','studentSession','omr','chooseExercise','loadMessage','retryLoad',
     'hwAssignments','hwAssignmentList','sectionOpen','setOpen','activeSelection','changeExercise','modeLabel',
     'restorePanel','restoreText','restoreDraft','deleteDraft','draftMessage','answerHelp','hwProgress',
-    'jumpMissing','progressLabel','progressCount','submittedAnswers','answerReview','keepHeading',
-    'keepTopic','keepNoteHelp','keepExtra','keepCorrectChips','keepAsk','questionScope','reasonReceipt'
+    'jumpMissing','progressLabel','progressCount','submittedAnswers','answerReview','wrongQuestions',
+    'correctQuestions','correctNumbers','clearQuestion','questionScope','reasonReceipt','goFeedback'
   ];
   if (!S?.mount || !S.catalog || !S.withSession || !M?.exercise || !Reasons?.fields ||
       !window.PpajakReasoningCore?.isTarget || hooks.some(id => !$(id)) || typeof loadMockParts !== 'function') {
@@ -23,12 +25,12 @@
     notice.setAttribute('role','alert');
     notice.textContent = '채점 화면을 다시 불러와야 해요. 입력 중인 답이 있다면 이 화면은 그대로 두고 새 탭에서 확인해 주세요. ';
     const link = document.createElement('a');
-    link.href = '/homework?refresh=' + Date.now();
+    link.href = '/app#grading';
     link.target = '_blank'; link.rel = 'noopener';
     link.textContent = '새 탭에서 채점 화면 열기';
     link.style.textDecoration = 'underline';
     notice.append(link);
-    const host = $('studentContent') || document.body;
+    const host = document.body;
     host.prepend(notice);
     return;
   }
@@ -43,7 +45,7 @@
     if (text != null) node.textContent = text;
     return node;
   };
-  const student = () => $('name').value.trim();
+  const student = () => profile?.name || '';
   const focus = node => {
     node.focus({preventScroll:true});
     node.scrollIntoView({block:'center'});
@@ -55,13 +57,13 @@
   const offline = '연결을 확인하고 다시 시도해 주세요.';
   const requestError = err => err instanceof TypeError || err?.name === 'AbortError' || err?.name === 'TimeoutError' ? offline : (err?.message || offline);
   let profile = null, catalog = [], publicSets = [], assigned = [], sets = [];
-  let sheet = null, target = null, askingNo = null, version = 0, guestVersion = 0, catalogVersion = 0;
-  let expanded = false, sending = false, saving = false, checked = false;
+  let sheet = null, selectedChip = null, askingNo = null, version = 0, catalogVersion = 0;
+  let expanded = false, sending = false, checked = false;
   let mode = 'range', asking = false;
   let linkedCode = location.search ? new URLSearchParams(location.search).get('set') : null;
+  const questionOnly = !linkedCode && location.hash === '#askFold';
   const allowed = material => !material || S.canShowMaterial(material);
-  const savedNotes = new Set();
-  const partsReady = Promise.resolve().then(loadMockParts).catch(() => {});
+  let partsReady;
   const originalPrompt = {
     title:$('askTitle').textContent, fold:$('askFoldTitle').textContent,
     leads:$('askLeadBox').innerHTML, placeholder:$('askText').placeholder, done:ASK_DONE
@@ -77,25 +79,30 @@
   }
   function goToHelp() {
     const id = location.hash.slice(1);
-    if (!['askFold','guideDetails','habitDetails','installDetails'].includes(id)) return;
+    if (!profile || !['askFold','guideDetails','habitDetails'].includes(id)) return;
     const box = $(id);
     box.open = true;
     box.scrollIntoView({block:'start'});
   }
   window.addEventListener('hashchange',goToHelp);
-  document.querySelectorAll('a[href="#guideDetails"]').forEach(a => a.addEventListener('click',() => {
+  on('goFeedback',() => {
     $('guideDetails').open = true;
-  }));
+    $('guideDetails').scrollIntoView({block:'start'});
+  });
   function loadHelp() {
+    if (questionOnly) {
+      loadAskBox().catch(() => {});
+      return;
+    }
     Promise.allSettled([loadGuide(),loadHabit(),loadPerfectMsgs(),loadSongs(),loadAskBox(),loadMockExamples()])
       .then(() => {
         questionMode(!!sheet?.result && sheet.mock && !sheet.parent);
         if (location.hash === '#habitDetails' && !sheet) goToHelp();
       });
   }
-  const owner = name => profile?.id ? 'account:' + profile.id : 'guest:' + name;
-  const draftKey = (name,ex) => 'hw-v3:' + JSON.stringify([owner(name),M.key(ex)]);
-  const recentKey = name => 'hw-latest-v3:' + owner(name);
+  const owner = () => 'account:' + profile.id;
+  const draftKey = ex => 'hw-v3:' + JSON.stringify([owner(),M.key(ex)]);
+  const recentKey = () => 'hw-latest-v3:' + owner();
   const read = key => { try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; } };
   const write = (key,data) => {
     try {
@@ -111,18 +118,18 @@
   function storeDraft() {
     const s = sheet;
     if (!hasWork(s)) return true;
-    const key = draftKey(s.name,s.ex);
+    const key = draftKey(s.ex);
     const saved = write(key,{answers:s.answers,reasons:s.reasons,times:s.times,mock:s.mock,parent:s.parent,pending:s.pending})
-      && write(recentKey(s.name),{key,selection:s.selection,label:s.ex.label});
+      && write(recentKey(),{key,selection:s.selection,label:s.ex.label});
     if (!saved) inform('이 브라우저에서는 초안을 저장할 수 없어요. 채점 전까지 이 화면을 유지해 주세요.');
     return saved;
   }
-  function forgetDraft(name,key) {
+  function forgetDraft(key) {
     write(key,null);
-    if (read(recentKey(name))?.key === key) write(recentKey(name),null);
+    if (read(recentKey())?.key === key) write(recentKey(),null);
   }
   function resumePrompt() {
-    const draft = student() && read(recentKey(student()));
+    const draft = student() && read(recentKey());
     $('restorePanel').hidden = !!sheet || !draft || !read(draft.key);
     if (!$('restorePanel').hidden) set('restoreText',draft.label + ' · 미제출 초안');
   }
@@ -163,7 +170,7 @@
     const available = [...new Set(catalog.filter(r => allowed(r.material)).map(r => r.material))].sort();
     const mine = (profile?.materials || []).filter(m => available.includes(m));
     const choices = mine.length && !expanded ? mine : available;
-    const previous = $('mSel').value, last = student() ? read('hw-recent:' + owner(student())) : null;
+    const previous = $('mSel').value, last = student() ? read('hw-recent:' + owner()) : null;
     $('mSel').replaceChildren();
     const mock = new Set(catalog.filter(r => r.category === '실전 모의고사').map(r => r.material));
     for (const [group, items] of [['교재',choices.filter(m => !mock.has(m))],['실전 모의고사',choices.filter(m => mock.has(m))]]) {
@@ -219,26 +226,8 @@
     }
     if (done) list.append(completed);
   }
-  async function guestLookup(restoring = false) {
-    if (profile) return;
-    const name = student(), v = ++guestVersion;
-    if (!name) { $('name').focus(); set('lookupMessage','이름을 먼저 입력해 주세요.'); return; }
-    $('lookup').disabled = true;
-    try {
-      const mine = await S.guestSets(name);
-      if (guestVersion !== v || name !== student() || profile) return;
-      assigned = mine || []; assignmentList();
-      if (restoring) { set('lookupMessage',''); return; }
-      set('lookupMessage',assigned.length ? '위에서 과제를 골라 주세요. 선생님께 확인번호를 받으면 로그인할 수 있어요.' :
-        '표시할 과제가 없어요. 확인번호가 있으면 로그인해 주세요.');
-      if (assigned.length) $('hwAssignments').scrollIntoView({block:'center'});
-    } catch {
-      if (guestVersion !== v) return;
-      if (restoring) throw Error('과제 목록을 불러오지 못했어요. 초안은 그대로 있어요. 연결을 확인하고 다시 이어서 풀어 주세요.');
-      set('lookupMessage',offline);
-    } finally { $('lookup').disabled = false; }
-  }
   async function inventory() {
+    if (!profile || S.profile?.id !== profile.id) return;
     const v = ++catalogVersion;
     $('chooseExercise').disabled = true;
     set('loadMessage','교재를 불러오는 중이에요.'); $('retryLoad').hidden = true;
@@ -267,35 +256,47 @@
     }
   }
   function changeProfile(next) {
-    const same = profile && next && next.name === profile.name;
-    const continuing = next && sheet && next.name === sheet.name;
-    ++guestVersion;
-    if (!same && !continuing && (profile || sheet || (next && student() !== next.name))) {
-      storeDraft(); reset(); $('askText').value = ''; updateQuestion();
+    const authorized = next?.id && next.name && next.id === S.profile?.id;
+    const same = authorized && profile?.id === next.id && profile.name === next.name;
+    ++catalogVersion;
+    if (!same) {
+      if (profile) storeDraft();
+      profile = null;
+      publicSets = []; catalog = []; assigned = []; expanded = false;
+      $('studentContent').hidden = true;
+      $('askText').value = ''; $('askFold').open = false;
+      $('mSel').replaceChildren(); $('cSel').replaceChildren(); $('secSel').replaceChildren();
+      $('startNo').value = $('endNo').value = '';
+      set('modeLabel',''); set('progressLabel',''); set('studentWrongCount',''); set('askMsg','');
+      reset();
     }
-    if (continuing && !same && hasWork(sheet)) forgetDraft(sheet.name,draftKey(sheet.name,sheet.ex));
+    $('chooseExercise').disabled = true;
+    if (!authorized) {
+      notify('grading-login-required');
+      return;
+    }
     profile = next;
-    if (continuing && !same) storeDraft();
-    $('restorePanel').hidden = true; set('restoreText','');
-    $('name').readOnly = !!next;
-    $('name').value = next?.name || '';
-    $('guestName').hidden = !!next;
-    if ($('linkedHomeworkNotice')) $('linkedHomeworkNotice').hidden = true;
-    if (linkedCode && !next && !sheet) S.prompt();
-    $('mSel').replaceChildren();
-    set('lookupMessage',''); expanded = false; assigned = next?.assignments || [];
-    if (!same) { publicSets = []; catalog = []; }
+    assigned = next.assignments || [];
+    if (!same) {
+      $('linkedHomeworkNotice').hidden = true;
+      $('studentContent').classList.toggle('question-only',questionOnly);
+      $('studentContent').hidden = false;
+      loadHelp();
+      notify('grading-ready');
+      if (questionOnly) {
+        $('askFold').open = true;
+        return;
+      }
+      partsReady = Promise.resolve().then(loadMockParts).catch(() => {});
+      goToHelp();
+    }
+    if (questionOnly) return;
     assignmentList();
     inventory().catch(() => {
+      if (profile !== next) return;
       $('chooseExercise').disabled = false; set('loadMessage',offline); $('retryLoad').hidden = false;
     });
-    if (continuing && !same) focus(sheet.result && target ? $('keepSave') : sheet.result ? $('result') : $('submitBtn'));
   }
-  on('name',() => {
-    ++guestVersion; assigned = []; assignmentList(); set('lookupMessage',''); resumePrompt();
-  },'input');
-  on('name',e => { if (e.key === 'Enter') guestLookup(); },'keydown');
-  on('lookup',() => guestLookup());
   on('retryLoad',() => inventory().catch(() => location.reload()));
   on('mSel',() => chapters(),'change'); on('cSel',chapterView,'change');
   on('tabRange',() => modeView('range')); on('tabSet',() => modeView('set'));
@@ -307,20 +308,22 @@
   on('loadBtn',() => open({material:$('mSel').value,chapter:$('cSel').value,
     start_no:$('startNo').value,end_no:$('endNo').value}));
   on('restoreDraft',() => {
-    const last = read(recentKey(student()));
+    if (!profile) return;
+    const last = read(recentKey());
     if (last) return open(last.selection,true);
   });
   on('deleteDraft',() => {
-    const name = student(), recent = read(recentKey(name));
+    if (!profile) return;
+    const recent = read(recentKey());
     if (recent && confirm('저장된 미제출 초안을 삭제할까요?')) {
-      forgetDraft(name,recent.key); resumePrompt();
+      forgetDraft(recent.key); resumePrompt();
     }
   });
   async function open(selection, resume = false, lastWrong = false) {
     if (sheet || sending || $('chooseExercise').disabled) return;
     error(''); inform('');
     const name = student();
-    if (!name) { $('name').focus(); return error('이름을 입력해 주세요.'); }
+    if (!name || S.profile?.id !== profile.id) return;
     if (!selection) return error('과제를 먼저 선택해 주세요.');
     if (asking) return;
     if ($('askText').value.trim() && !confirm('작성 중인 질문을 선택한 과제에 연결할까요?')) return;
@@ -329,7 +332,6 @@
     set('loadMessage','문항을 확인하고 있어요.');
     try {
       if (selection.set_code) {
-        if (resume && !profile && !sets.some(s => s.set_code === selection.set_code)) await guestLookup(true);
         selection = sets.find(s => s.set_code === selection.set_code);
         if (!selection) throw Error('등록 과제가 없어요. 과제 목록을 다시 확인해 주세요.');
       }
@@ -347,7 +349,7 @@
       }
       const ex = M.exercise(selection,numbers,meta);
       if (version !== v || name !== student()) return;
-      const draft = read(draftKey(name,ex));
+      const draft = read(draftKey(ex));
       // A registered set can load even when the separate textbook catalog is offline.
       // Keep timing fields from the draft so a retry sends the same answers and times.
       const mock = draft?.mock === true || Object.keys(draft?.times || {}).length > 0 ||
@@ -371,17 +373,15 @@
       $('hwClassRank').replaceChildren();
     }
     $('submittedAnswers').open = false; $('answerReview').replaceChildren();
-    $('keepForm').classList.remove('show');
-    $('keepNote').value = ''; set('keepFormMsg','');
-    $('keepExtra').open = false;
-    target = null; askingNo = null; savedNotes.clear();
+    $('correctQuestions').open = false;
+    $('wrongQuestions').replaceChildren(); $('correctNumbers').replaceChildren();
+    selectedChip = null; askingNo = null;
     $('askMsg').style.display = 'none';
     questionMode(false); error('');
   }
   function reset() {
     ++version; sheet = null; clearResult();
     $('omr').replaceChildren(); $('partGrid').replaceChildren();
-    $('keepChips').replaceChildren(); $('keepCorrectChips').replaceChildren();
     set('studentSelection',''); set('scoreLabel',''); set('wrongList','');
     $('chooseExercise').disabled = false; $('chooseExercise').hidden = false;
     $('activeSelection').hidden = true; $('hwProgress').hidden = true;
@@ -389,13 +389,18 @@
     assignmentList(); resumePrompt();
   }
   function abandonExtras() {
-    const hasText = $('askText').value.trim() || $('keepNote').value.trim();
-    if (hasText && !confirm('보내지 않은 질문이나 저장하지 않은 메모를 지우고 이동할까요?')) return false;
-    $('askText').value = ''; $('keepNote').value = '';
+    if ($('askText').value.trim() && !confirm('보내지 않은 질문을 지우고 이동할까요?')) return false;
+    $('askText').value = '';
     return true;
   }
+  // The parent app checks this before replacing the iframe on hash navigation.
+  window.canLeaveGrading = () => {
+    if (sending || asking) return false;
+    if (!storeDraft() && !confirm('답안 초안을 저장할 수 없어요. 그래도 이동할까요?')) return false;
+    return abandonExtras();
+  };
   on('changeExercise',() => {
-    if (sending || saving || asking) return;
+    if (sending || asking) return;
     if (hasWork(sheet)) {
       const saved = storeDraft();
       if (!confirm(saved ? '과제를 변경할까요? 이 탭에서 다시 열면 초안을 이어서 풀 수 있어요.' :
@@ -530,19 +535,21 @@
     sumTimes(); storeDraft();
   },'input');
   function requireLogin() {
-    if (profile || S.profile) { storeDraft(); S.expire(); }
-    S.prompt();
-    throw Object.assign(Error('확인번호로 로그인한 뒤 다시 시도해 주세요.'),{needsLogin:true});
+    if (profile) { storeDraft(); S.expire(); }
+    else notify('grading-login-required');
+    throw Object.assign(Error('다시 로그인해 주세요.'),{needsLogin:true});
   }
   async function post(body) {
+    const account = profile?.id;
+    if (!account || account !== S.profile?.id || student() !== body.student_name) requireLogin();
     const payload = S.withSession(body);
-    // Never fall back to an anonymous submission after losing a signed-in session.
-    if (profile && (!profile.id || S.profile?.id !== profile.id || !payload.session_token)) requireLogin();
+    if (!payload.session_token) requireLogin();
     const res = await fetch(window.SUPABASE_URL + '/functions/v1/study-grade-v2',{
       method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer ' + window.SUPABASE_ANON_KEY},
       signal:window.AbortSignal?.timeout?.(35000),body:JSON.stringify(payload)
     });
     const result = await res.json().catch(() => null);
+    if (profile?.id !== account || S.profile?.id !== account) throw Error('로그인한 학생이 바뀌었어요.');
     if (res.status === 401) requireLogin();
     if (!res.ok || !result) throw Error(result?.error || offline);
     return result;
@@ -576,9 +583,10 @@
           (s.required && !response.reasoning_saved)) throw Error('제출 결과를 확인하지 못했어요. 같은 답안으로 다시 시도해 주세요.');
       s.result = {...response,items:thoughts ? Reasons.receipt(thoughts.items,s.answers,s.parent) : []};
       s.pending = null;
-      forgetDraft(s.name,draftKey(s.name,s.ex));
-      write('hw-recent:' + owner(s.name),{material:s.ex.material,chapter:s.ex.chapter});
+      forgetDraft(draftKey(s.ex));
+      write('hw-recent:' + owner(),{material:s.ex.material,chapter:s.ex.chapter});
       showResult(s);
+      notify('grading-refresh');
       showStanding(s);
       if (profile && (response.set_code || s.ex.set_code)) S.refresh().catch(() => {});
     } catch (err) {
@@ -627,9 +635,8 @@
     if (!wrong.length) $('wrongList').append(element('b','perfect-msg',pick(s.parent ? RETRY_PERFECT_MSGS : PERFECT_MSGS)));
     $('retryBtn').hidden = !wrong.length;
     $('reasonReceipt').hidden = !s.required;
-    $('keepHeading').hidden = $('keepLead').hidden = !wrong.length;
-    $('keepExtra').hidden = wrong.length === total;
-    $('keepChips').replaceChildren(); $('keepCorrectChips').replaceChildren();
+    $('correctQuestions').hidden = wrong.length === total;
+    $('correctQuestions').open = !wrong.length;
     for (const [i,{question_no:n,is_plus}] of s.rows.entries()) {
       const correct = !wrong.includes(n);
       const item = element('div',correct ? '' : 'review-wrong');
@@ -637,11 +644,11 @@
       item.append(element('span','',questionNo),element('strong','',['①','②','③','④','⑤'][s.answers[i]-1]),
         element('span','',correct ? '정답' : '오답'));
       $('answerReview').append(item);
-      const chip = element('button','keep-chip',is_plus ? '이감+' : String(n));
+      const chip = element('button','question-number',is_plus ? '이감+' : String(n));
       chip.type = 'button'; chip.setAttribute('aria-pressed','false');
-      chip.setAttribute('aria-label',(is_plus ? '이감+' : n + '번') + ' 메모 또는 질문');
-      chip.addEventListener('click',() => selectQuestion(n,correct,chip));
-      $(correct ? 'keepCorrectChips' : 'keepChips').append(chip);
+      chip.setAttribute('aria-label',(is_plus ? '이감+' : n + '번') + ' 질문하기');
+      chip.addEventListener('click',() => selectQuestion(n,chip));
+      $(correct ? 'correctNumbers' : 'wrongQuestions').append(chip);
     }
     if (!wrong.length) renderSong(); else display('songCard',false);
     updateQuestion(); questionMode(s.mock && !s.parent);
@@ -649,73 +656,33 @@
     $('result').focus({preventScroll:true}); $('result').scrollIntoView({block:'start'});
   }
   function again(retry) {
-    if (!sheet?.result || sending || saving || asking || !abandonExtras()) return;
+    if (!sheet?.result || sending || asking || !abandonExtras()) return;
     begin(sheet,retry ? sheet.result : null);
     if (retry) storeDraft();
   }
   on('retryBtn',() => again(true)); on('againBtn',() => again(false));
-  function closeQuestion(force = false) {
-    if (!force && (saving || ($('keepNote').value.trim() && !confirm('저장하지 않은 메모를 지울까요?')))) return false;
-    if (target) {
-      target.chip.classList.remove('on');
-      target.chip.setAttribute('aria-pressed','false');
-    }
-    target = null; $('keepForm').classList.remove('show'); $('keepNote').value = '';
-    return true;
+  function selectQuestion(number,chip) {
+    if (!sheet?.result || asking) return;
+    if (number && askingNo !== number && $('askText').value.trim() &&
+        !confirm('작성 중인 질문을 이 문항에 연결할까요?')) return;
+    selectedChip?.setAttribute('aria-pressed','false');
+    selectedChip = chip;
+    selectedChip?.setAttribute('aria-pressed','true');
+    askingNo = number;
+    $('askMsg').style.display = 'none';
+    updateQuestion();
+    $('askFold').open = true; focus($('askText'));
   }
-  function selectQuestion(n,correct,chip) {
-    if (!sheet?.result || saving || target?.no === n || !closeQuestion()) return;
-    target = {no:n,correct,chip};
-    chip.classList.add('on'); chip.setAttribute('aria-pressed','true');
-    const saved = savedNotes.has(n);
-    set('keepTopic',chip.textContent + (chip.textContent === '이감+' ? '' : '번') + (correct ? ' · 맞았지만 헷갈렸던 문제' : ' · 오답'));
-    $('keepSave').hidden = $('keepNote').hidden = $('keepNoteHelp').hidden = saved;
-    set('keepFormMsg',saved ? '보관함에 담은 문항이에요.' : '');
-    $('keepForm').classList.add('show');
-    focus(saved ? $('keepAsk') : $('keepNote'));
-  }
-  on('keepCancel',() => closeQuestion());
-  on('keepSave',async () => {
-    const s = sheet, t = target;
-    if (!s?.result || !t || saving || savedNotes.has(t.no)) return;
-    if (!profile || profile.name !== s.name) {
-      set('keepFormMsg','보관함에 담으려면 채점할 때 쓴 이름과 확인번호로 로그인해 주세요.');
-      S.prompt(); return;
-    }
-    if ($('keepNote').value.length > 500) {
-      set('keepFormMsg','메모를 500자 이내로 줄여 주세요.'); focus($('keepNote')); return;
-    }
-    saving = true;
-    const controls = ['keepSave','keepNote','keepCancel','keepAsk','againBtn','retryBtn','changeExercise'];
-    controls.forEach(id => $(id).disabled = true); set('keepSave','담는 중…');
-    try {
-      const payload = M.note(s.ex,s.rows,s.result,s.name,t.no,t.correct,!!s.parent,$('keepNote').value);
-      const response = await S.call(payload);
-      if (sheet !== s || target !== t) return;
-      if (!response.ok) throw Error(response.data?.error || offline);
-      savedNotes.add(t.no); t.chip.classList.add('done');
-      closeQuestion(true); set('keepFormMsg','보관함에 담았어요.');
-    } catch (err) {
-      if (s === sheet) set('keepFormMsg',requestError(err));
-    } finally {
-      saving = false; controls.forEach(id => $(id).disabled = false); set('keepSave','보관함에 담기');
-    }
-  });
+  on('clearQuestion',() => selectQuestion(null,null));
   function questionLabel() {
     if (!sheet) return '';
     return M.label(sheet.ex,!!sheet.parent) + (askingNo ? ' · ' + askingNo + '번' : '');
   }
   function updateQuestion() {
+    $('clearQuestion').hidden = !askingNo;
     set('questionScope',questionLabel());
     set('askCount',$('askText').value.length + ' / 1000');
   }
-  on('keepAsk',() => {
-    if (!target || asking) return;
-    if (askingNo !== target.no && $('askText').value.trim() &&
-        !confirm('작성 중인 질문을 이 문항에 연결할까요?')) return;
-    askingNo = target.no; updateQuestion();
-    $('askFold').open = true; focus($('askText'));
-  });
   on('askText',updateQuestion,'input');
   on('askBtn',async () => {
     const name = sheet?.name || student(), question = $('askText').value.trim();
@@ -724,7 +691,7 @@
       $('askMsg').className = 'msg ' + (ok ? 'ok' : 'err');
       set('askMsg',text); display('askMsg',true);
     }
-    if (!name) { message('이름을 먼저 입력해 주세요.'); $('name').focus(); return; }
+    if (!name || !profile) return;
     if (!question) return message('질문 내용을 입력해 주세요.');
     const s = sheet;
     asking = true;
@@ -734,6 +701,7 @@
       await post({type:'question',student_name:name,question,label:questionLabel(),
         submission_id:s?.result?.submission_id || null,question_no:askingNo});
       if (sheet !== s || student() !== name) return;
+      selectedChip?.setAttribute('aria-pressed','false'); selectedChip = null;
       $('askText').value = ''; askingNo = null; updateQuestion(); message(ASK_DONE,true);
     } catch (err) {
       if (sheet === s) message(requestError(err));
@@ -746,30 +714,22 @@
     if (document.hidden) { hiddenSince = Date.now(); storeDraft(); }
     else if (hiddenSince && Date.now()-hiddenSince >= 60000) {
       hiddenSince = 0;
-      if (!sheet && !$('askText').value.trim()) loadHelp();
+      if (profile && !sheet && !$('askText').value.trim()) loadHelp();
       // Never rebuild a live answer sheet or its time fields on resume.
     }
   });
   window.addEventListener('pagehide',storeDraft);
   window.addEventListener('beforeunload',e => {
-    if (!storeDraft() || $('askText').value.trim() || $('keepNote').value.trim()) {
+    if (!storeDraft() || $('askText').value.trim()) {
       e.preventDefault(); e.returnValue = '';
     }
   });
   async function start() {
-    modeView('range'); goToHelp(); loadHelp();
+    modeView('range');
+    $('studentContent').hidden = true;
     $('chooseExercise').disabled = true;
-    await S.mount({onChange:changeProfile,onUnavailable:() => {
-      $('chooseExercise').disabled = true;
-      set('loadMessage','위에서 로그인 상태를 다시 확인해 주세요.');
-    },onBeforeLogout:async () => {
-      if (sending || saving || asking) return false;
-      if (!storeDraft() && !confirm('답안 초안을 저장할 수 없어요. 그래도 로그아웃할까요?')) return false;
-      return abandonExtras();
-    }});
+    await S.mount({required:true,onChange:changeProfile,
+      onUnavailable:() => changeProfile(null),onBeforeLogout:window.canLeaveGrading});
   }
-  start().catch(err => {
-    $('chooseExercise').disabled = false; set('loadMessage',requestError(err));
-    $('retryLoad').hidden = false; on('retryLoad',() => location.reload());
-  });
+  start().catch(() => changeProfile(null));
 })();

@@ -43,32 +43,34 @@ class Item {
   checkValidity(){return true;}
   focus(){} scrollIntoView(){}
 }
-async function harness({storage=new Map(),assigned=[],signedIn=false,missingCatalog=false,search='',dashboard}={}){
+async function harness({storage=new Map(),assigned=[],signedIn=true,missingCatalog=false,search='',hash='',dashboard,account='ID'}={}){
   const html=source('homework.html');
   const nodes=Object.fromEntries([...html.matchAll(/<([a-z0-9]+)[^>]*?\bid="([^"]+)"/g)].map(m=>[m[2],new Item(m[1])]));
-  const $=id=>nodes[id], document=new Item('document'), posted=[], notes=[];
+  const $=id=>nodes[id], document=new Item('document'), posted=[], messages=[];
   $('omrWrap').append($('omr'),$('partGrid'),$('submitBtn'));
   document.getElementById=$;
   document.createElement=tag=>new Item(tag);
   document.createDocumentFragment=()=>new Item('fragment');
   document.querySelector=()=>new Item();
   let fail=false;
-  const events={refresh:0,prompt:0};
+  const events={refresh:0,catalog:0};
   const session={
-    profile:signedIn?{name:'테스트',id:'ID',assignments:assigned,materials:[]}:null,
-    canShowMaterial:()=>true, catalog:async()=>missingCatalog ? {error:Error('offline')} : {data:catalog},guestSets:async()=>assigned, publicSets:async()=>[],
+    profile:signedIn?{name:'테스트',id:account,assignments:assigned,materials:[]}:null,
+    canShowMaterial:()=>true, catalog:async()=>{events.catalog++;return missingCatalog ? {error:Error('offline')} : {data:catalog}}, publicSets:async()=>[],
     numbers:async()=>({data:[{question_no:3},{question_no:7}]}),
-    mount:async options=>{session.onChange=options.onChange;options.onChange(session.profile);},
+    mount:async options=>{events.required=options.required;session.onChange=options.onChange;options.onChange(session.profile);},
     refresh:async()=>{events.refresh++;return session.profile;},
-    expire:()=>{session.profile=null;session.onChange(null);}, prompt:()=>events.prompt++,
-    withSession:body=>session.profile?{...body,session_token:'fixture'}:body,call:async body=>{notes.push(body);return {ok:true};}
+    expire:()=>{session.profile=null;session.onChange(null);},
+    withSession:body=>session.profile?{...body,session_token:'fixture'}:body
   };
   const window=new Item('window');
   Object.assign(window,{
-    window,document,crypto,URLSearchParams,location:{hash:'',search},confirm:()=>true,
+    window,self:window,frameElement:{id:'gradeFrame'},document,crypto,URLSearchParams,
+    top:{},parent:{postMessage({type},origin){assert.equal(origin,'https://example.test');messages.push(type)}},
+    location:{hash,search:'?embedded=1'+(search?'&'+search.slice(1):''),origin:'https://example.test'},confirm:()=>true,
     LearnAPI:dashboard && {call:dashboard},
     navigator:{userAgent:''},StudentSession:session,
-    sessionStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    sessionStorage:storage&&{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     MutationObserver:class{observe(){}},
     Option:class extends Item{constructor(text,value){super('option');this.value=value;this.textContent=text;}},
     fetch:async (_,options)=>{
@@ -85,12 +87,20 @@ async function harness({storage=new Map(),assigned=[],signedIn=false,missingCata
   for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],window);
   vm.runInContext(source('student-ui.js'),window);
   await new Promise(resolve=>setImmediate(resolve));
-  const inputName=async()=>{
-    $('name').value='테스트';await $('name').emit('input'); await $('lookup').click();
-  };
   const mark=async (index,answer)=>$('omr').emit('click',$('omr').children[index].querySelectorAll('.bubble')[answer-1]);
-  return {$,posted,notes,document,inputName,mark,storage,events,session,failNext:()=>{fail=true;}};
+  return {$,posted,messages,document,window,mark,storage,events,session,failNext:()=>{fail=true;}};
 }
+test('direct homework URLs immediately return to the signed-in app and preserve the assignment or question link',()=>{
+  const boot=source('homework.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+  for(const [search,hash,dest] of [
+    ['','','/app#grading'],['','#askFold','/app#ask'],['?embedded=1&set=a%20b%2Fc','','/app#grading/a%20b%2Fc']
+  ]){
+    const redirected=[],window={};
+    window.self=window.top=window;
+    vm.runInNewContext(boot,{window,URLSearchParams,location:{hash,search,replace:url=>redirected.push(url)}});
+    assert.deepEqual(redirected,[dest]);
+  }
+});
 test('app link opens only the requested assignment and shows its own first-attempt rank',async()=>{
   const second={...task,set_code:'월 과제',title:'해당 과제'};
   const calls=[];
@@ -107,6 +117,10 @@ test('app link opens only the requested assignment and shows its own first-attem
   assert.equal($('studentSelection').textContent,second.title);
   await app.mark(0,1);await app.mark(1,2);await $('submitBtn').click();
   assert.equal(app.posted[0].set_code,second.set_code);
+  assert.equal(app.posted[0].session_token,'fixture');
+  assert.deepEqual(app.messages,['grading-ready','grading-refresh']);
+  assert.equal($('studentContent').hidden,false);
+  assert.equal(app.events.required,true);
   assert.deepEqual(calls,['dashboard']);
   assert.equal($('hwStanding').hidden,false);
   const results=$('hwClassRank').children;
@@ -120,17 +134,23 @@ test('app link opens only the requested assignment and shows its own first-attem
   assert.equal($('omr').children.length,0);
   assert.equal($('hwStanding').hidden,true);
 });
-test('unknown links, guest lookup, and unlinked work never disclose a class rank',async()=>{
+test('unknown links, signed-out requests and unlinked work never disclose a class rank',async()=>{
   const signed=await harness({assigned:[task],signedIn:true,search:'?set=unknown'});
   assert.equal(signed.$('omr').children.length,0);
   assert.match(signed.$('linkedHomeworkNotice').textContent,/열 수 없어요/);
   let calls=0;
   const dashboard=async()=>{calls++;return {items:[{kind:'homework',set_code:task.set_code,result:{rank:null}}]};};
-  const guest=await harness({assigned:[task],search:'?set=TEST',dashboard});
-  assert.equal(guest.events.prompt,1);
-  assert.equal(guest.$('omr').children.length,0);
-  await guest.inputName();await guest.$('hwAssignmentList').children[0].click();
-  await guest.mark(0,1);await guest.mark(1,2);await guest.$('submitBtn').click();
+  const locked=await harness({assigned:[task],signedIn:false,search:'?set=TEST',dashboard});
+  assert.equal(locked.events.required,true);
+  assert.equal(locked.events.catalog,0);
+  assert.deepEqual(locked.messages,['grading-login-required']);
+  assert.equal(locked.$('studentContent').hidden,true);
+  assert.equal(locked.$('chooseExercise').disabled,true);
+  assert.equal(locked.$('omr').children.length,0);
+  assert.equal(locked.$('hwAssignmentList').children.length,0);
+  locked.$('askText').value='로그인 전';
+  await locked.$('askBtn').click();await locked.$('submitBtn').click();
+  assert.equal(locked.posted.length,0);
   assert.equal(calls,0);
   const app=await harness({assigned:[task],signedIn:true,search:'?set=TEST',dashboard});
   await app.mark(0,1);await app.mark(1,2);await app.$('submitBtn').click();
@@ -156,7 +176,7 @@ test('failed or late rank lookups cannot interrupt grading or fill the next atte
 });
 test('registered mock survives a tab return, reload, failed post and retry without duplicating the attempt ID',async()=>{
   const first=await harness({assigned:[task]});
-  await first.inputName();const $=first.$;
+  const $=first.$;
   await $('hwAssignmentList').children[0].click();
   assert.equal($('chooseExercise').hidden,true);
   assert.equal($('omr').children.length,2);
@@ -167,7 +187,7 @@ test('registered mock survives a tab return, reload, failed post and retry witho
   first.document.hidden=false;await first.document.emit('visibilitychange');
   assert.equal(field.value,'12');
   const next=await harness({storage:first.storage,assigned:[task]});
-  await next.inputName(); const ui=next.$;
+  const ui=next.$;
   assert.equal(ui('restorePanel').hidden,false);await ui('restoreDraft').click();
   assert.equal(ui('partGrid').querySelector('input').value,'12');
   assert.equal(ui('omr').querySelectorAll('.bubble.on').length,2);
@@ -177,8 +197,8 @@ test('registered mock survives a tab return, reload, failed post and retry witho
   assert.equal(next.posted[0].request_id,next.posted[1].request_id);
   assert.equal(next.posted[1].part_times['비문학 1'],12);
   assert.equal(ui('omrWrap').style.display,'none');
-  assert.equal(ui('keepChips').children[0].textContent,'7');
-  assert.equal(ui('keepCorrectChips').children[0].textContent,'3');
+  assert.equal(ui('wrongQuestions').children[0].textContent,'7');
+  assert.equal(ui('correctNumbers').children[0].textContent,'3');
   await ui('retryBtn').click(); assert.equal(ui('omr').children.length,1);
   assert.equal(ui('partWrap').style.display,'none');
   await next.mark(0,4);await ui('submitBtn').click();
@@ -186,15 +206,37 @@ test('registered mock survives a tab return, reload, failed post and retry witho
   assert.deepEqual(next.posted[2].retry_questions,[7]); assert.equal(next.posted[2].parent_id,mockID);
   assert.equal(next.posted[2].part_times,undefined);
 });
-test('signed-in assignment saves only the selected graded question and sends the linked source',async()=>{
-  const app=await harness({assigned:[task],signedIn:true}),$=app.$;
+test('selecting a right or wrong answer opens a linked question and supports clearing it',async()=>{
+  const app=await harness({assigned:[task]}),$=app.$;
   await $('hwAssignmentList').children[0].click();
   await app.mark(0,1);await app.mark(1,2);await $('submitBtn').click();
-  await $('keepCorrectChips').children[0].click();$('keepNote').value='모의 메모';await $('keepSave').click();
-  assert.equal(app.notes[0].submission_id,mockID);assert.equal(app.notes[0].question_no,3);
-  assert.equal(app.notes[0].was_correct,true);assert.equal(app.notes[0].source_label,task.title);
-  await $('keepChips').children[0].click();await $('keepAsk').click();$('askText').value='모의 질문';await $('askBtn').click();
+  const correct=$('correctNumbers').children[0],wrong=$('wrongQuestions').children[0];
+  await correct.click();assert.equal($('askFold').open,true);
+  assert.equal(correct['aria-pressed'],'true');
+  assert.equal($('questionScope').textContent,task.title+' · 3번');
+  await $('clearQuestion').click();
+  assert.equal(correct['aria-pressed'],'false');
+  assert.equal($('questionScope').textContent,task.title);
+  await wrong.click();
+  $('askText').value='모의 질문';await $('askBtn').click();
   assert.equal(app.posted[1].label,task.title+' · 7번');assert.equal(app.posted[1].submission_id,mockID);
+  assert.equal(app.posted[1].question_no,7);assert.equal(app.posted[1].session_token,'fixture');
+  assert.equal(wrong['aria-pressed'],'false');assert.equal($('clearQuestion').hidden,true);
+  assert.equal($('askText').value,'');
+});
+test('standalone student questions and unsent text are protected by the parent leave guard',async()=>{
+  const app=await harness({hash:'#askFold'}),$=app.$;
+  assert.equal($('askFold').open,true);
+  assert.equal($('studentContent').classList.contains('question-only'),true);
+  assert.equal(app.events.catalog,0);
+  $('askText').value='개념 질문';
+  app.window.confirm=()=>false;
+  assert.equal(app.window.canLeaveGrading(),false);
+  assert.equal($('askText').value,'개념 질문');
+  await $('askBtn').click();
+  assert.equal(app.posted[0].question,'개념 질문');
+  assert.equal(app.posted[0].submission_id,null);assert.equal(app.posted[0].question_no,null);
+  assert.equal(app.window.canLeaveGrading(),true);
 });
 test('a returning signed-in student can open a prior submission’s wrong numbers only',async()=>{
   const prior={...task,status:'retry',retry_parent:{submission_id:crypto.randomUUID(),wrong_questions:[7],items:[]}};
@@ -207,11 +249,13 @@ test('a returning signed-in student can open a prior submission’s wrong number
 test('PIN-protected work keeps drafts out of the anonymous view on the same device',async()=>{
   const auth=await harness({signedIn:true,assigned:[task]});
   await auth.$('hwAssignmentList').children[0].click();await auth.mark(0,1);
-  const guest=await harness({storage:auth.storage,assigned:[task]});
-  await guest.inputName();
-  assert.equal(guest.$('restorePanel').hidden,true);
-  await guest.$('hwAssignmentList').children[0].click();
-  assert.equal(guest.$('omr').querySelectorAll('.bubble.on').length,0);
+  const locked=await harness({storage:auth.storage,assigned:[task],signedIn:false});
+  assert.equal(locked.$('restorePanel').hidden,true);
+  assert.equal(locked.$('studentContent').hidden,true);
+  const other=await harness({storage:auth.storage,assigned:[task],account:'OTHER'});
+  assert.equal(other.$('restorePanel').hidden,true);
+  await other.$('hwAssignmentList').children[0].click();
+  assert.equal(other.$('omr').querySelectorAll('.bubble.on').length,0);
   const again=await harness({storage:auth.storage,signedIn:true,assigned:[task]});
   assert.equal(again.$('restorePanel').hidden,false);await again.$('restoreDraft').click();
   assert.equal(again.$('omr').querySelectorAll('.bubble.on').length,1);
@@ -257,61 +301,57 @@ test('expired account never submits as a guest and the same student can restore 
   app.session.withSession=body=>body;
   await $('submitBtn').click();
   assert.equal(app.posted.length,0);
-  assert.equal(app.events.prompt,1);
+  assert.deepEqual(app.messages,['grading-ready','grading-login-required']);
+  assert.equal($('studentContent').hidden,true);
+  assert.equal($('omr').children.length,0);
   assert.equal($('submitBtn').disabled,false);
   const again=await harness({storage:app.storage,signedIn:true,assigned:[task]});
   assert.equal(again.$('restorePanel').hidden,false);
   await again.$('restoreDraft').click();
   assert.equal(again.$('omr').querySelectorAll('.bubble.on').length,2);
 });
-test('notes limit matches the service and does not truncate a pasted or restored draft',async()=>{
-  assert.match(source('homework.html'),/id="keepNote" maxlength="500"/);
-  const app=await harness({signedIn:true,assigned:[task]}),$=app.$;
+test('missing browser storage permits authenticated grading and warns before discarding unsaved work',async()=>{
+  const app=await harness({assigned:[task],storage:null}),$=app.$;
   await $('hwAssignmentList').children[0].click();
-  await app.mark(0,1);await app.mark(1,3);await $('submitBtn').click();
-  await $('keepChips').children[0].click();
-  $('keepNote').value='가'.repeat(501);await $('keepSave').click();
-  assert.equal(app.notes.length,0);assert.equal($('keepNote').value.length,501);
-  assert.match($('keepFormMsg').textContent,/500/);
-  $('keepNote').value='가'.repeat(500);await $('keepSave').click();
-  assert.equal(app.notes[0].note.length,500);
+  await app.mark(0,1);await app.mark(1,3);
+  assert.match($('draftMessage').textContent,/저장할 수 없어요/);
+  app.window.confirm=()=>false;
+  assert.equal(app.window.canLeaveGrading(),false);
+  await $('submitBtn').click();
+  assert.equal(app.posted[0].session_token,'fixture');
+  assert.equal(app.window.canLeaveGrading(),true);
 });
 test('a stale page or missing session script leaves answers intact and opens the fresh link separately',()=>{
   const html=source('homework.html');
-  for(const missing of ['session','jumpMissing','keepNoteHelp','chooseExercise']){
+  for(const missing of ['session','jumpMissing','wrongQuestions','chooseExercise']){
     const nodes=Object.fromEntries([...html.matchAll(/<([a-z0-9]+)[^>]*?\bid="([^"]+)"/g)].map(m=>[m[2],new Item(m[1])]));
     delete nodes[missing];
     const answer=new Item('button');answer.className='bubble on';
-    nodes.omr.append(answer);nodes.keepNote.value='이전 초안';
-    nodes.studentContent.prepend=item=>nodes.studentContent.children.unshift(item);
-    const context={document:{getElementById:id=>nodes[id],createElement:tag=>new Item(tag)},
+    nodes.omr.append(answer);nodes.askText.value='이전 질문';
+    const body=new Item('body');body.prepend=item=>body.children.unshift(item);
+    const context={self:{},top:{},frameElement:{id:'gradeFrame'},URLSearchParams,location:{search:'?embedded=1'},document:{body,getElementById:id=>nodes[id],createElement:tag=>new Item(tag)},
       loadMockParts:()=>{},HomeworkModel:{exercise(){}},StudentReasons:{fields(){}},PpajakReasoningCore:{isTarget(){}},
       StudentSession:missing==='session'?undefined:{mount(){assert.fail('should not mount');},catalog(){},withSession(){}}};
     context.window=context;
     vm.runInNewContext(source('student-ui.js'),context);
-    const alert=nodes.studentContent.children[0];
+    const alert=body.children[0];
     assert.equal(alert.role,'alert');assert.equal(alert.children[0].target,'_blank');
-    assert.match(alert.children[0].href,/^\/homework\?refresh=/);
+    assert.equal(alert.children[0].href,'/app#grading');
     assert.equal(nodes.omr.children[0],answer);assert.equal(answer.className,'bubble on');
-    assert.equal(nodes.keepNote.value,'이전 초안');
+    assert.equal(nodes.askText.value,'이전 질문');
   }
 });
-test('guest reconnect retries the saved assignment without a misleading missing-assignment error',async()=>{
-  const a=await harness({assigned:[task]});
-  await a.inputName();await a.$('hwAssignmentList').children[0].click();await a.mark(0,2);
-  const b=await harness({assigned:[task],storage:a.storage}),$=b.$;
-  $('name').value='테스트';await $('name').emit('input');
-  b.session.guestSets=async()=>{throw TypeError('fixture offline');};
-  await $('restoreDraft').click();
-  assert.match($('err').textContent,/연결/);
-  assert.doesNotMatch($('err').textContent,/과제가 없/);
-  assert.equal($('restorePanel').hidden,false);
-  assert.equal($('chooseExercise').disabled,false);
-  b.session.guestSets=async()=>[task];
-  await $('restoreDraft').click();
-  assert.equal($('progressCount').textContent,'답 1/2');
-  assert.equal($('studentAnswerProgress').style.width,'50%');
-  assert.equal($('omr').querySelectorAll('.bubble.on').length,1);
+test('account change during a draft removes the old answer sheet and question',async()=>{
+  const a=await harness({assigned:[task]}),$=a.$;
+  await $('hwAssignmentList').children[0].click();await a.mark(0,2);
+  $('askText').value='이전 학생 질문';
+  a.session.profile={id:'next',name:'다른 학생',assignments:[],materials:[]};
+  a.session.onChange(a.session.profile);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal($('restorePanel').hidden,true);
+  assert.equal($('omr').children.length,0);
+  assert.equal($('askText').value,'');
+  assert.equal($('hwAssignmentList').children.length,0);
 });
 test('partial reconnect preserves mock times and idempotency after an uncertain response, even on double click',async()=>{
   const a=await harness({assigned:[task],signedIn:true});

@@ -124,8 +124,6 @@
 .admin-page .preview.err { color:#b23b36; border-color:#e2b7b4; }
 .admin-page .note-card { border-color:var(--line); border-left-color:var(--blue); background:#f8f9fc; border-radius:9px; }
 .admin-page .ans-wrap { overflow-x:auto; }
-.admin-page .nb-item { background:#f8f9fc; border-radius:10px; border-color:var(--line); }
-.admin-page #nbAdminLive { width:17px; min-height:17px; accent-color:var(--blue); }
 .admin-page input[type="checkbox"],.admin-page input[type="radio"] { width:17px; min-height:17px; height:17px; padding:0; accent-color:var(--blue); vertical-align:middle; flex-shrink:0; }
 .admin-page .toast { color:#fff; background:#232733; border-radius:10px; box-shadow:0 6px 22px #0002; max-width:calc(100vw - 32px); text-align:center; }
 .admin-page #loginView { max-width: 27rem; margin: 0 auto; padding-top: clamp(.5rem, 4vh, 3rem); }
@@ -158,8 +156,6 @@
   .admin-group-heading p { margin-top: .25rem; }
   .admin-tool-list > .faq-item > .faq-body { padding: 1rem !important; }
   .admin-page .faq-body .set-item { align-items:flex-start; padding:13px; gap:10px; }
-  .admin-page .faq-body [style*="grid-template-columns:1fr auto auto"] { grid-template-columns:minmax(0,1fr) auto !important; }
-  .admin-page .faq-body [style*="grid-template-columns:1fr auto auto"] > select { grid-column:1/-1; }
   .admin-page .faq-body [style*="grid-template-columns:1fr 1fr"] { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; }
   .admin-page .faq-body [style*="grid-template-columns:1fr auto"] { grid-template-columns:minmax(0,1fr) auto; }
 }
@@ -263,7 +259,6 @@
 #pinDialog h2 { font-size:1.19rem; margin-bottom:1.2rem; }
 #pinDialog .admin-subactions { margin:1rem 0 0; justify-content:flex-end; }
 #pinDialog .admin-subactions button { min-height:46px; }
-#pinClear { margin-right:auto; }
 #pinEntry { font-size:1.12rem; letter-spacing:.25rem; }
 #pinDialog .admin-help { margin-top:.6rem; }
 #legacyNames:empty { display:none; }

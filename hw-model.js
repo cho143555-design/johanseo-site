@@ -103,12 +103,5 @@
     if (body.reasoning) request.reasoning = {...body.reasoning,request_id:id};
     return {request,pending:{id,signature}};
   }
-  function note(ex, rows, result, student, no, correct, retry, memo) {
-    if (!result?.submission_id || !rows.some(r => r.question_no === no) ||
-        result.wrong_questions.includes(no) === correct) throw Error('이번 채점 결과에서 문항을 골라 주세요.');
-    return {action:'save',student_name:student,submission_id:result.submission_id,
-      question_no:no,material:ex.material || '(과제)',chapter:ex.chapter || ex.set_code || '',
-      section:ex.section || '',source_label:label(ex,retry),was_correct:correct,note:memo.trim()};
-  }
-  return {range,sectionNumbers,exercise,key,label,activeRows,progress,grade,prepare,note};
+  return {range,sectionNumbers,exercise,key,label,activeRows,progress,grade,prepare};
 });

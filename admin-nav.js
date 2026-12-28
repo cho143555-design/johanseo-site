@@ -7,11 +7,11 @@
   if (!tools || !nav) return;
 
   const groups = [
-    { id: 'admin-class', name: '기록과 질문', description: '풀이 근거와 채점 내역, 미답변 질문을 확인합니다.', controls: ['subFilter', 'qList', 'nbAdminList', 'rpName', 'stSel'] },
+    { id: 'admin-class', name: '기록과 질문', description: '풀이 근거와 채점 내역, 미답변 질문을 확인합니다.', controls: ['subFilter', 'qList', 'rpName', 'stSel'] },
     { id: 'admin-students', name: '학생과 과제', description: '학생별 교재를 정하고, 과제를 내고 확인하세요.', controls: ['stuName', 'bkMaterial', 'setList'] },
     { id: 'admin-materials', name: '교재 관리', description: '교재와 정답, 직접 만든 학습지를 관리하세요.', controls: ['matList', 'bulkText', 'edMat', 'setCode'] },
     { id: 'admin-home', name: '홈페이지 편집', description: '소개와 수업 안내, 칼럼을 관리하세요.', controls: ['heroText', 'teacherText', 'lessonsText', 'colText', 'faqText'] },
-    { id: 'admin-guides', name: '학습 안내', description: '채점과 복습 화면에 보여줄 내용을 관리하세요.', controls: ['guideText', 'habitText2', 'perfText', 'songText', 'askText2', 'askMockText', 'partsText', 'exText', 'nbGuideText'] }
+    { id: 'admin-guides', name: '학습 안내', description: '채점과 질문 화면에 보여줄 내용을 관리하세요.', controls: ['guideText', 'habitText2', 'perfText', 'songText', 'askText2', 'askMockText', 'partsText', 'exText'] }
   ];
 
   const originalTools = [...tools.children].filter(node => node.matches('details.faq-item'));
@@ -85,7 +85,7 @@
   });
   markCurrent();
   window.AdminNavigation={refresh:markCurrent};
-  [['subFilter', '제출 기록에서 학생 이름 검색'], ['stuName', '추가할 학생 이름'], ['rpName', '리포트를 조회할 학생 이름'], ['nbAdminWho', '보관함 학생 선택']].forEach(([id, label]) => {
+  [['subFilter', '제출 기록에서 학생 이름 검색'], ['stuName', '추가할 학생 이름'], ['rpName', '리포트를 조회할 학생 이름']].forEach(([id, label]) => {
     document.getElementById(id)?.setAttribute('aria-label', label);
   });
 })();

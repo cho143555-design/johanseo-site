@@ -78,9 +78,10 @@ test('Study links go straight to the student tools without another help panel',a
  assert.match(html,/매주 복습 테스트로 이해도를 점검하고,<br>막히는 부분은 수시로 질문</);
  const study=html.slice(html.indexOf('id="study"'),html.indexOf('id="evidence"'));
  const targets=Array.from(study.matchAll(/href="([^"]+)" data-event="student_open">([^<]+)/g),m=>[m[1],m[2]]);
- assert.deepEqual(targets,[['/homework','과제 채점'],['/notebox','오답 복습'],['/homework#askFold','질문하기']]);
+ assert.deepEqual(targets,[['/app#grading','과제 채점'],['/app#ask','질문하기']]);
  assert.doesNotMatch(study,/id="steps"|채점 결과|<button/);
- assert.match(read('homework.html'),/id="askFold"/);
+ assert.match(read('columns.html'),/href="\/app#grading">과제 채점</);
+ for (const page of [html,read('columns.html')]) assert.doesNotMatch(page,/href="\/?(?:homework|grade|notebox)\b|오답 복습/);
  assert.ok(!read('home.js').includes("$('steps')"));
  const {node}=run(false);
  await new Promise(r=>setImmediate(r));

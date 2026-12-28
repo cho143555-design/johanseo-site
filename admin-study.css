@@ -59,7 +59,6 @@
 .study-set-score { font-size:14px; text-align:right; font-variant-numeric:tabular-nums; }
 .study-set-status { font-size:12px; text-align:right; color:var(--study-green); }
 .study-set-status.needs-review { color:var(--jumuk-2); }
-.study-columns { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
 .study-small-panel { border:1px solid var(--line); padding:16px; background:#fff; }
 .study-small-panel h3 { font-size:15px; margin-bottom:10px; }
 .study-small-panel article { border-top:1px solid var(--line); padding:11px 0; font-size:13px; }
@@ -142,7 +141,7 @@
   .study-metric { padding:16px; }
   .study-metric:nth-child(2) { border-right:0; }
   .study-metric:nth-child(-n+2) { border-bottom:1px solid var(--line); }
-  .study-columns { grid-template-columns:1fr; gap:12px; }
+
   .study-calendar { gap:4px; }
   .study-day { display:none; }
   .study-weekday { display:block; text-align:center; color:var(--ink-soft); font-size:.75rem; }
