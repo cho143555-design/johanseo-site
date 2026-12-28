@@ -1,4 +1,5 @@
--- Run after the migration within a transaction. All records are synthetic and rolled back.
+-- Isolated integration checks. Run the whole file after the migration.
+begin;
 do $verify$
 declare
  key text:=gen_random_uuid()::text; u uuid[]:='{}'; tok text[]:='{}'; i int;
@@ -87,3 +88,4 @@ begin
  exception when sqlstate 'PT401' then null;end;
 end
 $verify$;
+rollback;
