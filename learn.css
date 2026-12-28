@@ -204,6 +204,15 @@ figcaption span:nth-child(2):before{border-top:2px dashed #97a7bd}
 .syllabus .task strong{margin:0 0 2px}
 .syllabus .bubble{font-weight:780}
 .syllabus .trailing{color:var(--blue);font-weight:700}
+.practice-note{gap:8px;flex-wrap:wrap;padding:0 4px}
+.practice-note .fine{margin:0;line-height:1.6}
+.practice-note .link{white-space:nowrap}
+.syllabus summary{cursor:pointer;font-weight:720;font-size:17px}
+.syllabus summary::marker{color:var(--blue)}
+.lit-result>.fine{margin:0 0 6px}
+.narrow #body>.subtitle{margin:0 0 16px}
+.lit-result>.btn{margin-top:16px}
+.lit-result>h2{line-height:1.4}
 .lit-result .progress-link{margin:22px 0 6px;padding-top:16px;border-top:1px solid var(--line)}
 .lit-result .link{justify-content:end;margin-bottom:-10px}
 .shortcuts a:nth-child(4) .bubble{color:#2958b3;background:#e7f1ff}

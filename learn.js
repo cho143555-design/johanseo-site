@@ -57,8 +57,15 @@ let data,user,version=0,loading=false,task=null,filter='all',series='test',selec
 const drafts=new Map();
 const lv=()=>data.level;
 const waiting=()=>data.gifts.filter(g=>!g.delivered_at).length;
-const nextLit=()=>data.literature.find(i=>!i.result);
+const misses=i=>i.result?(i.remaining??i.result.total-i.result.correct):0;
+const nextLit=()=>data.literature.find(i=>misses(i)>0)||data.literature.find(i=>!i.result);
 const litURL=i=>'#literature/'+encodeURIComponent(i.id);
+const practiceURL=i=>litURL(i)+(misses(i)?'/retry':'');
+function litProgress(){
+ const total=data.literature.reduce((n,i)=>n+i.count,0);
+ const solved=data.literature.reduce((n,i)=>n+(i.result?i.count-misses(i):0),0);
+ return solved+' / '+total;
+}
 const giftSummary=()=>waiting()?'수령 대기 '+waiting()+'개':'내역 보기';
 const ordered=()=>data.items.filter(i=>i.result).sort((a,b)=>Date.parse(b.result.submitted_at||b.date)-Date.parse(a.result.submitted_at||a.date));
 const pending=()=>data.items.filter(i=>!i.result&&i.kind!=='offline').sort((a,b)=> (a.due_at||'z').localeCompare(b.due_at||'z')||b.date.localeCompare(a.date));
@@ -186,8 +193,7 @@ function scores(){
  </div>`;
 }
 function literatureLink(){
- const count=data.literature.filter(i=>i.result).length;
- return `<a href="#literature" class="row lit-link"><span class="line">${icon('star')} 문학 개념어 퀴즈</span><span class="line">${count} / ${data.literature.length} ${icon('next')}</span></a>`;
+ return `<a href="#literature" class="row lit-link"><span class="line">${icon('star')} 문학 개념어 퀴즈</span><span class="line">${litProgress()}문항 ${icon('next')}</span></a>`;
 }
 function me(){
  const n=lv();
@@ -223,33 +229,92 @@ function gifts(){
  </section>${literatureLink()}</div>`;
 }
 function literature(){
- const rows=data.literature,count=rows.filter(i=>i.result).length,next=nextLit();
+ const rows=data.literature,done=rows.filter(i=>i.result),next=nextLit();
+ const wrong=done.filter(i=>misses(i)>0),again=next&&misses(next)>0;
+ const sections=[true,false].map(basic=>{
+  const group=rows.filter(i=>!!i.basic===basic),open=group.filter(i=>!i.result);
+  if(!open.length)return '';
+  return `<section class="panel syllabus">${panelTitle(basic?'기초':'적용',`<small>남은 세트 ${open.length}개</small>`)}
+   ${group.map((i,j)=>i.result?'':`<a class="task" href="${litURL(i)}"><span class="bubble">${String(j+1).padStart(2,'0')}</span>
+    <span class="grow"><strong>${esc(i.title)}</strong><small>${i.count}문항</small></span><span class="trailing">${drafts.has(i.id)?'이어서 풀기':'풀기'}</span>${icon('next')}</a>`).join('')}</section>`;
+ }).join('');
  return `<div class="narrow"><div class="line"><a class="i-btn" href="#home" aria-label="홈으로 이동">${icon('back')}</a><h1>문학 개념어 퀴즈</h1></div>
- <section class="hero scenic practice">${land}${person(3,true)}<span class="level">${icon('book')} ${count} / ${rows.length} 완료</span>
- <h2>${next?esc(next.title):rows.length?'모두 풀었어요':'퀴즈 준비 중'}</h2>
- ${next?`<a class="btn" href="${litURL(next)}">${count?'이어서 풀기':'시작하기'} ${icon('arrow')}</a>`:link('#me','내 성장 보기')}</section>
- <section class="panel syllabus">${panelTitle('개념별 퀴즈',link('#me','누적 '+data.xp+'P'))}
- <p class="fine">세트마다 첫 제출에만 포인트가 쌓여요. 반 등수에는 반영되지 않아요.</p>
- ${rows.map((i,j)=>`<a class="task" href="${litURL(i)}"><span class="bubble ${i.result?'right':''}">${i.result?icon('check'):String(j+1).padStart(2,'0')}</span><span class="grow"><strong>${esc(i.title)}</strong><small>${i.result?i.result.total+'문항 중 '+i.result.correct+'개 정답':i.count+'문항'}</small></span><span class="trailing">${i.result?'해설 보기':drafts.has(i.id)?'이어서 풀기':'풀기'}</span>${icon('next')}</a>`).join('')}
- </section></div>`;
+ <section class="hero scenic practice">${land}${person(3,true)}<span class="level">${icon('book')} ${litProgress()}문항 완료</span>
+ <h2>${next?esc(next.title):rows.length?'모두 맞혔어요':'퀴즈 준비 중'}</h2>
+ ${next?`<a class="btn" href="${practiceURL(next)}">${again?'오답 다시 풀기':done.length||drafts.has(next.id)?'이어서 풀기':'시작하기'} ${icon('arrow')}</a>`:link('#me','내 성장 보기')}</section>
+ <div class="row practice-note"><p class="fine">맞힌 문제는 빠지고 오답만 다시 나와요.<br>세트마다 첫 제출에만 포인트가 쌓여요.</p>${link('#me','누적 '+data.xp+'P')}</div>
+ ${wrong.length?`<section class="panel syllabus">${panelTitle('다시 풀 오답',`<small>${wrong.reduce((n,i)=>n+misses(i),0)}문항</small>`)}
+ ${wrong.map(i=>`<a class="task" href="${practiceURL(i)}"><span class="grow"><strong>${esc(i.title)}</strong><small>${i.basic?'기초':'적용'} · 오답 ${misses(i)}문항</small></span><span class="trailing">다시 풀기</span>${icon('next')}</a>`).join('')}</section>`:''}
+ ${sections}
+ ${done.length?`<details class="panel syllabus"><summary>첫 풀이 기록과 해설 · ${done.length}세트</summary>
+ ${done.map(i=>`<a class="task" href="${litURL(i)}"><span class="grow"><strong>${esc(i.title)}</strong><small>첫 풀이 ${i.result.correct} / ${i.result.total} · ${misses(i)?'오답 '+misses(i)+'문항 남음':i.revision?'복습 완료':'모두 정답'}</small></span><span class="trailing">해설</span>${icon('next')}</a>`).join('')}</details>`:''}</div>`;
+}
+function litTitle(i){
+ return `<div class="line crumb"><a class="i-btn" aria-label="문학 퀴즈 목록" href="#literature">${icon('back')}</a><strong>문학 개념어 퀴즈</strong></div><h1>${esc(i.title)}</h1>`;
+}
+function litContinue(i){
+ const next=misses(i)?i:nextLit();
+ return next?`<a class="btn full" href="${practiceURL(next)}">${misses(next)?(next===i?'오답 다시 풀기':'다음 오답 풀기'):'다음 퀴즈'} ${icon('arrow')}</a>`:link('#literature','퀴즈 목록');
 }
 function literatureHead(i){
- const r=i.result,next=nextLit();
- return `<div class="line crumb"><a class="i-btn" aria-label="문학 퀴즈 목록" href="#literature">${icon('back')}</a><strong>문학 개념어 퀴즈</strong></div>
- <h1>${esc(i.title)}</h1>
- ${r?`<section class="panel lit-result"><div class="row"><h2>${r.total}문항 중 ${r.correct}개 정답</h2><span class="tag">${r.score}점</span></div>
+ const r=i.result;
+ return litTitle(i)+(r?`<section class="panel lit-result"><p class="fine">첫 풀이${i.revision?misses(i)?' · 오답 '+misses(i)+'문항 남음':' · 복습 완료':''}</p>
+ <div class="row"><h2>${r.total}문항 중 ${r.correct}개 정답</h2><span class="tag">${r.score}점</span></div>
  <a href="#me" class="progress-link">${progress()}</a>
- ${next?link(litURL(next),'다음 퀴즈'):link('#literature','퀴즈 목록')}</section>`:`<p class="subtitle">${i.count}문항 · 첫 제출 시 포인트 적립</p>`}`;
+ ${litContinue(i)}</section>`:`<p class="subtitle">${i.count}문항 · 첫 제출 시 포인트 적립</p>`);
+}
+function correction(i){
+ const r=data.retry_result;
+ if(!r||r.id!==i.id)return literature();
+ return `<div class="narrow">${litTitle(i)}<section class="panel lit-result">
+ <p class="fine">${misses(i)?'오답 '+misses(i)+'문항 남음':'복습 완료'} · 첫 점수와 포인트는 유지돼요.</p>
+ <h2>이번 복습 ${r.total}문항 중 ${r.correct}개 정답</h2>
+ ${litContinue(i)}</section>
+ ${r.questions.map((q,j)=>question(q,j,true)).join('')}
+ <a class="btn full soft" href="#literature">문학 퀴즈 목록 ${icon('arrow')}</a></div>`;
 }
 
 function question(q,j,review){
- return `<fieldset class="panel q"><legend class="sr">${j+1}번</legend><div class="row"><strong>${j+1}번</strong>${review?`<span class="tag ${q.answer===q.picked?'right':'wrong'}">${q.answer===q.picked?'정답':'오답'}</span>`:''}</div>
+ const number=Number(q.number)||j+1;
+ return `<fieldset class="panel q"><legend class="sr">${number}번</legend><div class="row"><strong>${number}번</strong>${review?`<span class="tag ${q.answer===q.picked?'right':'wrong'}">${q.answer===q.picked?'정답':'오답'}</span>`:''}</div>
  <p>${esc(q.prompt)}</p>
  ${q.options.map((o,k)=>{
   const pick=(review?q.picked:task.answers[j])===k+1,isCorrect=review&&q.answer===k+1;
   return `<label class="opt ${isCorrect?'right':review&&pick?'wrong':''}"><input type="radio" name="answer${j}" value="${k+1}" ${pick?'checked':''} ${review?'disabled':'required'}><span>${k+1}</span><b>${esc(o)}</b>${review&&(pick||isCorrect)?`<small>${isCorrect?(pick?'내 답 · 정답':'정답'):'내 답'}</small>`:''}</label>`;
  }).join('')}
  ${review&&q.explanation?`<aside><strong>해설</strong><p>${esc(q.explanation)}</p></aside>`:''}</fieldset>`;
+}
+async function retryDetail(i,stamp){
+ if(!misses(i)){content.innerHTML=literature();return}
+ content.innerHTML=`<div class="narrow">${litTitle(i)}<div id="body"><p class="panel" role="status">오답을 불러오고 있어요.</p></div></div>`;
+ let open;
+ try{open=await call('lit_retry_open',{id:i.id})}
+ catch(error){
+  if(stamp!==version)return;
+  const fresh=await call('dashboard');
+  if(stamp!==version)return;
+  data=dashboard(fresh);
+  const latest=data.literature.find(v=>v.id===i.id);
+  if(latest&&misses(latest))throw error;
+  drafts.delete(i.id);
+  history.replaceState(null,'','#literature');
+  content.innerHTML=literature();
+  return;
+ }
+ if(stamp!==version)return;
+ i.remaining=open.questions.length;i.revision=open.revision;
+ attempt(i,open.questions,open.revision);
+}
+function attempt(i,questions,revision=null){
+ const retry=revision!==null,lit=i.kind==='literature';
+ const draft=drafts.get(i.id);
+ if(!draft||draft.revision!==revision||draft.answers.length!==questions.length){
+  drafts.set(i.id,{id:i.id,lit,retry,revision,answers:Array(questions.length).fill(null)});
+ }
+ task=drafts.get(i.id);
+ $('body').innerHTML=`${retry?`<p class="subtitle">오답 ${questions.length}문항 · 처음 풀었던 번호로 표시돼요.</p>`:''}<form id="attempt">${questions.map((q,j)=>question(q,j,false)).join('')}
+ <div class="submit"><p class="fine" id="progress" aria-live="polite"></p><button class="btn full">제출하고 채점하기 ${icon('arrow')}</button></div></form>`;
+ updateCount();
 }
 async function detail(i,stamp){
  const r=i.result,lit=i.kind==='literature';
@@ -275,17 +340,12 @@ async function detail(i,stamp){
   if(!updated?.result)throw new Error('제출 기록을 새로 확인해 주세요.');
   return detail(updated,stamp);
  }
- if(!r){
-  if(!drafts.has(i.id)||drafts.get(i.id).answers.length!==questions.length)drafts.set(i.id,{id:i.id,lit,answers:Array(questions.length).fill(null)});
-  task=drafts.get(i.id);
- }
- const parts=questions.map((q,j)=>question(q,j,!!r)).join('');
- $('body').innerHTML=r?`<h2 class="review">풀이와 해설</h2>${parts}${lit?`<a href="#literature" class="btn full soft">문학 퀴즈 목록 ${icon('arrow')}</a>`:''}`:`<form id="attempt">${parts}
- <div class="submit"><p class="fine" id="progress" aria-live="polite"></p><button class="btn full">제출하고 채점하기 ${icon('arrow')}</button></div></form>`;
- if(!r)updateCount();
+ if(!r)return attempt(i,questions);
+ const parts=questions.map((q,j)=>question(q,j,true)).join('');
+ $('body').innerHTML=`<h2 class="review">풀이와 해설</h2>${parts}${lit?`<a href="#literature" class="btn full soft">문학 퀴즈 목록 ${icon('arrow')}</a>`:''}`;
 }
 function updateCount(){
- $('progress').textContent=task.answers.filter(Boolean).length+' / '+task.answers.length+'문항 선택 · 제출 후에는 답을 바꿀 수 없어요.';
+ $('progress').textContent=task.answers.filter(Boolean).length+' / '+task.answers.length+'문항 선택 · '+(task.retry?'맞힌 문제는 복습에서 빠져요.':'제출 후에는 답을 바꿀 수 없어요.');
 }
 
 function demoState(){
@@ -306,7 +366,7 @@ function demoState(){
  items.unshift(...['quiz','homework','test'].map((kind,j)=>({id:'sample'+j,kind,title:['음운의 변동','문장의 짜임','주간 레벨테스트 6회'][j],class_id:classes[0].id,class_name:classes[0].name,date:date(0),count:2,result:null})));
  return {items,classes,feedback:[{body:'이번엔 지문에서 근거를 정확히 찾았어요. 헷갈린 두 선지는 어느 표현에서 뜻이 달라지는지 표시해 보세요.',created_at:date(0)},{body:'모의고사를 풀면서 문학과 독서에 각각 얼마나 시간을 썼는지 적어 보세요.',created_at:date(7)}],xp:19,level:4,thresholds:stages.map((_,j)=>j*5),
   gifts:[4,3,2].map((level,j)=>({level,earned_at:date(7+j*14),delivered_at:date(6+j*14)})),
-  literature:[{id:'warmup',kind:'literature',title:'비유와 감각적 심상',count:3,result:null}]};
+  literature:[{id:'warmup',kind:'literature',title:'비유와 감각적 심상',count:3,basic:true,result:null}]};
 }
 const samples={
  literature:[
@@ -320,14 +380,26 @@ const samples={
 };
 async function call(action,body={}){
  if(!demo)return LearnAPI.call(action,body);
- const lit=action==='lit_open'||action==='lit_submit';
+ const lit=action.startsWith('lit_');
  const i=lit?data.literature.find(v=>v.id===body.id):getItem(body.id);
+ if(action==='lit_retry_open')return {revision:i.revision,questions:i.mistakes.map(({prompt,options,number})=>({prompt,options,number}))};
+ if(action==='lit_retry_submit'){
+  if(body.revision!==i.revision||!i.mistakes.length)throw new Error('남은 문제를 다시 확인해 주세요.');
+  const questions=i.mistakes.map((q,j)=>({...q,picked:body.answers[j]}));
+  i.mistakes=questions.filter(q=>q.picked!==q.answer);
+  i.remaining=i.mistakes.length;i.revision++;
+  return {...data,retry_result:{questions,correct:questions.length-i.remaining,total:questions.length}};
+ }
  if(action==='open'||action==='lit_open')return {questions:i.review||samples[i.kind].map(([prompt,options])=>({prompt,options}))};
  if((action==='submit'||action==='lit_submit')&&!i.result){
   i.review=samples[i.kind].map(([prompt,options,answer,explanation],j)=>({prompt,options,answer,explanation,picked:body.answers[j]}));
   const correct=i.review.filter(q=>q.answer===q.picked).length,total=i.review.length,score=Math.round(100*correct/total);
   const submitted_at=new Date().toISOString();
   i.result={score,correct,total,submitted_at};
+  if(lit){
+   i.mistakes=i.review.map((q,j)=>({...q,number:j+1})).filter(q=>q.picked!==q.answer);
+   i.remaining=i.mistakes.length;i.revision=0;
+  }
   if(!lit)Object.assign(i.result,{rank:[5,3,1][correct],tied:true,participants:6,average:Math.round((300+score)/6),highest:100});
   data.xp++;
   if(data.xp>=data.thresholds[lv()]){
@@ -344,7 +416,7 @@ async function render(scroll=true){
  const stamp=++version;
  if(!user||!data)return;
  modal.close();
- const [page,arg]=route();
+ const [page,arg,mode]=route();
  task=null;
  const item=page==='literature'?data.literature.find(v=>v.id===arg):page==='item'&&getItem(decodeURIComponentSafe(arg));
  const tab=page==='literature'?'home':item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({quiz:'test',shop:'me',gifts:'me',all:'home',notes:'home'})[page]||page||'home';
@@ -355,7 +427,9 @@ async function render(scroll=true){
  else if(page!=='scores')selected=null;
  document.title=(demo?'예시 · ':'')+(pages[tab]||'홈')+' · 조한서 국어';
  try{
-  if(item)await detail(item,stamp);
+  if(page==='literature'&&item&&mode==='retry')await retryDetail(item,stamp);
+  else if(page==='literature'&&item&&mode==='correction')content.innerHTML=correction(item);
+  else if(item)await detail(item,stamp);
   else if(['book','quiz','test','all'].includes(page))content.innerHTML=list(page);
   else if(page==='scores')content.innerHTML=scores();
   else if(page==='me')content.innerHTML=me();
@@ -389,7 +463,7 @@ function change(account){
  if(!user){
   $('nav').hidden=true;$('actions').innerHTML='<a class="link" href="/">홈페이지 '+icon('arrow')+'</a>';$('brand').href='/';
   if($('studentSessionName'))$('studentSessionName').placeholder='등록한 이름';
-  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  if(location.hash&&location.hash!=='#literature')history.replaceState(null,'',location.pathname+location.search);
   document.title='학생 로그인 · 조한서 국어';return;
  }
  shell('home');
@@ -406,14 +480,20 @@ async function transact(id){
  $('notice').textContent='처리하고 있어요.';
  try{
   const before=lv(),xp=data.xp,stamp=version;
-  const result=await call(task.lit?'lit_submit':'submit',{id,answers:task.answers});
+  const {retry,lit,answers,revision}=task;
+  const result=retry?await call('lit_retry_submit',{id,answers,revision}):await call(lit?'lit_submit':'submit',{id,answers});
   if(user!==account)return;
   data=dashboard(result);
+  if(retry&&stamp===version){
+   data.retry_result={...result.retry_result,id};
+   history.replaceState(null,'',litURL({id})+'/correction');
+  }
   drafts.delete(id);task=null;
   await render(stamp===version);
   if(user!==account||version!==stamp+1)return;
   const earned=data.xp-xp;
-  if(lv()>before)showStage(lv(),true);
+  if(retry)flash('복습 결과를 저장했어요.');
+  else if(lv()>before)showStage(lv(),true);
   else flash(earned>0?'학습 완료 · +'+earned+'P':'제출이 완료됐어요.');
  }catch(e){
   if(user!==account)return;
@@ -441,7 +521,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault();
  if(!task||!task.answers.every(Boolean))return;
  if(loading)return flash('갱신을 마치고 다시 시도해 주세요.');
- confirmSubmit('제출할까요?',demo?'예시 결과만 표시되며 실제로 제출되지 않아요.':'제출한 답은 수정할 수 없어요.','submit',task.id,'제출하기');
+ confirmSubmit('제출할까요?',demo?'예시 결과만 표시되며 실제로 제출되지 않아요.':task.retry?'맞힌 문제는 복습에서 빠져요. 첫 점수와 포인트는 그대로예요.':'제출한 답은 수정할 수 없어요.','submit',task.id,'제출하기');
 });
 modal.addEventListener('cancel',e=>{if(loading)e.preventDefault()});
 document.addEventListener('click',e=>{
