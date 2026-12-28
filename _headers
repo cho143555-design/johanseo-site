@@ -3,6 +3,9 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'
   X-Frame-Options: SAMEORIGIN
+/app*
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
 /admin*
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow, noarchive

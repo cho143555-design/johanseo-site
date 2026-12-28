@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="style.css?v=20261212a" />
   <link rel="stylesheet" href="brand.css?v=20261212a" />
   <link rel="stylesheet" href="student.css?v=20261212a" />
-  <link rel="stylesheet" href="homework.css?v=20261212a" />
+  <link rel="stylesheet" href="homework.css?v=20261228a" />
   <link rel="stylesheet" href="/student-shell.css?v=20261212a" />
 </head>
 <body class="student-page page-homework">
@@ -40,7 +40,7 @@
     <div class="wrap">
       <a class="brand-line student-wordmark" href="/" aria-label="조한서 국어 홈">조한서 <span class="brand-subject">국어</span></a>
       <nav class="nav" aria-label="학생 메뉴">
-        <a href="/">홈</a>
+        <a href="/app">학생 앱</a>
         <a href="/homework" aria-current="page">과제 채점</a>
         <a href="/notebox">보관함</a>
       </nav>
@@ -52,6 +52,7 @@
       <h1 class="hw-title">과제 채점</h1>
 
       <div id="studentSession"></div>
+      <p id="linkedHomeworkNotice" class="hw-message" role="status" hidden></p>
       <div id="hwAssignments" hidden>
         <h2>내 과제</h2>
         <div id="hwAssignmentList"></div>
@@ -148,6 +149,10 @@
         <div class="result" id="result" tabindex="-1" aria-labelledby="resultTitle">
           <div class="student-result-heading"><h2 class="student-result-label" id="resultTitle">채점 결과</h2><span class="student-result-count" id="studentWrongCount"></span></div>
           <div class="score-big"><span id="scoreLabel"></span></div>
+          <div id="hwStanding" hidden>
+            <div id="hwClassRank" role="status" aria-live="polite" aria-atomic="true"></div>
+            <a href="/app#scores">내 성적 보기 <span aria-hidden="true">→</span></a>
+          </div>
           <div class="wrong-list" id="wrongList"></div>
           <p class="hw-message" id="reasonReceipt" hidden>선택 근거가 함께 저장됐어요. 근거는 선생님이 따로 확인해요.</p>
           <div class="hw-actions">
@@ -269,6 +274,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=20261212a"></script>
   <script src="student-session.js?v=20261212a"></script>
+  <script src="/learn-api.js?v=20261228a"></script>
   <script src="reasoning-core.js?v=20261212a"></script>
   <script src="student-reasons.js?v=20261212a"></script>
   <script src="hw-model.js?v=20261212c"></script>
@@ -520,6 +526,6 @@
     })();
   </script>
 
-  <script src="student-ui.js?v=20261212c"></script>
+  <script src="student-ui.js?v=20261228a"></script>
 </body>
 </html>

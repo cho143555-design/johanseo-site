@@ -58,6 +58,7 @@
   let sheet = null, target = null, askingNo = null, version = 0, guestVersion = 0, catalogVersion = 0;
   let expanded = false, sending = false, saving = false, checked = false;
   let mode = 'range', asking = false;
+  let linkedCode = location.search ? new URLSearchParams(location.search).get('set') : null;
   const allowed = material => !material || S.canShowMaterial(material);
   const savedNotes = new Set();
   const partsReady = Promise.resolve().then(loadMockParts).catch(() => {});
@@ -253,6 +254,17 @@
     set('loadMessage',issues.join(' ')); $('retryLoad').hidden = !issues.length;
     $('chooseExercise').disabled = false;
     if (!catalog.length && sets.length) modeView('set');
+    // Deep links identify an assignment, never a student. Resolve against the
+    // authenticated roster once, and only after the normal picker is ready.
+    if (linkedCode && !sheet && profile?.id && S.profile?.id === profile.id) {
+      const selection = assigned.find(item => item.set_code === linkedCode && allowed(item.material));
+      linkedCode = null;
+      if (selection) await open(selection);
+      else if ($('linkedHomeworkNotice')) {
+        set('linkedHomeworkNotice','이 과제를 열 수 없어요. 내 과제 목록에서 다시 선택해 주세요.');
+        $('linkedHomeworkNotice').hidden = false;
+      }
+    }
   }
   function changeProfile(next) {
     const same = profile && next && next.name === profile.name;
@@ -268,6 +280,8 @@
     $('name').readOnly = !!next;
     $('name').value = next?.name || '';
     $('guestName').hidden = !!next;
+    if ($('linkedHomeworkNotice')) $('linkedHomeworkNotice').hidden = true;
+    if (linkedCode && !next && !sheet) S.prompt();
     $('mSel').replaceChildren();
     set('lookupMessage',''); expanded = false; assigned = next?.assignments || [];
     if (!same) { publicSets = []; catalog = []; }
@@ -352,6 +366,10 @@
   }
   function clearResult() {
     $('result').classList.remove('show');
+    if ($('hwStanding')) {
+      $('hwStanding').hidden = true;
+      $('hwClassRank').replaceChildren();
+    }
     $('submittedAnswers').open = false; $('answerReview').replaceChildren();
     $('keepForm').classList.remove('show');
     $('keepNote').value = ''; set('keepFormMsg','');
@@ -395,6 +413,8 @@
       times:draft?.times || {},pending:draft?.pending || null};
     if (s.answers.length !== rows.length) throw Error('저장한 답안과 현재 문항 수가 달라요.');
     sheet = s; checked = false; clearResult(); updateQuestion();
+    linkedCode = null;
+    if ($('linkedHomeworkNotice')) $('linkedHomeworkNotice').hidden = true;
     $('activeSelection').hidden = false;
     $('chooseExercise').hidden = true; $('restorePanel').hidden = true; $('hwAssignments').hidden = true;
     set('modeLabel',name + ' · ' + (parent ? '오답 재풀이' : '선택한 과제'));
@@ -559,6 +579,7 @@
       forgetDraft(s.name,draftKey(s.name,s.ex));
       write('hw-recent:' + owner(s.name),{material:s.ex.material,chapter:s.ex.chapter});
       showResult(s);
+      showStanding(s);
       if (profile && (response.set_code || s.ex.set_code)) S.refresh().catch(() => {});
     } catch (err) {
       if (s === sheet) {
@@ -569,6 +590,33 @@
       set('submitBtn','채점하기');
     }
   });
+  // Ranking is a separate, read-only enhancement. A slow or failed lookup
+  // must never prevent students from seeing their grade or trigger a resubmit.
+  async function showStanding(s) {
+    const code = s.result.set_code || s.ex.set_code;
+    const id = profile?.id;
+    const current = () => s === sheet && id && id === profile?.id && id === S.profile?.id;
+    if (!current() || !code || !$('hwStanding') || !window.LearnAPI?.call) return;
+    const area = $('hwClassRank');
+    $('hwStanding').hidden = false;
+    set('hwClassRank','반 등수를 확인하고 있어요.');
+    try {
+      const {items} = await window.LearnAPI.call('dashboard');
+      if (!current()) return;
+      area.replaceChildren();
+      for (const item of items) {
+        if (item.kind !== 'homework' || item.set_code !== code) continue;
+        const {rank,participants} = item.result || {};
+        if (!Number.isInteger(rank) || !Number.isInteger(participants) || rank < 1 || rank > participants) continue;
+        const row = element('div','hw-ranking');
+        row.append(element('small','',[item.class_name,'첫 제출 기준'].filter(Boolean).join(' · ')),
+          element('strong','',rank + '등'),' / 제출 ' + participants + '명');
+        area.append(row);
+      }
+    } catch {
+      if (current()) set('hwClassRank','제출은 완료됐어요. 등수는 내 성적에서 다시 확인해 주세요.');
+    }
+  }
   function showResult(s) {
     const {score,total,wrong_questions:wrong} = s.result;
     step(3); display('omrWrap',false); inform(''); $('hwProgress').hidden = true;

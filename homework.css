@@ -431,3 +431,19 @@ body.student-page.page-homework {
 #answerReview > div { display: flex; align-items: center; justify-content: space-between; gap: .375rem; padding: .5rem .625rem; background: #fff; border-radius: .5rem; font-variant-numeric: tabular-nums; }
 #answerReview .review-wrong { color: #9c322a; background: #fff1ef; }
 #answerReview strong { font-size: 1rem; }
+#linkedHomeworkNotice { margin: 0 0 1rem; color: var(--blue); }
+#hwStanding {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .25rem 1rem;
+  margin-top: .75rem; color: var(--ink-soft); font-size: .875rem; line-height: 1.5;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+#hwStanding:has(.hw-ranking) { padding: .75rem 1rem; background: #e4efff; border-radius: .875rem; }
+.hw-ranking + .hw-ranking { margin-top: .625rem; }
+.hw-ranking small { display: block; font-size: .8125rem; }
+.hw-ranking strong { font-size: 1.375rem; color: #153570; font-variant-numeric: tabular-nums; }
+#hwStanding a {
+  display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem;
+  margin-left: auto; color: var(--blue); font-weight: 650; white-space: nowrap;
+}
+#hwStanding a:hover { text-decoration: underline; text-underline-offset: .2em; }
+#hwStanding a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }

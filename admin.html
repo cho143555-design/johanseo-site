@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="admin-page.css?v=20261212" />
   <link rel="stylesheet" href="editorial.css?v=20261212e" />
   <link rel="stylesheet" href="keys-admin.css?v=20261212" />
+  <link rel="stylesheet" href="learn-admin.css?v=20261228" />
 </head>
 <body class="admin-page">
   <a class="admin-skip-link" href="#adminMain">본문으로 이동</a>
@@ -103,6 +104,15 @@
             <p id="studyStatus" class="study-status" role="status" aria-live="polite">학생을 선택하면 기간별 학습 기록을 볼 수 있어요.</p>
             <div id="studyResults"></div>
           </div>
+
+          <section class="admin-tool-group" id="admin-learn" aria-labelledby="learnAdminTitle" hidden>
+            <div class="la-top">
+              <h2 id="learnAdminTitle">수업 앱</h2>
+              <a href="/app?demo=1" target="_blank" rel="noopener">학생 화면 미리보기 ↗</a>
+            </div>
+            <p id="learnNotice" role="status">수업 정보를 불러오는 중입니다.</p>
+            <div id="learnTools"></div>
+          </section>
 
           <!-- 제출 기록 (평소 접힘) -->
           <details class="faq-item" id="subFold">
@@ -725,7 +735,8 @@ Q: 다음 질문
   <script src="keys-admin.js?v=20261212"></script>
   <script src="admin-study-model.js?v=20261212"></script>
   <script src="admin-study.js?v=20261212"></script>
-  <script src="admin-nav.js?v=20261212"></script>
+  <script src="admin-nav.js?v=20261228"></script>
+  <script src="learn-admin.js?v=20261228"></script>
   <script>
     const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
     const $ = (id) => document.getElementById(id);
@@ -776,6 +787,7 @@ Q: 다음 질문
     sb.auth.onAuthStateChange(event=>{
       if (event==='SIGNED_OUT' && $("adminView").style.display==='block') {
         $("adminView").style.display="none";
+        document.dispatchEvent(new CustomEvent("admin:signout"));
         location.replace("admin.html");
       }
     });
@@ -1387,6 +1399,7 @@ Q: 다음 질문
         const {error}=await sb.from("students").update({pin}).eq("id",id).select("id").single();
         if(error)throw error;
         if(dlg.dataset.student===id)dlg.close();
+        document.dispatchEvent(new CustomEvent("admin:pin",{detail:{id,has_pin:!!pin}}));
         toast(pin?"학생 확인번호를 변경했습니다.":"학생 확인번호를 해제했습니다.");
         await loadStudents();
       }catch(_){

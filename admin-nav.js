@@ -17,6 +17,7 @@
   const originalTools = [...tools.children].filter(node => node.matches('details.faq-item'));
   const groupedTools = new Set();
   const navigation = [{ id: 'studyDashboard', name: '학생별 현황' }];
+  if (document.getElementById('admin-learn')) navigation.push({ id: 'admin-learn', name: '수업 앱' });
 
   groups.forEach(group => {
     const details = group.controls.map(id => document.getElementById(id)?.closest('details.faq-item'))

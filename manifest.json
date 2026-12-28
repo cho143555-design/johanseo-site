@@ -1,14 +1,15 @@
 {
   "name": "조한서 국어",
   "short_name": "조한서 국어",
-  "description": "수능·내신 국어 과제 채점",
+  "description": "과제와 복습 퀴즈, 레벨테스트, 내 성적과 성장 기록",
   "lang": "ko",
-  "start_url": "/homework",
+  "id": "/homework",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f4f5f8",
-  "theme_color": "#f4f5f8",
+  "theme_color": "#f5f8fc",
   "icons": [
     {
       "src": "/brand/icon-192-20261221.png",

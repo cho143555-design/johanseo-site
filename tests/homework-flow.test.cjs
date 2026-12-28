@@ -43,7 +43,7 @@ class Item {
   checkValidity(){return true;}
   focus(){} scrollIntoView(){}
 }
-async function harness({storage=new Map(),assigned=[],signedIn=false,missingCatalog=false}={}){
+async function harness({storage=new Map(),assigned=[],signedIn=false,missingCatalog=false,search='',dashboard}={}){
   const html=source('homework.html');
   const nodes=Object.fromEntries([...html.matchAll(/<([a-z0-9]+)[^>]*?\bid="([^"]+)"/g)].map(m=>[m[2],new Item(m[1])]));
   const $=id=>nodes[id], document=new Item('document'), posted=[], notes=[];
@@ -65,7 +65,8 @@ async function harness({storage=new Map(),assigned=[],signedIn=false,missingCata
   };
   const window=new Item('window');
   Object.assign(window,{
-    window,document,crypto,location:{hash:''},confirm:()=>true,
+    window,document,crypto,URLSearchParams,location:{hash:'',search},confirm:()=>true,
+    LearnAPI:dashboard && {call:dashboard},
     navigator:{userAgent:''},StudentSession:session,
     sessionStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     MutationObserver:class{observe(){}},
@@ -75,7 +76,7 @@ async function harness({storage=new Map(),assigned=[],signedIn=false,missingCata
       posted.push(request);
       if(fail){fail=false;throw TypeError('fixture connection failure');}
       const data=request.type==='question'?{ok:true}:{score:request.answers.length-1,total:request.answers.length,
-        submission_id:mockID,set_code:task.set_code,wrong_questions:[7],reasoning_saved:!!request.reasoning};
+        submission_id:mockID,set_code:request.set_code||task.set_code,wrong_questions:[7],reasoning_saved:!!request.reasoning};
       return {ok:true,status:200,json:async()=>data};
     }
   });
@@ -90,6 +91,69 @@ async function harness({storage=new Map(),assigned=[],signedIn=false,missingCata
   const mark=async (index,answer)=>$('omr').emit('click',$('omr').children[index].querySelectorAll('.bubble')[answer-1]);
   return {$,posted,notes,document,inputName,mark,storage,events,session,failNext:()=>{fail=true;}};
 }
+test('app link opens only the requested assignment and shows its own first-attempt rank',async()=>{
+  const second={...task,set_code:'월 과제',title:'해당 과제'};
+  const calls=[];
+  const app=await harness({assigned:[task,second],signedIn:true,search:'?set='+encodeURIComponent(second.set_code),
+    dashboard:async name=>{
+      calls.push(name);
+      return {items:[
+        {kind:'homework',set_code:task.set_code,result:{rank:1,participants:3}},
+        {kind:'quiz',set_code:second.set_code,result:{rank:1,participants:3}},
+        {kind:'homework',set_code:second.set_code,class_name:'테스트반',result:{rank:2,participants:3}}
+      ]};
+    }});
+  const $=app.$;
+  assert.equal($('studentSelection').textContent,second.title);
+  await app.mark(0,1);await app.mark(1,2);await $('submitBtn').click();
+  assert.equal(app.posted[0].set_code,second.set_code);
+  assert.deepEqual(calls,['dashboard']);
+  assert.equal($('hwStanding').hidden,false);
+  const results=$('hwClassRank').children;
+  assert.equal(results.length,1);
+  assert.equal(results[0].querySelector('small').textContent,'테스트반 · 첫 제출 기준');
+  assert.equal(results[0].querySelector('strong').textContent,'2등');
+  assert.match(results[0].textContent,/제출 3명/);
+  await $('changeExercise').click();
+  app.session.onChange(app.session.profile);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal($('omr').children.length,0);
+  assert.equal($('hwStanding').hidden,true);
+});
+test('unknown links, guest lookup, and unlinked work never disclose a class rank',async()=>{
+  const signed=await harness({assigned:[task],signedIn:true,search:'?set=unknown'});
+  assert.equal(signed.$('omr').children.length,0);
+  assert.match(signed.$('linkedHomeworkNotice').textContent,/열 수 없어요/);
+  let calls=0;
+  const dashboard=async()=>{calls++;return {items:[{kind:'homework',set_code:task.set_code,result:{rank:null}}]};};
+  const guest=await harness({assigned:[task],search:'?set=TEST',dashboard});
+  assert.equal(guest.events.prompt,1);
+  assert.equal(guest.$('omr').children.length,0);
+  await guest.inputName();await guest.$('hwAssignmentList').children[0].click();
+  await guest.mark(0,1);await guest.mark(1,2);await guest.$('submitBtn').click();
+  assert.equal(calls,0);
+  const app=await harness({assigned:[task],signedIn:true,search:'?set=TEST',dashboard});
+  await app.mark(0,1);await app.mark(1,2);await app.$('submitBtn').click();
+  assert.equal(calls,1);
+  assert.equal(app.$('hwClassRank').children.length,0);
+});
+test('failed or late rank lookups cannot interrupt grading or fill the next attempt',async()=>{
+  let resolve;
+  const wait=new Promise(r=>{resolve=r;});
+  const app=await harness({assigned:[task],signedIn:true,search:'?set=TEST',dashboard:()=>wait}),$=app.$;
+  await app.mark(0,1);await app.mark(1,2);await $('submitBtn').click();
+  assert.ok($('result').classList.contains('show'));
+  await $('retryBtn').click();
+  resolve({items:[{kind:'homework',set_code:task.set_code,result:{rank:1,participants:1}}]});
+  await new Promise(r=>setImmediate(r));
+  assert.equal($('hwStanding').hidden,true);
+  assert.equal($('hwClassRank').children.length,0);
+  const offline=await harness({assigned:[task],signedIn:true,search:'?set=TEST',dashboard:async()=>{throw Error('offline');}});
+  await offline.mark(0,1);await offline.mark(1,2);await offline.$('submitBtn').click();
+  assert.equal(offline.posted.length,1);
+  assert.ok(offline.$('result').classList.contains('show'));
+  assert.match(offline.$('hwClassRank').textContent,/완료/);
+});
 test('registered mock survives a tab return, reload, failed post and retry without duplicating the attempt ID',async()=>{
   const first=await harness({assigned:[task]});
   await first.inputName();const $=first.$;
