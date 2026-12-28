@@ -113,3 +113,24 @@
 #admin-learn .la-board summary span { margin-left:.6rem; font-weight:550; color:var(--adm-blue); font-size:.86rem; }
 #admin-learn .la-board .la-note { margin-top:.7rem; }
 #admin-learn .la-board .la-rank { min-width:4.1rem; }
+
+#admin-learn .la-subnav .la-pill { margin-left:.35rem; }
+#admin-learn .la-gift {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:.65rem; padding-block:.85rem;
+}
+#admin-learn .la-gift + .la-gift { border-top:1px solid var(--line); }
+#admin-learn .la-gift .la-pill { margin-left:.2rem; vertical-align:middle; }
+#admin-learn .la-gift small { display:block; margin-top:.2rem; }
+#admin-learn .la-gift button { white-space:nowrap; }
+#admin-learn .la-gift-list { display:block; padding-block:.55rem; }
+#admin-learn .la-gift-list summary {
+  cursor:pointer; min-height:44px; line-height:44px; color:var(--adm-navy); font-weight:700;
+}
+#admin-learn .la-gift-list .la-pill { line-height:1.5; }
+#admin-learn .la-gift-list[open] summary { margin-bottom:.55rem; }
+@media(max-width:610px) {
+  #admin-learn .la-subnav button:has(.la-pill)::after {
+    content:""; width:.4rem; height:.4rem; border-radius:50%; margin-left:.28rem; background:#b56b0d;
+  }
+}

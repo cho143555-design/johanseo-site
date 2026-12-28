@@ -26,7 +26,8 @@ const kindIcon={homework:'book',test:'test',offline:'test',quiz:'pen'};
 const demo=new URLSearchParams(location.search).get('demo')==='1';
 const day=x=>new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',timeZone:'Asia/Seoul'}).formatToParts(new Date(x)).filter(y=>y.type!=='literal').map(y=>y.value).join('/');
 const due=x=>day(x)+' '+new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(x));
-const person=n=>`<img class="portrait" src="/brand/scholar-${n}.webp" alt="" fetchpriority="high">`;
+const stages=['잠든 아기 백호','눈을 뜬 백호','책을 읽는 백호','붓을 문 백호','갓을 쓴 백호','푸른 망토의 백호','갑옷을 입은 백호','왕관을 쓴 백호','푸른 불꽃의 백호','청룡과 백호'];
+const person=(n,priority=false)=>`<img class="portrait" src="/brand/baekho-${n}.webp" alt="${priority?stages[n-1]:''}" draggable="false" ${priority?'fetchpriority="high"':'decoding="async"'}>`;
 const land=`<svg viewBox="0 0 520 280" preserveAspectRatio="none" aria-hidden="true" class="land">
  <path fill="#ffffff" opacity=".52" d="M220 280C240 104 289 20 414 17C480 16 521 54 542 85V280Z"/>
  <path fill="#b6cff0" d="M0 263Q96 216 143 234T286 198Q334 158 380 188T520 124V280H0Z"/>
@@ -39,8 +40,12 @@ const link=(url,label)=>`<a class="link" href="${esc(url)}">${label} ${icon('nex
 const route=()=>location.hash.slice(1).split('/');
 const content=$('content'),modal=$('modal');
 let data,user,version=0,loading=false,task=null,filter='all',series='test',selected=null,scoreGroup=null,timer;
-const tickets=new Map(),drafts=new Map();
-const lv=()=>Math.min(6,1+Math.floor(data.xp/5));
+const drafts=new Map();
+const lv=()=>data.level;
+const waiting=()=>data.gifts.filter(g=>!g.delivered_at).length;
+const nextLit=()=>data.literature.find(i=>!i.result);
+const litURL=i=>'#literature/'+encodeURIComponent(i.id);
+const giftSummary=()=>waiting()?'수령 대기 '+waiting()+'개':'내역 보기';
 const ordered=()=>data.items.filter(i=>i.result).sort((a,b)=>Date.parse(b.result.submitted_at||b.date)-Date.parse(a.result.submitted_at||a.date));
 const pending=()=>data.items.filter(i=>!i.result&&i.kind!=='offline').sort((a,b)=> (a.due_at||'z').localeCompare(b.due_at||'z')||b.date.localeCompare(a.date));
 const group=i=>kindIcon[i.kind];
@@ -88,17 +93,17 @@ function rankLine(r,summary=false){
 }
 function home(){
  const todo=pending(),last=ordered()[0],n=lv();
- const shortcuts=[['book','과제','#book'],['test','레벨테스트','#test'],['pen','복습 퀴즈','#quiz'],['notes','오답 보관함',demo?'#notes':'/notebox'],['gift','상품','#shop']];
+ const shortcuts=[['book','과제','#book'],['test','레벨테스트','#test'],['pen','복습 퀴즈','#quiz'],['star','문학 퀴즈','#literature'],['notes','오답 보관함',demo?'#notes':'/notebox']];
  return `<h1 class="sr">학습 홈</h1><div class="home-grid">
- <div class="hero scenic">${land}${person(n)}<a class="level" href="#me">${icon('star')} Lv. ${n} ${icon('next')}</a>
+ <div class="hero scenic">${land}${person(n,true)}<a class="level" href="#me">${icon('star')} Lv. ${n} ${icon('next')}</a>
  <h2>${esc(user.name)} 학생,<br>${todo.length?`<span>${todo.length}개</span> 남았어요`:'오늘도 반가워요'}</h2>
- <a href="${todo.length?toItem(todo[0]):'#scores'}" class="btn">${todo.length?'학습 시작':'성적 보기'} ${icon('arrow')}</a></div>
+ <a href="${todo.length?toItem(todo[0]):nextLit()?'#literature':'#scores'}" class="btn">${todo.length?'학습 시작':nextLit()?'문학 퀴즈':'성적 보기'} ${icon('arrow')}</a></div>
  <div class="shortcuts">${shortcuts.map(([k,label,url])=>`<a href="${url}"><span class="bubble">${icon(k)}</span>${label}</a>`).join('')}</div>
  <section class="panel pending">${panelTitle('할 일 <span class="count">'+todo.length+'</span>',link('#all','전체 보기'))}
  ${todo.slice(0,4).map(taskRow).join('')||empty('check','남은 학습이 없어요','다 풀었어요. 틀린 문제를 정리해 볼까요?')}</section>
  <section class="panel latest">${panelTitle('최근 성적',link('#scores','성적 추이'))}
  ${last?`<a href="${toItem(last)}" class="latest-score"><small>${subject(last)} · ${day(last.result.submitted_at||last.date)}</small><h3>${esc(last.title)}</h3><div class="stats"><div><strong>${last.result.score}<em>점</em></strong><span>내 점수</span></div><div>${rankLine(last.result,true)}</div></div></a>`:empty('scores','첫 성적을 기다리고 있어요','제출을 마치면 이곳에서 확인할 수 있어요.')}</section>
- <div class="side">${feedback()}<a class="panel level-link" href="#me">${progress()}<span class="row"><span class="line">${icon('gift')} 사용 가능한 상점</span><strong class="line">${data.balance}점 ${icon('next')}</strong></span></a></div></div>`;
+ <div class="side"><section class="panel level-link"><a class="progress-link" href="#me">${progress()}</a>${giftLink()}</section>${feedback()}</div></div>`;
 }
 function feedback(){
  const f=data.feedback?.[0];
@@ -107,15 +112,19 @@ function feedback(){
  <p>${esc(f.body)}</p></section>`;
 }
 function progress(){
- const n=lv();
- return `<div class="xp"><div class="row"><strong>Lv. ${n} <span>${n===6?'최고 레벨':'다음 레벨까지 '+(n*5-data.xp)+'점'}</span></strong><span>${data.xp}${n===6?'점':' / '+n*5}</span></div><progress aria-label="레벨 성장" max="${n===6?25:n*5}" value="${Math.min(data.xp,25)}"></progress></div>`;
+ const n=lv(),base=data.thresholds[n-1],next=data.thresholds[n],maxed=n===stages.length;
+ const target=maxed?1:Math.max(1,next-base),done=maxed?1:Math.max(0,Math.min(data.xp-base,target));
+ return `<div class="xp"><div class="row"><strong>Lv. ${n} <span>${maxed?'최고 레벨':'다음 레벨까지 '+Math.max(0,next-data.xp)+'P'}</span></strong><span>누적 ${data.xp}P</span></div><progress aria-label="레벨 성장" max="${target}" value="${done}"></progress></div>`;
+}
+function giftLink(){
+ return `<a href="#gifts" class="row gift-link"><span class="line">${icon('gift')} 레벨업 선물</span><strong class="line">${giftSummary()} ${icon('next')}</strong></a>`;
 }
 function list(tab){
  const name={book:'과제',test:'레벨테스트',quiz:'복습 퀴즈',all:'전체 학습'}[tab];
  const all=[...pending(),...data.items.filter(i=>i.kind==='offline'&&!i.result),...ordered()].filter(i=>tab==='all'||(tab==='quiz'?'pen':tab)===group(i));
  const rows=all.filter(i=>filter==='all'||(filter==='done')===!!i.result);
  return `<div class="narrow"><div class="row"><h1>${name}</h1>${tab==='book'&&!demo?link('/homework','직접 채점'):tab==='test'?link('#quiz','복습 퀴즈'):tab==='quiz'?link('#test','레벨테스트'):''}</div>
- ${tabs('filter',filter,{all:'전체',todo:'미완료',done:'완료'})}<section class="panel">${rows.map(taskRow).join('')||empty('book','표시할 학습이 없어요',filter==='todo'?'진행할 과제가 남아 있지 않아요.':'배정된 학습과 제출 결과를 여기에서 볼 수 있어요.')}</section></div>`
+ ${tab==='quiz'?literatureLink():''}${tabs('filter',filter,{all:'전체',todo:'미완료',done:'완료'})}<section class="panel">${rows.map(taskRow).join('')||empty('book','표시할 학습이 없어요',filter==='todo'?'진행할 과제가 남아 있지 않아요.':'배정된 학습과 제출 결과를 여기에서 볼 수 있어요.')}</section></div>`
 }
 function tabs(action,selected,options){
  return `<div class="switch">${Object.entries(options).map(([id,label])=>`<button aria-pressed="${selected===id}" data-click="${action}" data-id="${id}">${label}</button>`).join('')}</div>`;
@@ -162,24 +171,63 @@ function scores(){
  <section class="panel">${panelTitle('성적 기록')}${all.map(taskRow).join('')}</section>`:`<section class="panel">${empty('scores','아직 성적이 없어요','첫 학습을 마치면 점수와 등수를 확인할 수 있어요.')}</section>`}
  </div>`;
 }
+function literatureLink(){
+ const count=data.literature.filter(i=>i.result).length;
+ return `<a href="#literature" class="row lit-link"><span class="line">${icon('star')} 문학 개념어 퀴즈</span><span class="line">${count} / ${data.literature.length} ${icon('next')}</span></a>`;
+}
 function me(){
  const n=lv();
- return `<div class="narrow"><div class="hero scenic">${land}${person(n)}<span class="level">${icon('star')} Lv. ${n}</span><h1>${esc(user.name)} 학생</h1>
+ return `<div class="narrow"><div class="hero scenic">${land}${person(n,true)}<span class="level">${icon('star')} Lv. ${n}</span><h1>${esc(user.name)} 학생</h1>
  <p>${esc(data.classes.map(c=>c.name).join(' · ')||'조한서 국어')}</p></div>
- <section class="panel growth">${progress()}<p class="fine">학습 하나를 마칠 때마다 상점 1점, 5점마다 레벨이 올라요. 상품을 골라도 레벨은 유지돼요.</p>
- <a href="#shop" class="row prize-link"><span class="line">${icon('gift')} 상품 고르기</span><strong class="line">${data.balance}점 ${icon('next')}</strong></a></section>
- <section class="panel">${panelTitle('성장 앨범','<small>'+n+' / 6</small>')}<div class="album">${Array.from({length:6},(_,j)=>`<div class="${j+1===n?'active':''}"><span>${j<n?person(j+1):icon('lock')}</span>Lv. ${j+1}</div>`).join('')}</div></section>
+ <section class="panel level-link">${progress()}${giftLink()}${literatureLink()}</section>
+ <section class="panel collection">${panelTitle('백호 성장 앨범','<span class="tag">'+n+' / '+stages.length+'</span>')}
+ <div class="album">${stages.map((name,j)=>{
+  const k=j+1;
+  return `<button type="button" data-click="stage" data-id="${k}" class="${k===n?'active':k>n?'future':''}" aria-label="Lv. ${k} ${name} ${k===n?'현재 레벨':k>n?'미리보기':'달성'}"><span>${person(k)}${k>n?icon('lock'):''}</span>Lv. ${k}</button>`;
+ }).join('')}</div></section>
  <section class="panel links"><a href="${demo?'#notes':'/notebox'}" class="row"><span class="line">${icon('notes')} 오답 보관함</span>${icon('next')}</a>
  <button class="row" data-click="logout"><span class="line">${icon('leave')} ${demo?'체험 종료':'로그아웃'}</span>${icon('next')}</button></section></div>`;
 }
-function shop(){
- return `<div class="narrow"><div class="line"><a class="i-btn" href="#me" aria-label="나로 이동">${icon('back')}</a><h1>상품 고르기</h1></div>
- <div class="panel balance row"><span>사용 가능한 상점</span><strong>${data.balance}점</strong></div>
- <section class="panel"><h2>교환할 상품</h2>
- ${data.prizes.map(p=>`<div class="task"><span class="bubble">${icon('gift')}</span><div class="grow"><strong>${esc(p.name)}</strong><small>${p.cost}점</small></div><button class="btn soft" data-click="choose" data-id="${esc(p.id)}" ${data.balance<p.cost?'disabled':''}>${data.balance<p.cost?(p.cost-data.balance)+'점 부족':'선택'}</button></div>`).join('')||empty('gift','아직 준비된 상품이 없어요','선생님이 등록하면 여기에 표시돼요.')}
- <p class="fine">신청하면 상점이 차감돼요. 선생님이 반려하면 상점이 돌아와요.</p></section>
- <section class="panel"><h2>신청 내역</h2>${data.claims.map(p=>`<div class="task"><div class="grow"><strong>${esc(p.name)}</strong><small>${day(p.created_at)} · ${p.cost}점</small></div><span class="tag">${({pending:'승인 대기',approved:'승인 완료',rejected:'반려 · 환급'})[p.status]}</span></div>`).join('')||'<p class="fine">신청한 상품이 없어요.</p>'}</section></div>`;
+function showStage(k,unlocked=false){
+ if(!Number.isInteger(k)||k<1||k>stages.length)return;
+ const n=lv(),preview=k>n;
+ const label=unlocked?'레벨 업!':preview?'미리보기':k===n?'현재 레벨':'달성한 레벨';
+ const art=`<div class="exhibit ${k===stages.length?'final':''}">${person(k)}<strong>Lv. ${k}</strong><h3>${stages[k-1]}</h3>
+ <p>${unlocked?(demo?'체험용 선물이에요.':'수업 시간에 선생님께 선물을 받으세요.'):preview?'누적 '+data.thresholds[k-1]+'P에 만나요.':k===stages.length?'최고 레벨을 달성했어요.':label}</p></div>`;
+ const nav=unlocked?`<div class="line buttons"><a class="btn soft" href="#gifts">선물 보기</a><button class="btn" data-click="close">결과 확인</button></div>`:
+ `<div class="row stage-nav"><button class="i-btn" aria-label="이전 레벨" data-click="stage" data-id="${k-1}" ${k===1?'disabled':''}>${icon('back')}</button><small>${k} / ${stages.length}</small><button class="i-btn" aria-label="다음 레벨" data-click="stage" data-id="${k+1}" ${k===stages.length?'disabled':''}>${icon('next')}</button></div>`;
+ message(unlocked?label:'백호 성장 앨범',art,nav);
 }
+function gifts(){
+ const n=lv();
+ return `<div class="narrow"><div class="line"><a class="i-btn" href="#me" aria-label="나로 이동">${icon('back')}</a><h1>레벨업 선물</h1></div>
+ <section class="panel gift-banner"><div class="line">${icon('gift')}<h2>${waiting()?'받을 선물 '+waiting()+'개':n===stages.length?'모든 선물을 받았어요':'다음 선물은 Lv. '+(n+1)}</h2></div>
+ <p>${demo?'체험용 예시예요. 실제 선물은 지급되지 않아요.':'레벨이 오를 때마다 수업 시간에 선생님이 직접 선물을 드려요.'}</p>
+ ${progress()}</section>
+ <section class="panel"><h2>선물 기록</h2>
+ ${data.gifts.map(g=>`<div class="task"><span class="medallion">${person(g.level)}</span><div class="grow"><strong>Lv. ${g.level} 달성</strong><small>${day(g.earned_at)} 달성${g.delivered_at?' · '+day(g.delivered_at)+' 수령':''}</small></div><span class="tag ${g.delivered_at?'right':''}">${g.delivered_at?'수령 완료':'수령 대기'}</span></div>`).join('')||empty('gift','아직 받은 선물이 없어요','학습을 마치면 포인트가 쌓여요.')}
+ </section>${literatureLink()}</div>`;
+}
+function literature(){
+ const rows=data.literature,count=rows.filter(i=>i.result).length,next=nextLit();
+ return `<div class="narrow"><div class="line"><a class="i-btn" href="#home" aria-label="홈으로 이동">${icon('back')}</a><h1>문학 개념어 퀴즈</h1></div>
+ <section class="hero scenic practice">${land}${person(3,true)}<span class="level">${icon('book')} ${count} / ${rows.length} 완료</span>
+ <h2>${next?esc(next.title):rows.length?'모두 풀었어요':'퀴즈 준비 중'}</h2>
+ ${next?`<a class="btn" href="${litURL(next)}">${count?'이어서 풀기':'시작하기'} ${icon('arrow')}</a>`:link('#me','내 성장 보기')}</section>
+ <section class="panel syllabus">${panelTitle('개념별 퀴즈',link('#me','누적 '+data.xp+'P'))}
+ <p class="fine">세트마다 첫 제출에만 포인트가 쌓여요. 반 등수에는 반영되지 않아요.</p>
+ ${rows.map((i,j)=>`<a class="task" href="${litURL(i)}"><span class="bubble ${i.result?'right':''}">${i.result?icon('check'):String(j+1).padStart(2,'0')}</span><span class="grow"><strong>${esc(i.title)}</strong><small>${i.result?i.result.total+'문항 중 '+i.result.correct+'개 정답':i.count+'문항'}</small></span><span class="trailing">${i.result?'해설 보기':drafts.has(i.id)?'이어서 풀기':'풀기'}</span>${icon('next')}</a>`).join('')}
+ </section></div>`;
+}
+function literatureHead(i){
+ const r=i.result,next=nextLit();
+ return `<div class="line crumb"><a class="i-btn" aria-label="문학 퀴즈 목록" href="#literature">${icon('back')}</a><strong>문학 개념어 퀴즈</strong></div>
+ <h1>${esc(i.title)}</h1>
+ ${r?`<section class="panel lit-result"><div class="row"><h2>${r.total}문항 중 ${r.correct}개 정답</h2><span class="tag">${r.score}점</span></div>
+ <a href="#me" class="progress-link">${progress()}</a>
+ ${next?link(litURL(next),'다음 퀴즈'):link('#literature','퀴즈 목록')}</section>`:`<p class="subtitle">${i.count}문항 · 첫 제출 시 포인트 적립</p>`}`;
+}
+
 function question(q,j,review){
  return `<fieldset class="panel q"><legend class="sr">${j+1}번</legend><div class="row"><strong>${j+1}번</strong>${review?`<span class="tag ${q.answer===q.picked?'right':'wrong'}">${q.answer===q.picked?'정답':'오답'}</span>`:''}</div>
  <p>${esc(q.prompt)}</p>
@@ -190,8 +238,8 @@ function question(q,j,review){
  ${review&&q.explanation?`<aside><strong>해설</strong><p>${esc(q.explanation)}</p></aside>`:''}</fieldset>`;
 }
 async function detail(i,stamp){
- const r=i.result;
- const head=`<div class="line crumb"><a class="i-btn" aria-label="목록" href="#${r?'scores':i.kind==='quiz'?'quiz':group(i)}">${icon('back')}</a><strong>${subject(i)}</strong></div><h1>${esc(i.title)}</h1>
+ const r=i.result,lit=i.kind==='literature';
+ const head=lit?literatureHead(i):`<div class="line crumb"><a class="i-btn" aria-label="목록" href="#${r?'scores':i.kind==='quiz'?'quiz':group(i)}">${icon('back')}</a><strong>${subject(i)}</strong></div><h1>${esc(i.title)}</h1>
  <p class="subtitle">${day(i.date)}${i.count?' · '+i.count+'문항':''}${i.due_at?' · '+due(i.due_at)+' 마감':''}</p>
  ${r?`<section class="panel"><div class="row"><h2>채점 결과</h2>${i.kind!=='offline'&&r.correct!=null&&r.total?`<small>${r.total}문항 중 ${r.correct}개 정답</small>`:''}</div>${stats(i)}<a href="#scores" class="link">성적 변화 보기 ${icon('next')}</a></section>`:''}`;
  content.innerHTML=`<div class="narrow">${head}<div id="body"></div></div>`;
@@ -202,14 +250,23 @@ async function detail(i,stamp){
  }
  if(demo&&r&&!i.review){$('body').innerHTML='<p class="fine">체험용 성적이에요. 할 일에서 직접 문제를 풀 수 있어요.</p>';return}
  $('body').innerHTML='<p class="panel" role="status">문제를 불러오고 있어요.</p>';
- const {questions}=await call('open',{id:i.id});
+ const {questions}=await call(lit?'lit_open':'open',{id:i.id});
  if(stamp!==version)return;
+ if(!r&&questions.some(q=>q.picked!=null)){
+  // Submitted on a second device. Fetch that score before displaying the review.
+  const fresh=await call('dashboard');
+  if(stamp!==version)return;
+  data=dashboard(fresh);drafts.delete(i.id);
+  const updated=lit?data.literature.find(v=>v.id===i.id):getItem(i.id);
+  if(!updated?.result)throw new Error('제출 기록을 새로 확인해 주세요.');
+  return detail(updated,stamp);
+ }
  if(!r){
-  if(!drafts.has(i.id)||drafts.get(i.id).answers.length!==questions.length)drafts.set(i.id,{id:i.id,answers:Array(questions.length).fill(null)});
+  if(!drafts.has(i.id)||drafts.get(i.id).answers.length!==questions.length)drafts.set(i.id,{id:i.id,lit,answers:Array(questions.length).fill(null)});
   task=drafts.get(i.id);
  }
  const parts=questions.map((q,j)=>question(q,j,!!r)).join('');
- $('body').innerHTML=r?`<h2 class="review">풀이와 해설</h2>${parts}`:`<form id="attempt">${parts}
+ $('body').innerHTML=r?`<h2 class="review">풀이와 해설</h2>${parts}${lit?`<a href="#literature" class="btn full soft">문학 퀴즈 목록 ${icon('arrow')}</a>`:''}`:`<form id="attempt">${parts}
  <div class="submit"><p class="fine" id="progress" aria-live="polite"></p><button class="btn full">제출하고 채점하기 ${icon('arrow')}</button></div></form>`;
  if(!r)updateCount();
 }
@@ -233,26 +290,36 @@ function demoState(){
     result:{score:64-j*2,correct:64-j*2,total:100,rank:4,participants:6,average:66,highest:92,submitted_at:d}});
  }
  items.unshift(...['quiz','homework','test'].map((kind,j)=>({id:'sample'+j,kind,title:['음운의 변동','문장의 짜임','주간 레벨테스트 6회'][j],class_id:classes[0].id,class_name:classes[0].name,date:date(0),count:2,result:null})));
- return {items,classes,feedback:[{body:'이번엔 지문에서 근거를 정확히 찾았어요. 헷갈린 두 선지는 어느 표현에서 뜻이 달라지는지 표시해 보세요.',created_at:date(0)},{body:'모의고사를 풀면서 문학과 독서에 각각 얼마나 시간을 썼는지 적어 보세요.',created_at:date(7)}],xp:19,balance:19,prizes:[{id:'a',name:'간식 교환권',cost:5},{id:'b',name:'문구 세트',cost:10},{id:'c',name:'서점 상품권',cost:20}],claims:[]}
+ return {items,classes,feedback:[{body:'이번엔 지문에서 근거를 정확히 찾았어요. 헷갈린 두 선지는 어느 표현에서 뜻이 달라지는지 표시해 보세요.',created_at:date(0)},{body:'모의고사를 풀면서 문학과 독서에 각각 얼마나 시간을 썼는지 적어 보세요.',created_at:date(7)}],xp:19,level:4,thresholds:stages.map((_,j)=>j*5),
+  gifts:[4,3,2].map((level,j)=>({level,earned_at:date(7+j*14),delivered_at:date(6+j*14)})),
+  literature:[{id:'warmup',kind:'literature',title:'비유와 감각적 심상',count:3,result:null}]};
 }
 const samples={
+ literature:[
+  ['소나기가 지난 뒤, 운동장은 거울이다.\n\n운동장을 거울에 직접 빗댄 표현법은?',['직유법','은유법','설의법','반어법'],2,'운동장을 거울과 동일시해요. ‘운동장은 거울처럼 빛난다.’라고 썼다면 직유법이에요.'],
+  ['밤이 깊어지자 창문이 하품하며 내게 말을 걸었다.\n\n창문을 표현한 방식은?',['의인법','역설법','점층법','대구법'],1,'창문이 하품하고 말하는 모습에서 사람의 행동을 찾을 수 있어요.'],
+  ['등 뒤로 번지는 노란 피아노 소리\n\n‘노란 피아노 소리’에서 소리를 색으로 느낀다면 감각은 어떻게 옮겨 갔나요?',['시각에서 청각으로','촉각에서 시각으로','청각에서 시각으로','청각에서 후각으로'],3,'귀로 듣는 피아노 소리에 눈으로 보는 색을 입혔어요. 청각의 시각화예요.']
+ ],
  quiz:[['‘국물’의 표준 발음은 무엇인가요?',['[국물]','[궁물]','[군물]','[굼물]'],2,'받침 ㄱ이 비음 ㅁ 앞에서 ㅇ으로 바뀌는 비음화가 일어나요.'],['‘신라’를 [실라]로 발음할 때 나타나는 현상은?',['비음화','유음화','구개음화','된소리되기'],2,'ㄴ이 뒤의 ㄹ에 영향을 받아 ㄹ로 바뀌어요.']],
  homework:[['다음 중 홑문장은?',['바람이 분다.','눈이 오고 길이 언다.','하늘이 맑아서 좋다.'],1,'‘바람이 분다’에는 주어와 서술어의 관계가 한 번만 나타나요.'],['‘나는 비가 오기를 기다렸다.’에 포함된 안긴문장의 종류는?',['관형절','부사절','명사절'],3,'‘비가 오기’는 명사형 어미 ‘-기’가 붙은 명사절이에요.']],
  test:[['다음 중 자립 형태소는?',['-었-','나무','-다','을'],2,'‘나무’는 다른 형태소와 결합하지 않고도 독립적으로 쓸 수 있어요.'],['다음 중 합성어는?',['맨손','풋사과','밤낮','덧신'],3,'‘밤’과 ‘낮’은 둘 다 어근이에요. 다른 세 단어는 접두사가 붙은 파생어예요.']]
 };
 async function call(action,body={}){
  if(!demo)return LearnAPI.call(action,body);
- const i=getItem(body.id);
- if(action==='open')return {questions:i.review||samples[i.kind].map(([prompt,options])=>({prompt,options}))};
- if(action==='submit'&&!i.result){
+ const lit=action==='lit_open'||action==='lit_submit';
+ const i=lit?data.literature.find(v=>v.id===body.id):getItem(body.id);
+ if(action==='open'||action==='lit_open')return {questions:i.review||samples[i.kind].map(([prompt,options])=>({prompt,options}))};
+ if((action==='submit'||action==='lit_submit')&&!i.result){
   i.review=samples[i.kind].map(([prompt,options,answer,explanation],j)=>({prompt,options,answer,explanation,picked:body.answers[j]}));
-  const correct=i.review.filter(q=>q.answer===q.picked).length,score=correct*50;
-  i.result={score,correct,total:2,rank:[5,3,1][correct],tied:true,participants:6,average:Math.round((300+score)/6),highest:100,submitted_at:new Date().toISOString()};
-  data.xp++;data.balance++;
- }
- if(action==='claim'){
-  const p=data.prizes.find(p=>p.id===body.id);
-  if(p&&data.balance>=p.cost){data.claims.unshift({...p,status:'pending',created_at:new Date().toISOString()});data.balance-=p.cost}
+  const correct=i.review.filter(q=>q.answer===q.picked).length,total=i.review.length,score=Math.round(100*correct/total);
+  const submitted_at=new Date().toISOString();
+  i.result={score,correct,total,submitted_at};
+  if(!lit)Object.assign(i.result,{rank:[5,3,1][correct],tied:true,participants:6,average:Math.round((300+score)/6),highest:100});
+  data.xp++;
+  if(data.xp>=data.thresholds[lv()]){
+   data.level++;
+   data.gifts.unshift({level:lv(),earned_at:submitted_at,delivered_at:null});
+  }
  }
  return data;
 }
@@ -264,11 +331,12 @@ async function render(scroll=true){
  if(!user||!data)return;
  modal.close();
  const [page,arg]=route();
- const item=page==='item'&&getItem(decodeURIComponentSafe(arg));
- const tab=item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({quiz:'test',shop:'me',all:'home',notes:'home'})[page]||page||'home';
+ task=null;
+ const item=page==='literature'?data.literature.find(v=>v.id===arg):page==='item'&&getItem(decodeURIComponentSafe(arg));
+ const tab=page==='literature'?'home':item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({quiz:'test',shop:'me',gifts:'me',all:'home',notes:'home'})[page]||page||'home';
  shell(tab);
  if(scroll){window.scrollTo(0,0);$('screen').focus({preventScroll:true})}
- if(item?.result)followScore(item);
+ if(item?.result&&page!=='literature')followScore(item);
  else if(page==='home'||!page){selected=null;followScore(ordered()[0])}
  else if(page!=='scores')selected=null;
  document.title=(demo?'예시 · ':'')+(pages[tab]||'홈')+' · 조한서 국어';
@@ -277,7 +345,8 @@ async function render(scroll=true){
   else if(['book','quiz','test','all'].includes(page))content.innerHTML=list(page);
   else if(page==='scores')content.innerHTML=scores();
   else if(page==='me')content.innerHTML=me();
-  else if(page==='shop')content.innerHTML=shop();
+  else if(page==='shop'||page==='gifts')content.innerHTML=gifts();
+  else if(page==='literature')content.innerHTML=literature();
   else if(page==='notes'&&demo)content.innerHTML=`<div class="narrow"><h1>오답 보관함</h1><p class="subtitle">예시에서 직접 틀린 문제만 모아 보여요.</p>${data.items.filter(i=>i.review?.some(q=>q.answer!==q.picked)).map(taskRow).join('')||empty('notes','저장된 오답이 없어요','과제나 퀴즈를 풀어 보세요.')}</div>`;
   else content.innerHTML=home();
  }catch(err){if(stamp===version)problem(err)}
@@ -301,7 +370,7 @@ async function refresh(start=false){
 }
 function change(account){
  version++;
- user=account;data=null;task=null;loading=false;modal.close();tickets.clear();drafts.clear();filter='all';selected=null;scoreGroup=null;series='test';
+ user=account;data=null;task=null;loading=false;modal.close();drafts.clear();filter='all';selected=null;scoreGroup=null;series='test';
  content.hidden=!user;$('login').hidden=!!user;content.innerHTML='';$('toast').hidden=true;
  if(!user){
   $('nav').hidden=true;$('actions').innerHTML='<a class="link" href="/">홈페이지 '+icon('arrow')+'</a>';$('brand').href='/';
@@ -315,25 +384,27 @@ function change(account){
 function confirmSubmit(label,msg,action,id,submit){
  message(label,`<p>${esc(msg)}</p><p class="fine" role="alert" id="notice"></p>`,`<div class="line buttons"><button class="btn soft" data-click="close">취소</button><button class="btn" data-click="${action}" data-id="${esc(id)}">${submit}</button></div>`);
 }
-async function transact(action,id){
- if(loading)return;
+async function transact(id){
+ if(loading||!task||String(task.id)!==id)return;
  const account=user;
  loading=true;
  modal.querySelectorAll('button').forEach(b=>b.disabled=true);
  $('notice').textContent='처리하고 있어요.';
  try{
-  if(action==='claim'&&!tickets.has(id))tickets.set(id,crypto.randomUUID());
-  const before=lv();
-  const result=await call(action,action==='submit'?{id,answers:task.answers}:{id,request_id:tickets.get(id)});
+  const before=lv(),xp=data.xp,stamp=version;
+  const result=await call(task.lit?'lit_submit':'submit',{id,answers:task.answers});
   if(user!==account)return;
   data=dashboard(result);
-  if(action==='submit'){drafts.delete(id);task=null;}
-  tickets.delete(id);
-  await render(action==='submit');
-  flash(action==='claim'?'상품을 신청했어요.':lv()>before?'레벨 업! Lv. '+lv()+' 달성':'제출이 완료됐어요.');
+  drafts.delete(id);task=null;
+  await render(stamp===version);
+  if(user!==account||version!==stamp+1)return;
+  const earned=data.xp-xp;
+  if(lv()>before)showStage(lv(),true);
+  else flash(earned>0?'학습 완료 · +'+earned+'P':'제출이 완료됐어요.');
  }catch(e){
   if(user!==account)return;
-  if($('notice'))$('notice').textContent=e.message||'다시 시도해 주세요.';
+  if($('notice')&&modal.open)$('notice').textContent=e.message||'다시 시도해 주세요.';
+  else flash(e.message||'다시 시도해 주세요.');
   modal.querySelectorAll('button').forEach(b=>b.disabled=false);
  }finally{loading=false}
 }
@@ -370,19 +441,15 @@ document.addEventListener('click',e=>{
  if(click==='series'){series=id;selected=null;return render(false)}
  if(click==='select'){selected=id;return render(false)}
  if(click==='feedback')return message('선생님 피드백',data.feedback.map(f=>`<div class="dialog-note"><small>${day(f.created_at)}</small>${esc(f.body)}</div>`).join(''));
- if(click==='choose'){
-  if(loading)return flash('갱신을 마치고 다시 시도해 주세요.');
-  const p=data.prizes.find(v=>String(v.id)===id);
-  return confirmSubmit('상품을 신청할까요?',p.name+' · 상점 '+p.cost+'점이 차감돼요.'+(demo?' 예시에서는 실제로 신청되지 않아요.':''),'claim',id,'신청하기');
- }
- if(click==='claim'||click==='submit')return transact(click,id);
+ if(click==='stage')return showStage(Number(id));
+ if(click==='submit')return transact(id);
 });
 if(demo){
  $('login').hidden=true;content.hidden=false;
  user={name:'예시'};data=dashboard(demoState());
  document.body.classList.add('demo');render();
 }else{
- $('welcome').innerHTML=land+person(5)+'<div class="kicker">조한서 국어</div><h2>오늘의 공부가<br><span>한눈에 보여요.</span></h2>';
+ $('welcome').innerHTML=land+person(5,true)+'<div class="kicker">조한서 국어</div><h2>오늘의 공부가<br><span>한눈에 보여요.</span></h2>';
  $('demo').insertAdjacentHTML('beforeend',icon('arrow'));
  StudentSession.mount({required:true,onChange:change});
 }

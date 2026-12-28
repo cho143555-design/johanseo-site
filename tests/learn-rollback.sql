@@ -3,7 +3,7 @@ begin;
 do $verify$
 declare
  key text:=gen_random_uuid()::text; u uuid[]:='{}'; tok text[]:='{}'; i int;
- g uuid; g2 uuid; ex uuid; quiz uuid; gift uuid; req uuid:=gen_random_uuid(); result jsonb; j jsonb; q jsonb;
+ g uuid; g2 uuid; ex uuid; quiz uuid; result jsonb; j jsonb; q jsonb;
 begin
  if has_function_privilege('anon','public.learn_manage(text,jsonb)','EXECUTE')
    or has_function_privilege('authenticated','learning.apply_teacher(text,jsonb)','EXECUTE')
@@ -66,19 +66,9 @@ begin
  perform learning.apply_teacher('scores',jsonb_build_object('id',ex,'results',jsonb_build_array(
     jsonb_build_object('student_id',u[1],'score',0),jsonb_build_object('student_id',u[2],'score',83))));
  perform learning.apply_teacher('feedback',jsonb_build_object('student_id',u[1],'body',key));
- perform learning.apply_teacher('prize',jsonb_build_object('name',key,'cost',4));
- select id into gift from learning.prizes where name=key;
- result:=public.learn_student(tok[1],'claim',jsonb_build_object('id',gift,'request_id',req));
- result:=public.learn_student(tok[1],'claim',jsonb_build_object('id',gift,'request_id',req));
- if result->>'balance' is distinct from '0' or jsonb_array_length(result->'claims')<>1 or result->>'xp' is distinct from '4'
-    or result#>>'{feedback,0,body}' is distinct from key then raise exception 'claim';end if;
- begin
-   perform public.learn_student(tok[1],'claim',jsonb_build_object('id',gift,'request_id',gen_random_uuid()));
-   raise exception 'overspend' using errcode='P0004';
- exception when sqlstate 'P0001' then null;end;
- perform learning.apply_teacher('resolve',jsonb_build_object('id',result#>>'{claims,0,id}','status','rejected'));
  result:=public.learn_student(tok[1],'dashboard');
- if result->>'balance' is distinct from '4' or result->>'xp' is distinct from '4' then raise exception 'refund';end if;
+ if result->>'xp' is distinct from '4' or result->>'level' is distinct from '1'
+    or result#>>'{feedback,0,body}' is distinct from key then raise exception 'credit or feedback';end if;
  result:=public.learn_student(tok[4],'dashboard');
  if jsonb_array_length(result->'items')<>0 or jsonb_array_length(result->'feedback')<>0 then raise exception 'outsider visibility';end if;
  -- Simultaneous membership in two classes taking the same material must

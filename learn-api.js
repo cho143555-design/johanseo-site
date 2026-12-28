@@ -18,7 +18,7 @@
       });
       record = await response.json();
     } catch {
-      throw new Error('연결을 확인하고 다시 열어 주세요. 제출하거나 신청했다면 먼저 기록을 확인해 주세요.');
+      throw new Error('연결을 확인하고 다시 열어 주세요. 답안을 제출했다면 먼저 기록을 확인해 주세요.');
     } finally { clearTimeout(timer); }
     if (ss.profile?.id !== profile.id || ss.withSession({}).session_token !== token)
       throw new Error('계정이 바뀌었어요. 다시 로그인해 주세요.');

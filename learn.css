@@ -79,10 +79,10 @@ small,.small{font-size:14px;color:var(--muted);font-weight:500}
 .grow{flex:1;min-width:0}
 .home-grid{display:grid;grid-template-columns:minmax(0,1.46fr) minmax(0,1fr);gap:var(--gap);align-items:start}
 .hero{border-radius:var(--r);min-height:264px;display:flex;align-items:flex-start;justify-content:center;flex-direction:column;padding:32px 36px}
-.hero :is(h1,h2){max-width:59%;font-size:clamp(27px,3vw,36px);font-weight:800;letter-spacing:-.056em;line-height:1.24;margin:14px 0 22px}
+.hero :is(h1,h2){max-width:55%;font-size:clamp(27px,3vw,36px);font-weight:800;letter-spacing:-.056em;line-height:1.24;margin:14px 0 22px}
 .hero :is(h1,h2) span{color:var(--blue)}
 .hero .btn{gap:13px;padding:10px 18px;min-height:44px;border-radius:14px;font-size:15px}
-.hero .portrait{height:93%;bottom:4%;right:4%;width:40%}
+.hero .portrait{height:88%;bottom:6%;right:4%;width:40%;filter:drop-shadow(0 8px 6px #193e731c)}
 .level{display:flex;align-items:center;gap:5px;border-radius:10px;background:#ffffffc9;color:#2959ae;min-height:32px;padding:0 10px;font-weight:740;font-size:14px}
 .level .icon{width:15px;height:15px;stroke-width:2}
 .level .icon:first-child{fill:currentColor}
@@ -165,19 +165,54 @@ figcaption span:nth-child(2):before{border-top:2px dashed #97a7bd}
 .chart-task{border-top:1px solid var(--line);padding-top:21px}
 .subtitle{color:var(--muted);font-size:15px;margin-top:-9px}
 .fine{font-size:14px;color:var(--muted);margin-top:14px;line-height:1.65}
-.prize-link{background:var(--ice);border-radius:16px;padding:17px;color:var(--blue);font-weight:650;margin-top:22px}
-.album{display:flex;justify-content:space-between;gap:9px}
-.album>div{flex:1;min-width:0;font-size:13px;font-weight:650;text-align:center;color:var(--muted)}
-.album span{position:relative;display:grid;place-items:center;isolation:isolate;border-radius:50%;aspect-ratio:1;background:#f1f4f8;margin-bottom:9px;overflow:hidden}
-.album .portrait{width:93%;height:93%;right:3.5%;bottom:2%}
+.progress-link{display:block}
+.gift-link .line:first-child .icon{color:var(--blue)}
+.lit-link{display:flex;color:var(--blue);font-weight:650;background:#e6f0ff;padding:18px 20px;border-radius:16px;gap:6px}
+.lit-link .line:last-child{white-space:nowrap;font-size:14px;gap:4px}
+.level-link>.lit-link{background:transparent;padding:16px 0 0;border-radius:0;color:var(--ink);margin-top:16px}
+.level-link>.lit-link .line{color:var(--blue)}
+.level-link>.lit-link .line:first-child{color:var(--ink)}
+.lit-link .line:first-child .icon{color:var(--blue);fill:#d7e5ff}
+.album{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:17px 10px;margin:16px 0 2px}
+.album button{font-size:14px;font-weight:700;color:var(--muted)}
+.album span{display:block;position:relative;aspect-ratio:1;border-radius:20px;background:linear-gradient(150deg,#f7faff,#e8effa);margin-bottom:7px}
+.album .portrait,.medallion .portrait{position:static;width:100%;height:100%;object-fit:contain;padding:5%;display:block}
+.album button:last-child span{background:linear-gradient(145deg,#182d60,#36509b);box-shadow:inset 0 0 0 1px #e7c16c}
+.album .future:not(:last-child) .portrait{filter:saturate(.38);opacity:.53}
 .album .active{color:var(--blue)}
-.album .active span{background:var(--ice);box-shadow:inset 0 0 0 2px #4075e3}
-.album .icon{width:39%;height:39%;color:#9eabbc}
+.album .active span{background:#d6e8ff;outline:2px solid #3267d5;outline-offset:2px}
+.album .icon{position:absolute;bottom:3%;right:3%;padding:4%;width:30%;height:30%;min-width:16px;min-height:16px;color:#455c84;background:#fffffff2;border-radius:50%;stroke-width:2.4}
+.medallion{display:block;width:55px;height:55px;background:#edf4fe;border-radius:15px;flex:none}
+.stage-nav{margin-top:14px}
+.stage-nav button{background:var(--ice);color:var(--blue)}
+.stage-nav button:disabled{visibility:hidden}
+.exhibit{position:relative;text-align:center;background:radial-gradient(circle at 50% 35%,#fff 4%,#e8f3ff 63%,#dbeafb);padding:14px 12px 22px;border-radius:21px}
+.exhibit .portrait{display:block;position:static;width:100%;height:clamp(124px,32dvh,270px);object-fit:contain;filter:drop-shadow(0 10px 7px #26467918);margin-bottom:16px}
+.exhibit strong{font-size:15px;color:var(--blue)}
+.exhibit h3{font-size:24px;font-weight:800;margin:3px 0}
+.exhibit p{font-size:14px;color:#43597d;margin-top:6px}
+.exhibit.final{color:white;background:radial-gradient(ellipse at top,#305aa5 2%,#182f61 64%,#132347)}
+.exhibit.final strong{color:#ffe29f}
+.exhibit.final p{color:#d4e5ff}
+.gift-banner{background:linear-gradient(123deg,#132c57,#284779);color:white;border:0;padding:26px}
+.gift-banner .icon{color:#a5cfff}
+.gift-banner p{margin-top:10px;color:#d9e9ff;font-size:15px;line-height:1.6}
+.gift-banner .xp{margin-top:22px}
+.gift-banner .xp .row strong span,.gift-banner .xp .row>span{color:#e5eeff}
+.gift-banner progress,.gift-banner progress::-webkit-progress-bar{background:#ffffff27}
+.gift-banner progress::-webkit-progress-value{background:#97cfff}
+.gift-banner progress::-moz-progress-bar{background:#97cfff}
+.syllabus .fine{margin:1px 0 10px}
+.syllabus .task strong{margin:0 0 2px}
+.syllabus .bubble{font-weight:780}
+.syllabus .trailing{color:var(--blue);font-weight:700}
+.lit-result .progress-link{margin:22px 0 6px;padding-top:16px;border-top:1px solid var(--line)}
+.lit-result .link{justify-content:end;margin-bottom:-10px}
+.shortcuts a:nth-child(4) .bubble{color:#2958b3;background:#e7f1ff}
+.shortcuts a:nth-child(4) .bubble .icon{fill:#beD8ff}
 .links{padding-block:7px!important}
 .links .row{width:100%;min-height:55px;font-weight:600}
 .links .row+.row{border-top:1px solid var(--line)}
-.balance{background:var(--deep);color:white;font-weight:600}
-.balance strong{font-size:30px}
 .tag{background:var(--ice);color:var(--blue);font-size:14px;font-weight:700;padding:6px 10px;border-radius:10px}
 .crumb{margin:-10px 0 -13px -12px;gap:1px;color:var(--muted)}
 .review{margin-bottom:14px}
@@ -214,7 +249,7 @@ body:has(dialog[open]){overflow:hidden}
   .demo-btn:hover,.i-btn:hover,.demo-label:hover,#nav a:hover{background:#dae9ff}
   .link:hover,.task:hover .grow strong,.links .row:hover,.login-links>a:last-child:hover{color:#194cbd}
   .shortcuts a:hover .bubble{transform:translateY(-2px);box-shadow:0 4px 12px #1f419d16}
-  .level-link:hover,.latest-score:hover,.prize-link:hover{box-shadow:0 3px 12px #1f419d12}
+  .album button:hover span,.latest-score:hover,.lit-link:hover{box-shadow:0 3px 12px #1f419d12}
 }
 @media(max-width:930px){
  .bar{min-height:65px}
@@ -259,8 +294,7 @@ body:has(dialog[open]){overflow:hidden}
  .hero,.narrow .hero{min-height:202px;padding:22px}
  .hero :is(h1,h2){font-size:clamp(23px,6.3vw,32px);margin:11px 0 17px}
  .hero .btn{font-size:14px;min-height:40px;padding:8px 15px;border-radius:12px}
- .hero .portrait{right:1%;width:43%}
- .level{font-size:13px;padding:0 8px;min-height:29px}
+  .level{font-size:13px;padding:0 8px;min-height:29px}
  .shortcuts .bubble{width:clamp(45px,12.4vw,58px);height:clamp(45px,12.4vw,58px)}
  .shortcuts a{font-size:clamp(12px,3.23vw,14px);gap:8px}
  .shortcuts .icon{width:23px;height:23px}
@@ -284,8 +318,27 @@ body:has(dialog[open]){overflow:hidden}
  .chart-task{padding-top:18px}
  .axis button{font-size:12px}
  .switch button{font-size:14px}
- .album{gap:6px;margin-top:12px}
- .album>div{font-size:12px}
+ .album{gap:14px 7px}
+ .album button{font-size:12px}
+ .album span{border-radius:13px}
+ .level-link>.row{font-size:14px}
+ .level-link .line,.lit-link .line,.xp .row{gap:6px}
+ .level-link>.row,.lit-link{padding-top:14px}
+ .level-link>.row{margin-top:14px}
+ .level-link .line .icon,.lit-link .icon{width:18px;height:18px}
+ .lit-link{font-size:14px;padding:14px}
+ .lit-link .line:last-child{font-size:13px}
+ .medallion{width:44px;height:44px}
+ .gift-banner p{font-size:14px}
+ .gift-banner .xp{margin-top:16px}
+ .shortcuts a{white-space:normal}
+ .hero .portrait{right:2%;width:42%;bottom:6%;height:86%}
+ .practice h2{font-size:clamp(22px,6vw,30px)}
+ .tag{font-size:13px}
+ .opt small{font-size:12px}
+ .xp .row strong span{display:block;margin:2px 0 0}
+ .narrow .hero h1,.hero h2,.hero p{max-width:56%}
+ dialog{padding:18px}
  .q>p{font-size:17px}
  .opt{font-size:15px;padding:11px}
  .q aside p{font-size:15px}

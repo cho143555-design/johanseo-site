@@ -11,7 +11,7 @@
     timeZone:'Asia/Seoul', dateStyle:'medium', timeStyle:'short'
   }).format(new Date(value));
   const today = () => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'}).format(new Date());
-  const tabs = {classes:'반 관리', homework:'과제', activity:'출제', results:'성적', feedback:'피드백', prizes:'상품'};
+  const tabs = {classes:'반 관리', homework:'과제', activity:'출제', results:'성적', feedback:'피드백', gifts:'선물'};
   const kinds = {quiz:'복습 퀴즈', test:'레벨테스트', offline:'레벨테스트 · 직접 입력'};
   const command = (action, text, id='', variant='') => `<button type="button" class="admin-action ${variant}" data-act="${action}" data-id="${esc(id)}">${esc(text)}</button>`;
   const submit = text => `<div class="la-buttons"><button type="submit" class="admin-action la-main">${esc(text)}</button></div>`;
@@ -24,6 +24,7 @@
   const lesson = () => lessons().find(a => a.id === lessonId) || lessons()[0];
   let ready = false, busy = false, dirty = false, session = 0;
   let data, groupId, previousGroup, lessonId, tab = 'classes', kind = 'quiz', qSerial = 0;
+  let giftGroup = '';
   const canLeave = () => !dirty || confirm('저장하지 않은 입력 내용이 사라집니다. 이동할까요?');
 
   function notice(text = '', error = false) {
@@ -42,14 +43,15 @@
     try {
       const next = await window.adminRPC('learn_manage', {p_action:action, p_data:payload});
       if (session!==ticket) return;
-      if (!next || !['students','classes','activities','homework','prizes','claims'].every(k=>Array.isArray(next[k])))
+      if (!next || !['students','classes','activities','homework','gifts'].every(k=>Array.isArray(next[k])))
         throw new Error('수업 정보를 읽지 못했습니다. 새로고침해 주세요.');
       const prev = data;
       data = next;
       document.dispatchEvent(new CustomEvent('admin:classes',{detail:{classes:data.classes,students:data.students}}));
       done?.(prev, next);
       if (!current()) groupId = data.classes[0]?.id || '';
-      if (!groupId && !['prizes','feedback'].includes(tab)) tab = 'classes';
+      if (!groupId && !['gifts','feedback'].includes(tab)) tab = 'classes';
+      if (giftGroup && giftGroup!=='solo' && !data.classes.some(c=>c.id===giftGroup)) giftGroup = '';
       render();
       notice(message);
     } catch (error) {
@@ -70,14 +72,17 @@
   function render() {
     dirty = false;
     const selected = current();
-    const requested = data.claims.filter(c => c.status === 'pending').length;
-    const show = {classes:classesView, homework:homeworkView, activity:activityView, results:resultsView, feedback:feedbackView, prizes:prizesView};
-    const common = tab==='feedback' || tab==='prizes';
+    const active = new Set(data.students.map(s=>s.id));
+    const waiting = data.gifts.filter(g=>!g.delivered_at && active.has(g.student_id)).length;
+    const show = {classes:classesView, homework:homeworkView, activity:activityView, results:resultsView, feedback:feedbackView, gifts:giftsView};
+    const common = tab==='feedback' || tab==='gifts';
     tools.innerHTML = `<div class="la-subnav" role="group" aria-label="수업 앱 관리">
-      ${Object.entries(tabs).map(([k,v])=>`<button type="button" data-act="tab" data-id="${k}" aria-pressed="${k===tab}">${v}${k==='prizes'&&requested?`<span class="la-pill wait">${requested}</span>`:''}</button>`).join('')}
+      ${Object.entries(tabs).map(([k,v])=>`<button type="button" data-act="tab" data-id="${k}" aria-pressed="${k===tab}">${v}${k==='gifts'&&waiting&&tab!=='gifts'?`<span class="la-pill wait" aria-label="전달 대기 ${waiting}건">${waiting}</span>`:''}</button>`).join('')}
       </div>
       <div class="la-bar">
-      ${common ? (tab==='prizes'?'<strong>전체 반 공통</strong>':'<strong>학생별 피드백</strong>') : `
+      ${common ? (tab==='gifts'?`<select id="laGiftGroup" aria-label="선물 전달 반">
+        ${option('','전체 학생',!giftGroup)}${data.classes.map(c=>option(c.id,c.name,c.id===giftGroup)).join('')}
+        ${option('solo','반 미배정',giftGroup==='solo')}</select>`:'<strong>학생별 피드백</strong>') : `
       <select id="laClass" aria-label="수업 반">${data.classes.map(c=>option(c.id, c.name+' · '+c.student_ids.length+'명', c.id===groupId)).join('')}
       ${!selected ? option('','새 반',true):''}</select>
       ${selected?command('new-class','+ 새 반'):''}`}
@@ -261,30 +266,41 @@
         <p>${esc(m.body)}</p></div>`).join('')}</div>`:empty('등록한 피드백이 없어요.')}</div>`;
   }
 
-  function prizesView() {
-    const history = data.claims.filter(c=>c.status!=='pending');
-    const pending = data.claims.filter(c=>c.status==='pending');
-    const claim = c => `<div class="la-row"><div class="la-wide"><strong>${esc(studentName(c.student_id))} · ${esc(c.name)}</strong>
-      <small>${esc(c.cost)}점 · ${esc(dateKST(c.created_at))}</small></div>
-      ${c.status==='pending'?`<div class="la-buttons">${command('reject','반려',c.id,'warn')}${command('approve','승인',c.id,'la-main')}</div>`:
-      c.status==='approved'?'<span class="la-pill done">승인</span>':'<span class="la-pill">반려 · 환급</span>'}</div>`;
+  // A student can belong to several classes. Each level still earns only one gift.
+  const giftKey = g => g.student_id + '/' + g.level;
+  function giftsView() {
+    const names = new Map(data.students.map(s=>[s.id,s.name]));
+    const groups = new Map(data.students.map(s=>[s.id,[]]));
+    for (const c of data.classes) {
+      for (const id of c.student_ids) groups.get(id)?.push(c);
+    }
+    const visible = id => groups.has(id) && (!giftGroup || (giftGroup==='solo' ?
+      !groups.get(id).length : groups.get(id).some(c=>c.id===giftGroup)));
+    const students = data.students.filter(s=>visible(s.id));
+    const gifts = data.gifts.filter(g=>visible(g.student_id));
+    const pending = gifts.filter(g=>!g.delivered_at).sort((a,b)=>Date.parse(a.earned_at)-Date.parse(b.earned_at) || a.level-b.level);
+    const history = gifts.filter(g=>g.delivered_at).sort((a,b)=>Date.parse(b.delivered_at)-Date.parse(a.delivered_at));
+    const classNames = id => groups.get(id).map(c=>esc(c.name)).join(' · ') || '반 미배정';
+    const row = g => {
+      const done = !!g.delivered_at;
+      const student = esc(names.get(g.student_id));
+      const level = esc(g.level);
+      const label = done ? '기록 취소' : '전달 완료';
+      return `<div class="la-gift"><div><strong>${student}</strong> <span class="la-pill ${done?'done':''}">Lv. ${level}</span>
+        <small>${classNames(g.student_id)}</small><small>${esc(dateKST(g.delivered_at||g.earned_at))} ${done?'전달':'달성'}</small></div>
+        <button type="button" class="admin-action ${done?'':'la-main'}" data-act="${done?'undo-gift':'deliver'}" data-id="${esc(giftKey(g))}"
+          aria-label="${student} 학생 Lv. ${level} 선물 ${label}">${label}</button></div>`;
+    };
     return `<div class="la-box">
-      <div><h3>상품 신청 <span class="la-pill wait">대기 ${pending.length}건</span></h3>
-      <p class="la-note">신청 시 상점이 차감돼요. 상품은 직접 전달해 주세요. 반려하면 상점이 돌아가요.</p></div>
-      ${pending.length?`<div>${pending.map(claim).join('')}</div>`:empty('대기 중인 신청이 없어요.')}
+      <div><h3>레벨업 선물 <span class="la-pill wait">전달 대기 ${pending.length}건</span></h3>
+      <p class="la-note">수업 시간에 선물을 건넨 뒤 ‘전달 완료’를 눌러 주세요. 여러 반을 듣는 학생도 레벨마다 한 번씩 받아요.</p></div>
+      ${pending.length?`<div>${pending.map(row).join('')}</div>`:empty('전달할 선물이 없어요.')}
       </div>
-      <form data-form="prize" class="la-box">
-        <div><h3>새 상품</h3><p class="la-note">과제나 시험을 완료하면 상점 1점이 쌓이고, 5점마다 레벨이 올라요.</p></div>
-        <div class="la-fields"><label class="la-field">상품 이름<input name="prize" maxlength="60" required autocomplete="off"></label>
-        <label class="la-field">필요한 상점<input type="number" name="cost" min="1" max="100000" step="1" inputmode="numeric" required></label></div>
-        ${submit('상품 등록')}
-      </form>
-      <div class="la-box"><h3>등록한 상품</h3>
-      ${data.prizes.length?`<div>${data.prizes.map(p=>`<div class="la-row"><div class="la-wide"><strong>${esc(p.name)}</strong>
-        <small>${esc(p.cost)}점 · ${p.active?'공개 중':'숨김'}</small></div>
-        ${command('toggle-prize',p.active?'숨기기':'다시 공개',p.id)}</div>`).join('')}</div>`:empty('아직 등록한 상품이 없어요.')}
-      </div>
-      ${history.length?`<div class="la-box"><h3>처리 내역</h3><div>${history.map(claim).join('')}</div></div>`:''}`;
+      <details class="la-box la-gift-list"><summary>전달 기록 <span class="la-pill done">${history.length}건</span></summary>
+      ${history.length?`<div>${history.map(row).join('')}</div>`:empty('아직 전달한 선물이 없어요.')}</details>
+      <details class="la-box la-gift-list"><summary>학생별 레벨 <span class="la-pill">${students.length}명</span></summary>
+      ${students.length?`<div>${students.map(s=>`<div class="la-row"><div class="la-wide"><strong>${esc(s.name)}</strong>
+        <small>${classNames(s.id)}</small></div><span class="la-rank">Lv. ${esc(s.level)}</span></div>`).join('')}</div>`:empty('해당 학생이 없어요.')}</details>`;
   }
 
   function redraw() {
@@ -306,6 +322,11 @@
       groupId = el.value;
       lessonId = '';
       redraw();
+    }
+    if (el.id === 'laGiftGroup') {
+      giftGroup = el.value;
+      redraw();
+      tools.querySelector('#laGiftGroup').focus({preventScroll:true});
     }
     if (el.id === 'laResult') {
       if (!canLeave()) {el.value = lesson().id;return;}
@@ -369,6 +390,7 @@
     }
     if (act==='tab') {
       if (!current() && data.classes.length) groupId = previousGroup || data.classes[0].id;
+      if (id==='gifts') giftGroup = '';
       tab = id;
       redraw();
       tools.querySelector('.la-subnav [aria-pressed=true]').focus({preventScroll:true});
@@ -392,17 +414,15 @@
       if (!active && !confirm('마감하면 새 제출과 점수 입력이 중지돼요. 마감할까요?')) return;
       return run('toggle',{id,active},active?'다시 열었어요.':'마감했어요.');
     }
-    if (act==='toggle-prize') {
-      const active = !data.prizes.find(p=>p.id===id).active;
-      return run('toggle_prize',{id,active},active?'상품을 공개했어요.':'상품을 숨겼어요.');
-    }
-    if (act==='approve' || act==='reject') {
-      const claim = data.claims.find(c=>c.id===id && c.status==='pending');
-      if (!claim) return;
-      const approve = act==='approve';
-      const description = approve?'신청을 승인할까요? 상품은 직접 전달해 주세요.':'신청을 반려하고 상점 '+claim.cost+'점을 돌려줄까요?';
-      if (!confirm(studentName(claim.student_id)+' · '+claim.name+'\n'+description)) return;
-      return run('resolve',{id,status:approve?'approved':'rejected'},approve?'상품 신청을 승인했어요.':'반려하고 상점을 돌려줬어요.');
+    if (act==='deliver' || act==='undo-gift') {
+      if (tab!=='gifts') return;
+      const delivered = act==='deliver';
+      const g = data.gifts.find(entry=>giftKey(entry)===id);
+      if (!g || !member(g.student_id) || !!g.delivered_at===delivered) return;
+      const name = studentName(g.student_id)+' 학생의 Lv. '+g.level+' 선물';
+      if (!confirm(name+(delivered?'을 전달 완료로 기록할까요?':'을 다시 전달 대기로 옮길까요?'))) return;
+      return run('gift',{student_id:g.student_id,level:g.level,delivered},
+        name+(delivered?'을 전달 완료로 기록했어요.':'을 전달 대기로 옮겼어요.'));
     }
   });
   tools.addEventListener('submit', event=>{
@@ -456,8 +476,6 @@
         if (!confirm(studentName(student_id)+' 학생에게 피드백을 등록할까요?')) return;
         return run('feedback',{student_id,body:field('feedback')},'피드백을 등록했어요.');
       }
-      case 'prize':
-        return run('prize',{name:field('prize'),cost:Number(field('cost'))},'학생이 고를 수 있는 상품을 등록했어요.');
     }
   });
 
@@ -478,6 +496,7 @@
     data = groupId = previousGroup = lessonId = undefined;
     ready = dirty = busy = false;
     tab = 'classes';
+    giftGroup = '';
     kind = 'quiz';
     tools.innerHTML = '';
     notice();
