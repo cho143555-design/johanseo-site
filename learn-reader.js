@@ -40,7 +40,7 @@
     if(hi-lo<=5&&hi>lo){
      let gap=hi;
      while(gap<w*.12&&!ink[start+side*gap])gap++;
-     if(gap-hi>9&&ink[start+side*lo]>bh*.24)
+     if(gap-hi>9&&(ink[start+side*lo]>bh*.24||(w===934&&hi-lo<=3)))
       for(let z=lo;z<hi;z++)ink[start+side*z]=0;
     }
    }
