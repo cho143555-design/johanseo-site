@@ -18,7 +18,10 @@ test('Home remains region-neutral and links to both static guides', () => {
   assert.doesNotMatch(page, /출강 예정|21:00|24:00|21시부터/);
   assert.match(page, /<h1[^>]*>.*중·고등.*내신·수능 국어/);
   const band = page.split('class="school-band"')[1].split('</section>')[0];
-  for (const name of ['서산여고','서령고','서일고','부석고','대산고','서산중앙고']) assert.ok(band.includes(name));
+  for (const name of ['서산여고','서령고','서일고','부석고','대산고','중앙고']) assert.ok(band.includes(name));
+  assert.doesNotMatch(page, /서산중앙고|교과우수상|korean-awards|popovertarget="awards"/);
+  assert.doesNotMatch(htmlFor('/seoryeong'), /교과우수상/);
+  assert.match(page, /popovertarget="scorecard"/);
   const [intro, csat] = page.split('<section id="course"');
   assert.doesNotMatch(intro, /EBS 연계|2026학년도 수능 국어/);
   assert.match(csat, /2026학년도 수능 국어/);

@@ -56,7 +56,7 @@ h1 span{display:block;white-space:nowrap;margin-top:.14em;font-size:.67em;letter
 .proof-panel img{display:block;width:100%;height:auto}
 .proof-panel p{border-top:1px solid var(--line);color:var(--muted);font-size:14px;line-height:1.5;padding:12px 20px}
 .proof-panel :focus-visible{outline-offset:-3px}
-#awards{max-width:664px}
+.classes h2+.lesson{margin-top:20px}
 .lesson{flex:1}
 .lesson h3{font-size:clamp(19px,1.6vw,22px);letter-spacing:-.032em;margin-bottom:6px}
 .lesson h3:not(:first-child){margin-top:20px}
