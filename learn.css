@@ -445,8 +445,8 @@ body:has(#gradeFrame) #nav{flex:none}
 .ox-paper img,.ox-zoom img{display:block;width:100%;height:auto}
 .ox-expand{flex:none}
 .ox-copy,.ox-choice>p{user-select:text;-webkit-user-select:text;line-break:strict;overflow-wrap:anywhere;word-break:keep-all;white-space:pre-wrap;tab-size:4}
-.ox-copy{line-height:1.85;font-size:1rem;letter-spacing:normal;color:#1c2a40;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic","Noto Serif KR","Noto Serif CJK KR","HCR Batang","NanumMyeongjo YetHangul",sans-serif}
-.ox-copy.ox-source{font:400 1.125rem/1.9 "Noto Serif KR","Noto Serif CJK KR","AppleMyungjo","HCR Batang","NanumMyeongjo YetHangul","Batang","바탕","Noto Sans CJK KR","Malgun Gothic",serif}
+.ox-copy{line-height:1.85;font-size:1rem;letter-spacing:normal;color:#1c2a40;font-family:"Literature Jamo",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic","Noto Serif KR","Noto Serif CJK KR","HCR Batang","NanumMyeongjo YetHangul",sans-serif}
+.ox-copy.ox-source{font:400 1.125rem/1.9 "Literature Jamo","Noto Serif KR","Noto Serif CJK KR","AppleMyungjo","HCR Batang","NanumMyeongjo YetHangul","Batang","바탕","Noto Sans CJK KR","Malgun Gothic",serif}
 .ox-line{display:inline-block;vertical-align:top;width:100%;min-height:1.9em;padding-inline-start:1.15em;text-indent:-1.15em}
 .ox-line.ox-byline{text-align:right;padding-inline-start:0;text-indent:0;font-size:.94em;color:#43516b}
 .ox-copy u,.ox-choice u{text-decoration-thickness:1px;text-underline-offset:.21em;text-decoration-skip-ink:none}
@@ -612,3 +612,7 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
  .tour-info .shell{gap:7px}
  .tour-info{font-size:12px}
 }
+
+/* Subset for Old Hangul syllable shaping, requested only when used. See old-ko-OFL.txt. */
+@font-face{font-family:"Literature Jamo";src:url("/old-ko.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;unicode-range:U+1100-11FF,U+A960-A97F,U+D7B0-D7FF,U+302E-302F}
+.ox-choice>p{font-family:"Literature Jamo",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif}
