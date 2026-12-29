@@ -21,7 +21,9 @@ const icons={
  leave:'M11 3H4v18h7m-1-9h11m-4-4 4 4-4 4',
 };
 const icon=k=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[k]}"/></svg>`;
-const pages={home:'홈',book:'과제',test:'테스트',scores:'성적',me:'나'};
+// Assessments are currently taken in class. Keep teacher records separate.
+const showAssessments=false;
+const pages={home:'홈',book:'과제',...(showAssessments?{test:'테스트'}:{}),scores:'성적',me:'나'};
 const kinds={homework:'과제',test:'레벨테스트',offline:'레벨테스트',quiz:'복습 퀴즈'};
 const kindIcon={homework:'book',test:'test',offline:'test',quiz:'pen'};
 const day=x=>new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',timeZone:'Asia/Seoul'}).formatToParts(new Date(x)).filter(y=>y.type!=='literal').map(y=>y.value).join('/');
@@ -53,7 +55,7 @@ const toItem=i=>'#item/'+encodeURIComponent(i.id);
 const link=(url,label)=>`<a class="link" href="${esc(url)}">${label} ${icon('next')}</a>`;
 const route=()=>location.hash.slice(1).split('/');
 const content=$('content'),modal=$('modal');
-let data,user,version=0,loading=false,task=null,filter='all',series='test',selected=null,scoreGroup=null,timer;
+let data,user,version=0,loading=false,task=null,filter='all',series='book',selected=null,scoreGroup=null,timer;
 const drafts=new Map();
 const lv=()=>data.level;
 const waiting=()=>data.gifts.filter(g=>!g.delivered_at).length;
@@ -78,7 +80,7 @@ const getItem=id=>data.items.find(i=>String(i.id)===String(id));
 // if a class has a similar name. The student never receives classmates' records.
 function dashboard(payload){
  const roster=new Map(payload.classes.map(c=>[c.id,c.name]));
- const items=payload.items.map(i=>{
+ const items=payload.items.filter(i=>showAssessments||i.kind==='homework').map(i=>{
   if(i.class_id && roster.has(i.class_id))return {...i,class_name:roster.get(i.class_id)};
   return {...i,class_id:'',class_name:null,result:i.result&&{...i.result,rank:null,participants:null,tied:false,average:null,highest:null}};
  });
@@ -118,7 +120,7 @@ function rankLine(r,summary=false){
 }
 function home(){
  const todo=pending(),last=ordered()[0],n=lv();
- const shortcuts=[['book','과제','#book'],['test','레벨테스트','#test'],['pen','복습 퀴즈','#quiz'],['star','문학 퀴즈','#literature'],['grade','과제 채점','#grading']];
+ const shortcuts=[['book','과제','#book'],...(showAssessments?[['test','레벨테스트','#test'],['pen','복습 퀴즈','#quiz']]:[]),['star','문학 퀴즈','#literature'],['grade','과제 채점','#grading']];
  return `<h1 class="sr">학습 홈</h1><div class="home-grid">
  <div class="hero scenic">${land}${person(n,true)}<a class="level" href="#me">${icon('star')} Lv. ${n} ${icon('next')}</a>
  <h2>${esc(user.name)} 학생,<br>${todo.length?`<span>${todo.length}개</span> 남았어요`:'오늘도 반가워요'}</h2>
@@ -190,7 +192,7 @@ function scores(){
  const picker=choices.length>1?
   `<select id="scoreClass" aria-label="성적을 볼 반">${choices.map(c=>`<option value="${esc(c.id)}" ${c.id===scoreGroup?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`:
   choices.length?`<span class="scope-name">${esc(choices[0].name)}</span>`:'';
- return `<div class="narrow"><div class="row score-title"><h1>내 성적</h1>${picker}</div>${scoreGroup===''?'':tabs('series',series,{book:'과제',test:'레벨테스트',pen:'복습 퀴즈'})}
+ return `<div class="narrow"><div class="row score-title"><h1>내 성적</h1>${picker}</div>${!showAssessments||scoreGroup===''?'':tabs('series',series,{book:'과제',test:'레벨테스트',pen:'복습 퀴즈'})}
  ${items.length?`<section class="panel"><div class="row"><h2>성적 변화</h2><small>최근 ${items.length}회</small></div>
  ${graph(items,focus)}<a class="row chart-task" href="${toItem(focus)}"><strong>${esc(focus.title)}</strong>${icon('next')}</a>${stats(focus)}</section>
  <section class="panel">${panelTitle('성적 기록')}${all.map(taskRow).join('')}</section>`:`<section class="panel">${empty('scores','아직 성적이 없어요','첫 학습을 마치면 점수와 등수를 확인할 수 있어요.')}</section>`}
@@ -692,6 +694,7 @@ async function render(scroll=true){
  window.TextbookReader?.clear();
  if(!user||!data)return;
  modal.close();
+ if(!showAssessments&&['test','quiz'].includes(route()[0]))history.replaceState(null,'','#home');
  const [page,arg,mode]=route();
  gradingHash='';
  task=null;
@@ -740,7 +743,7 @@ async function refresh(start=false){
 function change(account){
  version++;
  gradingHash='';refreshAfterGrade=false;
- reading=null;saving=false;window.TextbookReader?.clear();user=account;data=null;task=null;loading=false;modal.close();modal.innerHTML='';drafts.clear();filter='all';selected=null;scoreGroup=null;series='test';
+ reading=null;saving=false;window.TextbookReader?.clear();user=account;data=null;task=null;loading=false;modal.close();modal.innerHTML='';drafts.clear();filter='all';selected=null;scoreGroup=null;series='book';
  content.hidden=!user;$('login').hidden=!!user;content.innerHTML='';$('toast').hidden=true;
  if(!user){
   $('nav').hidden=true;$('nav').innerHTML='';$('actions').innerHTML='<a class="link" href="/">홈페이지 '+icon('arrow')+'</a>';$('brand').href='/';
@@ -800,7 +803,7 @@ document.addEventListener('change',e=>{
   scoreGroup=e.target.value;selected=null;
   const current=ordered().filter(i=>i.class_id===scoreGroup);
   if(scoreGroup==='')series='book';
-  else if(!current.some(i=>group(i)===series))series=current.length?group(current[0]):'test';
+  else if(!current.some(i=>group(i)===series))series=current.length?group(current[0]):'book';
   render(false).then(()=>$('scoreClass')?.focus({preventScroll:true}));
   return;
  }

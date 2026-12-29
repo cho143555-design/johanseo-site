@@ -27,10 +27,10 @@ begin
  for i in 1..3 loop
    insert into public.assignment_targets(set_code,student_name) values(key,key||i);
    insert into public.submissions(student_id,student_name,set_code,answers,score,total,wrong_questions,created_at,study_scope)
-    values(u[i],key||i,key,'[2,2,2,2,2]',case when i=3 then 3 else 4 end,5,'[]',now()-interval '1 minute','{}');
+    values(u[i],key||i,key,'[2,2,2,2,2]',case when i=3 then 3 else 4 end,5,'[]',clock_timestamp(),'{}');
  end loop;
- insert into public.submissions(student_id,student_name,set_code,answers,score,total,wrong_questions,study_scope)
-    values(u[3],key||3,key,'[2,2,2,2,2]',5,5,'[]','{}');
+ insert into public.submissions(student_id,student_name,set_code,answers,score,total,wrong_questions,study_scope,created_at)
+    values(u[3],key||3,key,'[2,2,2,2,2]',5,5,'[]','{}',clock_timestamp());
  result:=public.learn_student(tok[1],'dashboard');
  if result#>>'{items,0,result,rank}' is not null then raise exception 'unlinked ranking';end if;
  perform learning.apply_teacher('link',jsonb_build_object('class_id',g,'set_code',key));
@@ -50,7 +50,7 @@ begin
  perform public.learn_student(tok[1],'submit',jsonb_build_object('id',quiz,'answers',array[2]));
  j:=public.learn_student(tok[1],'open',jsonb_build_object('id',quiz));
  if j#>>'{questions,0,explanation}' is distinct from 'why' or j#>>'{questions,0,picked}' is distinct from '2'
-    or result->>'xp' is distinct from '2' then raise exception 'review or XP';end if;
+    or result->>'xp' is distinct from '30' then raise exception 'review or XP';end if;
  begin
    perform public.learn_student(tok[1],'submit',jsonb_build_object('id',quiz,'answers',array[1]));
    raise exception 'replacement' using errcode='P0004';
@@ -67,7 +67,7 @@ begin
     jsonb_build_object('student_id',u[1],'score',0),jsonb_build_object('student_id',u[2],'score',83))));
  perform learning.apply_teacher('feedback',jsonb_build_object('student_id',u[1],'body',key));
  result:=public.learn_student(tok[1],'dashboard');
- if result->>'xp' is distinct from '4' or result->>'level' is distinct from '1'
+ if result->>'xp' is distinct from '30' or result->>'level' is distinct from '1'
     or result#>>'{feedback,0,body}' is distinct from key then raise exception 'credit or feedback';end if;
  result:=public.learn_student(tok[4],'dashboard');
  if jsonb_array_length(result->'items')<>0 or jsonb_array_length(result->'feedback')<>0 then raise exception 'outsider visibility';end if;

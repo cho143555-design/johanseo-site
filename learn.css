@@ -221,8 +221,8 @@ figcaption span:nth-child(2):before{border-top:2px dashed #97a7bd}
 .lit-result>h2{line-height:1.4}
 .lit-result .progress-link{margin:22px 0 6px;padding-top:16px;border-top:1px solid var(--line)}
 .lit-result .link{justify-content:end;margin-bottom:-10px}
-.shortcuts a:nth-child(4) .bubble{color:#2958b3;background:#e7f1ff}
-.shortcuts a:nth-child(4) .bubble .icon{fill:#beD8ff}
+.shortcuts a[href="#literature"] .bubble{color:#2958b3;background:#e7f1ff}
+.shortcuts a[href="#literature"] .bubble .icon{fill:#beD8ff}
 .links{padding-block:7px!important}
 .links .row{width:100%;min-height:55px;font-weight:600}
 .links .row+.row{border-top:1px solid var(--line)}

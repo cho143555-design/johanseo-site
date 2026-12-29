@@ -415,3 +415,28 @@ test('A bookmark follows its original question through grading, review, repeat a
  await a.jump('#literature');
  assert.match(a.html(),/2 \/ 2문항/);
 });
+test('In-class assessments stay out of student navigation, tasks and scores while homework and literature remain',async()=>{
+ const d=await literatureAPI()('dashboard');
+ const exam={date:'2026-12-29',class_id:'c',title:'Hidden activity',count:1};
+ d.classes=[{id:'c',name:'연습반'}];
+ d.items=['test','quiz','offline'].flatMap(kind=>[
+   {...exam,kind,id:kind},
+   {...exam,kind,id:kind+'-done',result:{score:95,submitted_at:exam.date}}
+ ]);
+ d.items.push({...exam,id:'hw',title:'배정 과제',kind:'homework',set_code:'hw'},
+  {...exam,id:'prior',title:'제출한 과제',kind:'homework',set_code:'prior',result:{score:90,submitted_at:exam.date}});
+ const calls=[];
+ const a=await app('#home',async action=>{calls.push(action);return d});
+ assert.match(a.html(),/배정 과제/);
+ assert.match(a.html(),/제출한 과제/);
+ assert.match(a.html(),/href="#literature"/);
+ assert.match(a.html(),/href="#grading"/);
+ for (const route of ['#home','#scores','#all','#test','#quiz','#item/quiz','#item/test-done','#item/offline']){
+  await a.jump(route);
+  assert.doesNotMatch(a.html()+a.el('nav').innerHTML,/테스트|복습 퀴즈|Hidden activity|#test|#quiz/);
+  if(route==='#scores')assert.match(a.html(),/제출한 과제/);
+  if(route==='#test'||route==='#quiz')assert.equal(a.location.hash,'#home');
+ }
+ assert.deepEqual(calls,['dashboard']);
+ assert.equal(d.items.length,8);
+});
