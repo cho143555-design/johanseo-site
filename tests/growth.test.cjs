@@ -580,3 +580,60 @@ test('Level costs increase at every step and the complete short bank alone reach
  assert.equal(levels.filter(x=>x<=30).length,2);
  assert.match(source,/where t\.active\)/);
 });
+
+test('Assigned work opens the right retry while first scores and KST dates remain independent',async()=>{
+ const d=await literatureAPI()('dashboard');
+ d.classes=[{id:'1',name:'첫 반'},{id:'2',name:'두 번째 반'}];
+ const r={score:60,correct:3,total:5,submitted_at:'2026-12-20T17:00:00Z',participants:3,rank:2,average:65,highest:88};
+ const hw={id:'Ab/C',set_code:'Ab/C',title:'방학 과제',class_id:'2',date:'2026-12-15',count:5,kind:'homework',
+  result:r,review:{remaining:1,total:2,correct:1,retry:true,submitted_at:'2026-12-24',id:'link'}};
+ d.items=[hw,{...hw,title:'첫 반 과제',id:'G',class_id:'1',set_code:'G',result:{...r,submitted_at:'2026-12-24'},review:{remaining:0}}];
+ const a=await app('#book/retry',async()=>d);
+ assert.match(a.html(),/오답 1개/);
+ assert.doesNotMatch(a.html(),/첫 반 과제/);
+ await a.jump('#item/Ab%2FC');
+ assert.match(a.html(),/#grading\/Ab%2FC\/retry/);
+ assert.match(a.html(),/2문항 중 1개 정답/);
+ assert.match(a.html(),/60<em>점/);
+ await a.jump('#grading/Ab%2FC/retry');
+ assert.match(a.html(),/set=Ab%2FC&amp;retry=1/);
+ await a.jump('#scores/Ab%2FC');
+ assert.match(a.html(),/value="2" selected/);
+ assert.match(a.html(),/12\/21/);
+ assert.doesNotMatch(a.html(),/12\/15|첫 반 과제/);
+ await a.jump('#book');
+ await a.click('filter','done');
+ assert.doesNotMatch(a.html(),/방학 과제/);
+ assert.match(a.html(),/첫 반 과제/);
+});
+
+test('Submission detail preserves nonconsecutive question numbers, never guesses legacy numbers',async()=>{
+ const d=await literatureAPI()('dashboard');
+ const row={id:'one',submitted_at:'2026-12-28',title:'<개인 연습>',intent:'practice',answers:[3,2],wrong:[31],correct:1,total:2,asked:[31]};
+ const a=await app('#history',async(action,body)=>{
+  if(action==='dashboard')return d;
+  if(action==='work_history')return {rows:[row]};
+  assert.equal(action,'work_detail');
+  return body.id==='one'?{...row,numbers:[11,31]}:row;
+ });
+ assert.match(a.html(),/href="#record\/one\/0\/"/);
+ assert.match(a.html(),/&lt;개인 연습&gt;/);
+ await a.jump('#record/one');
+ assert.match(a.html(),/#ask\/one\/31/);
+ assert.match(a.html(),/추가 질문/);
+ assert.match(a.html(),/31번<\/strong><span>내 답 2/);
+ await a.jump('#ask/one/31');
+ assert.match(a.html(),/submission=one&amp;question=31#askFold/);
+ await a.jump('#record/old');
+ assert.match(a.html(),/입력 순서 · 3 · 2/);
+ assert.doesNotMatch(a.html(),/#ask\/one|1번<\/strong>/);
+});
+test('Late private submission records are discarded on logout',async()=>{
+ const d=await literatureAPI()('dashboard');
+ let respond;
+ const a=await app('#history',action=>action==='dashboard'?d:new Promise(resolve=>respond=resolve));
+ await a.click('logout');
+ respond({rows:[{id:'x',title:'이전 학생 답안',submitted_at:'2026-12-24'}]});
+ await tick();
+ assert.equal(a.html(),'');
+});

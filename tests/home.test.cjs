@@ -57,11 +57,23 @@ test('Public view reads saved copy and click body contains just the event name',
  assert.equal(api.at(-1).options.referrerPolicy,'no-referrer');
 });
 test('Course rows stay informational, removing the preview also removes its handlers',()=>{
- const courses=html.slice(html.indexOf('id="curriculum"'),html.indexOf('id="teacher"'));
+ const section=html.slice(html.indexOf('id="curriculum"'),html.indexOf('id="teacher"'));
+ assert.match(section,/id="courseHeading">수업 안내<\/h2>\s*<a href="\/seosan">서산 국어 수업/);
+ const courses=section.slice(section.indexOf('class="courses"'));
  assert.equal((courses.match(/<article>/g)||[]).length,2);
  assert.doesNotMatch(courses,/<a\s|<button|<input|미리보기/);
  for(const file of ['index.html','home.js','home.css']) assert.doesNotMatch(read(file),/시험\s*범위로\s*상담하기|문학\s*수업\s*미리보기|sampleJump|sampleTitle|id="sample"|#sample\b|\.sample\b|negativeText|positiveText/);
  assert.ok(read('columns.html').includes('문학 시간 단축'));
+});
+test('Direct student links precede the public course overview',()=>{
+ const top=html.split('<section id="curriculum"')[0];
+ const quick=top.split('aria-label="학생 바로가기">')[1].split('</nav>')[0];
+ const links=Array.from(quick.matchAll(/<a href="([^"]+)" data-event="student_open">.*?<\/svg>([^<]+)<\/a>/g),m=>m.slice(1));
+ assert.deepEqual(links,[['/app#grading','과제 채점'],['/app#ask','질문하기'],['/app#scores','성적 확인']]);
+});
+test('Column introduction is optional and the article list stays outside the disclosure',()=>{
+ const archive=read('columns.html');
+ assert.match(archive,/<details class="foreword">\s*<summary>칼럼을 읽기 전에<\/summary>\s*<div class="intro" id="intro">[\s\S]*?<\/details>\s*<\/div>\s*<\/div>\s*<div class="wrap library">/);
 });
 test('The full portrait and wordmark stay on the page without a separate results panel',()=>{
  const page=html.replace(/<dialog id="credentialsDialog"[\s\S]*?<\/dialog>/,'');

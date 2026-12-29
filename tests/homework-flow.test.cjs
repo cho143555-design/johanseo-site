@@ -43,7 +43,7 @@ class Item {
   checkValidity(){return true;}
   focus(){} scrollIntoView(){}
 }
-async function harness({storage=new Map(),assigned=[],signedIn=true,missingCatalog=false,search='',hash='',dashboard,account='ID',mistakes=()=>[7]}={}){
+async function harness({storage=new Map(),assigned=[],publicSets=[],signedIn=true,missingCatalog=false,search='',hash='',dashboard,account='ID',mistakes=()=>[7]}={}){
   const html=source('homework.html');
   const nodes=Object.fromEntries([...html.matchAll(/<([a-z0-9]+)[^>]*?\bid="([^"]+)"/g)].map(m=>[m[2],new Item(m[1])]));
   const $=id=>nodes[id], document=new Item('document'), posted=[], messages=[];
@@ -56,7 +56,7 @@ async function harness({storage=new Map(),assigned=[],signedIn=true,missingCatal
   const events={refresh:0,catalog:0};
   const session={
     profile:signedIn?{name:'테스트',id:account,assignments:assigned,materials:[]}:null,
-    canShowMaterial:()=>true, catalog:async()=>{events.catalog++;return missingCatalog ? {error:Error('offline')} : {data:catalog}}, publicSets:async()=>[],
+    canShowMaterial:()=>true, catalog:async()=>{events.catalog++;return missingCatalog ? {error:Error('offline')} : {data:catalog}}, publicSets:async()=>publicSets,
     numbers:async()=>({data:[{question_no:3},{question_no:7}]}),
     mount:async options=>{events.required=options.required;session.onChange=options.onChange;options.onChange(session.profile);},
     refresh:async()=>{events.refresh++;return session.profile;},
@@ -79,7 +79,7 @@ async function harness({storage=new Map(),assigned=[],signedIn=true,missingCatal
       if(fail){fail=false;throw TypeError('fixture connection failure');}
       const wrong=request.type==='question'?[]:mistakes(request);
       const data=request.type==='question'?{ok:true}:{score:request.answers.length-wrong.length,total:request.answers.length,
-        submission_id:mockID,set_code:request.set_code||task.set_code,wrong_questions:wrong,reasoning_saved:!!request.reasoning};
+        submission_id:mockID,practice:request.practice,set_code:request.practice?null:request.set_code,wrong_questions:wrong,reasoning_saved:!!request.reasoning};
       return {ok:true,status:200,json:async()=>data};
     }
   });
@@ -118,6 +118,9 @@ test('app link opens only the requested assignment and shows its own first-attem
   assert.equal($('studentSelection').textContent,second.title);
   await app.mark(0,1);await app.mark(1,2);await $('submitBtn').click();
   assert.equal(app.posted[0].set_code,second.set_code);
+  assert.equal(app.posted[0].practice,false);
+  assert.equal($('scoreLink').href,'/app#scores/'+encodeURIComponent(second.set_code));
+  assert.equal($('historyLink').href,'/app#history/'+encodeURIComponent(second.set_code));
   assert.equal(app.posted[0].session_token,'fixture');
   assert.deepEqual(app.messages,['grading-ready','grading-refresh']);
   assert.equal($('studentContent').hidden,false);
@@ -272,7 +275,10 @@ test('a long range uses the chosen numbers, even if the hidden picker subsequent
   for(let i=0;i<10;i++)await app.mark(i,2);
   await $('submitBtn').click();
   assert.equal(app.posted[0].start_no,3);assert.equal(app.posted[0].end_no,12);
-  assert.equal(app.events.refresh,1);
+  assert.equal(app.posted[0].practice,true);
+  assert.equal(app.events.refresh,0);
+  assert.equal($('hwStanding').hidden,true);
+  assert.equal($('historyLink').href,'/app#history');
 });
 test('reason-based registered exercises count and save the original reason in a retry',async()=>{
   const book={...task,material:'2027 빠작 중학 문학 독해 2'};
@@ -283,7 +289,7 @@ test('reason-based registered exercises count and save the original reason in a 
     const reason=$('omr').children[i].querySelector('textarea');
     reason.value='첫 설명 '+i;await $('omr').emit('input',reason);
   }
-  assert.match($('studentAnswerCount').textContent,/근거 2\/2/);
+  assert.match($('progressCount').textContent,/근거 2\/2/);
   await $('submitBtn').click();assert.equal(app.posted[0].reasoning.items[1].reason,'첫 설명 1');
   await $('retryBtn').click();
   const fields=$('omr').children[0].querySelectorAll('textarea');
@@ -318,6 +324,8 @@ test('missing browser storage permits authenticated grading and warns before dis
   assert.match($('draftMessage').textContent,/저장할 수 없어요/);
   app.window.confirm=()=>false;
   assert.equal(app.window.canLeaveGrading(),false);
+  await $('submitBtn').click();assert.equal(app.posted.length,0);
+  app.window.confirm=()=>true;
   await $('submitBtn').click();
   assert.equal(app.posted[0].session_token,'fixture');
   assert.equal(app.window.canLeaveGrading(),true);
@@ -391,4 +399,84 @@ test('Archived recommendations are neither loaded nor edited by the UI',()=>{
   for(const file of ['homework.html','student-ui.js','admin.html','admin-nav.js','editorial.js']){
     assert.doesNotMatch(source(file),/song_requests|loadSongs|renderSong|songCard|songText|오노추/,file);
   }
+});
+
+test('official first submission explicitly confirms, while a whole retake and its retries stay personal',async()=>{
+  let confirmations=0,ranks=0;
+  const app=await harness({assigned:[task],search:'?set=TEST',dashboard:async()=>{
+    ranks++;
+    return {items:[{kind:'homework',set_code:task.set_code,result:{score:50,rank:1,participants:2}}]};
+  }}),$=app.$;
+  app.window.confirm=()=>++confirmations>1;
+  await app.mark(0,1);await app.mark(1,3);await $('submitBtn').click();
+  assert.equal(app.posted.length,0);assert.equal($('omr').querySelectorAll('.bubble.on').length,2);
+  assert.equal($('submitBtn').disabled,false);
+  await $('submitBtn').click();assert.equal(app.posted[0].practice,false);
+  assert.equal($('hwClassRank').querySelector('strong').textContent,'50점');
+  await $('againBtn').click();
+  assert.match($('modeLabel').textContent,/개인 연습/);
+  await app.mark(0,2);await app.mark(1,4);await $('submitBtn').click();
+  await $('retryBtn').click();await app.mark(0,2);await $('submitBtn').click();
+  assert.equal(confirmations,2);assert.equal(ranks,1);
+  assert.equal(app.posted[1].practice,true);assert.equal(app.posted[2].practice,true);
+  assert.equal(app.posted[2].set_code,task.set_code);
+  assert.equal(app.posted[2].parent_id,mockID);
+  assert.equal($('hwStanding').hidden,true);assert.equal($('historyLink').href,'/app#history');
+});
+test('assigned sets do not appear among personal sets and a public set is always sent as practice',async()=>{
+  const other={...task,title:'공개',set_code:'PUBLIC'};
+  const app=await harness({assigned:[task],publicSets:[task,other]}),$=app.$;
+  assert.deepEqual($('setSelect').children.map(x=>x.value),['',other.set_code]);
+  $('setSelect').value=other.set_code;await $('setOpen').click();
+  await app.mark(0,1);await app.mark(1,2);await $('submitBtn').click();
+  assert.equal(app.posted[0].practice,true);assert.equal(app.posted[0].set_code,other.set_code);
+  assert.equal($('hwStanding').hidden,true);
+});
+test('only the latest official wrong-only attempt can be opened via retry deep link, independently of a full personal draft',async()=>{
+  const id=crypto.randomUUID();
+  const prior={...task,status:'retry',retry_parent:{submission_id:id,wrong_questions:[7],items:[]}};
+  const full=await harness({assigned:[prior],search:'?set=TEST'});
+  assert.match(full.$('modeLabel').textContent,/개인 연습/);
+  await full.mark(0,1);
+  const direct=await harness({assigned:[prior],storage:full.storage,search:'?set=TEST&retry=1'}),$=direct.$;
+  assert.equal($('omr').children.length,1);
+  assert.equal($('omr').querySelectorAll('.bubble.on').length,0);
+  assert.equal($('omr').querySelector('.qno').textContent,'7');
+  await direct.mark(0,3);
+  const stale=await harness({storage:full.storage,assigned:[{...prior,retry_parent:{...prior.retry_parent,submission_id:crypto.randomUUID()}}]});
+  await stale.$('restoreDraft').click();
+  assert.equal(stale.$('omr').children.length,0);
+  assert.match(stale.$('err').textContent,/더 최근/);
+  await $('submitBtn').click();
+  assert.equal(direct.posted[0].practice,false);assert.equal(direct.posted[0].parent_id,id);
+  const restored=await harness({assigned:[prior],storage:full.storage,search:'?set=TEST'});
+  assert.equal(restored.$('omr').children.length,2);
+  assert.equal(restored.$('omr').querySelectorAll('.bubble.on').length,1);
+  const missing=await harness({assigned:[task],search:'?set=TEST&retry=1'});
+  assert.equal(missing.$('omr').children.length,0);
+  assert.match(missing.$('err').textContent,/오답이 없어요/);
+});
+test('a history question carries both the authenticated submission and question number, or neither after clearing',async()=>{
+  for(const clear of [false,true]){
+    const app=await harness({assigned:[task],search:'?submission='+mockID+'&question=7&set=TEST',hash:'#askFold'}),$=app.$;
+    assert.equal(app.events.catalog,0);
+    assert.equal($('questionScope').textContent,task.title+' · 7번');
+    if(clear) await $('clearQuestion').click();
+    $('askText').value='내용 확인';await $('askBtn').click();
+    assert.equal(app.posted[0].submission_id,clear?null:mockID);
+    assert.equal(app.posted[0].question_no,clear?null:7);
+    assert.equal($('questionScope').textContent,'');
+  }
+});
+test('a saved grade immediately replaces the pending assignment with the wrong-only route even if profile refresh fails',async()=>{
+  const app=await harness({assigned:[task],search:'?set=TEST'}),$=app.$;
+  app.session.refresh=async()=>{throw Error('simulated offline');};
+  await app.mark(0,1);await app.mark(1,3);await $('submitBtn').click();
+  await $('changeExercise').click();
+  const card=$('hwAssignmentList').children[0];
+  assert.equal(card.classList.contains('hw-retry-assignment'),true);
+  await card.children[1].click();assert.equal($('omr').children.length,1);
+  await app.mark(0,1);await $('submitBtn').click();
+  assert.equal(app.posted[1].parent_id,mockID);
+  assert.equal(app.posted[1].practice,false);
 });

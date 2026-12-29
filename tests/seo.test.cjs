@@ -47,6 +47,19 @@ test('Seosan uses the home portrait and provides both actions above the courses'
   assert.match(page, /<section id="school"[\s\S]*?id="school-title">내신 국어/);
 });
 
+test('Seosan links to the venue near the top and to the correct tools after class', () => {
+  const page = htmlFor('/seosan');
+  const map = 'https://map.naver.com/p/search/' + encodeURIComponent('충청남도 서산시 동서1로 197');
+  for (const area of [page.split('<section id="school"')[0], page.split('<footer>')[1]]) {
+    assert.ok(area.includes('href="' + map + '" target="_blank" rel="noopener noreferrer"'));
+    assert.match(area, /서산시 동서1로 197, 2층/);
+  }
+  const manage = page.split('id="manage"')[1].split('</section>')[0];
+  assert.deepEqual(Array.from(manage.matchAll(/<a href="([^"]+)">([^<]+)/g), m => m.slice(1)),
+    [['/app#grading','과제 채점'], ['/app#ask','질문하기'], ['/app#scores','성적 확인']]);
+  assert.doesNotMatch(manage, /app#literature/);
+});
+
 test('Canonical URLs, sharing tags and JSON-LD point at each public page', () => {
   const titles = new Set();
   for(const slug of ['/', ...guides]) {

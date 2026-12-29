@@ -147,31 +147,46 @@ test('concurrent duplicates commit once, returning a stable receipt with one pri
   }
 });
 
-test('textbook auto-link needs a unique exact student, chapter, section and full range match',async()=>{
+test('practice cannot turn into a ranked assignment, even when assigned ranges or sections match exactly',async()=>{
   const {grade,attempt,assign,db}=fixture();
-  assign('another-student',1);
-  assign('another-chapter',0,{chapter:'different'});
-  assign('another-material',0,{material:'different'});
-  assign('another-range',0,{start_no:6});
-  assign('partial',0,{question_count:1});
-  assign('section',0,{section:'unit',start_no:null});
-  assert.equal((await grade(attempt())).data.set_code,null);
-  assign('range');
-  const request=attempt();
-  const original=await grade(request);
+  assign('range');assign('section',0,{section:'unit',start_no:null});
+  for(const opts of [{},section,{practice:true},{...section,practice:true}]){
+    const receipt=await grade(attempt(opts));
+    assert.equal(receipt.status,200);
+    assert.equal(receipt.data.set_code,null);
+    assert.equal(receipt.data.practice,true);
+  }
+  assert.equal((await grade(attempt({practice:false}))).status,400);
+  const original=await grade(attempt({set_code:'range',practice:false}));
   assert.equal(original.data.set_code,'range');
-  assert.equal((await grade(request)).data.submission_id,original.data.submission_id);
+  assert.equal(original.data.practice,false);
   const retry=attempt({answers:[2],retry_questions:[5],parent_id:original.data.submission_id});
-  assert.equal((await grade(retry)).data.set_code,'range');
-  assert.equal(db.submissions[2].study_scope.parent_id,original.data.submission_id);
-  assert.equal(db.submissions[2].study_scope.end_no,6);
-  assert.deepEqual(db.submissions[2].study_scope.question_nos,[5]);
+  assert.equal((await grade(retry)).status,400);
+  assert.equal((await grade({...retry,set_code:'range'})).data.set_code,'range');
+  assert.equal((await grade(attempt({practice:true,set_code:'range'}))).data.set_code,null);
   assign('same-range');
   assert.equal((await grade(attempt())).data.set_code,null);
-  assert.equal((await grade(attempt({set_code:'range'}))).data.set_code,'range');
-  assert.equal((await grade(attempt(section))).data.set_code,'section');
-  assign('duplicate-section',0,{section:'unit',start_no:null});
-  assert.equal((await grade(attempt(section))).data.set_code,null);
+  assert.equal((await grade(attempt({set_code:'section'}))).data.set_code,'section');
+  db.assignment_targets=[];
+  assert.equal((await grade(attempt({set_code:'section',practice:false}))).status,409);
+  const practice=await grade(attempt({set_code:'section',practice:true}));
+  assert.equal(practice.data.set_code,null);
+  assert.equal(db.submissions.at(-1).study_scope.practice_code,'section');
+});
+test('questions bind only to an actual question in the requesting student’s exact attempt',async()=>{
+ const {grade,who,db,attempt}=fixture();
+ const {data:{submission_id}}=await grade(attempt());
+ const q={type:'question',question:'왜 틀렸나요?',label:'wrong title',submission_id,question_no:5};
+ assert.equal((await grade({...who(1),...q})).status,400);
+ assert.equal((await grade({...who(),...q,question_no:42})).status,400);
+ assert.equal((await grade({...who(),...q})).status,200);
+ assert.equal(db.questions.length,1);
+ assert.equal(db.questions[0].submission_id,submission_id);
+ assert.equal(db.questions[0].question_no,5);
+ assert.match(db.questions[0].label,/5번 · 내 답 1번/);
+ assert.doesNotMatch(db.questions[0].label,/wrong title/);
+ assert.equal((await grade({...who(),...q,question_no:null})).status,200);
+ assert.equal(db.questions[1].submission_id,null);
 });
 
 test('reject invalid choices, unverified retry parents and wrong-question subsets',async()=>{
@@ -195,7 +210,7 @@ test('reject invalid choices, unverified retry parents and wrong-question subset
 test('non-contiguous assigned questions preserve reasons, plus metadata and grading details',async()=>{
   const {grade,attempt,assign,db,users}=fixture();
   assign('reason',0,{material:targeted,section:'unit',start_no:null});
-  const body=attempt({...section,material:targeted,answers:[4,3]});
+  const body=attempt({set_code:'reason',practice:false,answers:[4,3]});
   body.reasoning={request_id:body.request_id,items:[{n:3,reason:'yes'},{n:8,reason:'initial'}]};
   const first=await grade(body);
   assert.equal(first.status,200);

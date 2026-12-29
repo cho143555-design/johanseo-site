@@ -92,9 +92,16 @@
     credentials=null;account=null;catalogNames=null;
     schedule();render();message(notice);notify();
   }
-  async function logout() {
+  async function logout(options = {}) {
     if(config.onBeforeLogout && await config.onBeforeLogout()===false)return;
     const old=credentials;
+    if(options.clearDrafts===true&&account?.id){
+      const owner='account:'+account.id;
+      purge('sessionStorage','hw-v3:'+JSON.stringify([owner]).slice(0,-1)+',');
+      try{
+        for(const key of ['hw-latest-v3:','hw-recent:'])window.sessionStorage.removeItem(key+owner);
+      }catch{ /* Storage is optional. */ }
+    }
     expire('');
     if(old){
       const r=await send({action:'logout',session_token:old.token});

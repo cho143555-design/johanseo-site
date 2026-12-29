@@ -56,31 +56,13 @@ async function fetchKeys(db,scope){
   return data.map(r=>({no:r.question_no,answer:r.correct_answer,plus:r.is_plus}));
 }
 
-// A textbook submission counts toward an assignment only if exactly one
-// current assignment has the same complete range / section. Compare before
-// narrowing to wrong questions. A passed due date still permits late work.
-async function assignedSet(db,student,scope,count){
-  const matches=new Map();
-  for(let start=0;;start+=500){
-    const targets=result(await db.from('assignment_targets').select('set_code').eq('student_name',student.name)
-      .order('set_code').range(start,start+499));
-    for(let offset=0;offset<targets.length;offset+=40){
-      const codes=targets.slice(offset,offset+40).map(t=>t.set_code);
-      const sets=result(await db.from('problem_sets').select('set_code,section,start_no,choice_count')
-        .in('set_code',codes).eq('material',scope.material).eq('chapter',scope.chapter).eq('question_count',count));
-      for(const set of sets){
-        if(scope.section ? set.section!==scope.section : (set.section || set.start_no!==scope.start_no))continue;
-        matches.set(set.set_code,set);
-        if(matches.size>1)return null;
-      }
-    }
-    if(targets.length<500)return [...matches.values()][0]||null;
-  }
-}
-
+// Selecting a book is always private practice. Only a specifically opened
+// assigned set may affect class standings or earn homework credit.
 async function exercise(db,body,student){
   const scope={material:null,chapter:null,section:null,start_no:null,end_no:null,set_code:null};
   let label,keys,assignment=null;
+  if(body.practice!==undefined && typeof body.practice!=='boolean')fail(400,'제출 유형을 확인해 주세요.');
+  if(body.practice===false && !body.set_code)fail(400,'배정 과제를 목록에서 열어 주세요.');
   if(body.set_code){
     if(!validText(body.set_code))fail(400,"과제 코드를 확인해 주세요.");
     const set=result(await db.from('problem_sets')
@@ -88,9 +70,15 @@ async function exercise(db,body,student){
       .eq('set_code',body.set_code).maybeSingle());
     if(!set)fail(404,"과제를 찾을 수 없습니다.");
     await auth.checkAccess(db,student,set.material,set.set_code);
+    const assigned=result(await db.from('assignment_targets').select('set_code').eq('set_code',set.set_code)
+      .eq('student_name',student.name)).length>0;
+    if(body.practice===false&&!assigned)fail(409,'배정 상태가 바뀌었어요. 과제 목록을 다시 확인해 주세요.');
     assignment=set;
+    // Retain the private source inside the scope for validation of a retry.
+    // Official identity is exclusively submissions.set_code.
+    if(body.practice===true||!assigned)scope.practice_code=set.set_code;
     label=set.title;
-    Object.assign(scope,{material:set.material||null,chapter:set.chapter||null,section:set.section||null,set_code:set.set_code});
+    Object.assign(scope,{material:set.material||null,chapter:set.chapter||null,section:set.section||null,set_code:scope.practice_code?null:set.set_code});
     if(set.section)keys=await fetchKeys(db,scope);
     else if(set.chapter && set.start_no){
       scope.start_no=set.start_no;
@@ -121,8 +109,7 @@ async function exercise(db,body,student){
     }
     await auth.checkAccess(db,student,material,null);
     keys=await fetchKeys(db,scope);
-    assignment=await assignedSet(db,student,scope,keys.length);
-    scope.set_code=assignment?.set_code||null;
+
   }
   if(new Set(keys.map(k=>k.no)).size!==keys.length)fail(409,'중복된 문항이 있습니다. 선생님께 확인해 주세요.');
   return {scope,label,keys,choice_count:assignment?.choice_count===4?4:5};
@@ -131,7 +118,7 @@ async function exercise(db,body,student){
 const receipt=row=>json({
   score:row.score,total:row.total,wrong_questions:row.wrong_questions,
   plus_no:row.study_scope?.plus_no??null,submission_id:row.id,
-  set_code:row.set_code||null,reasoning_saved:!!row.reasoning
+  set_code:row.set_code||null,practice:!row.set_code,reasoning_saved:!!row.reasoning
 });
 const sameOwner=(a,b)=>a.student_name===b.student_name && (a.student_id??null)===b.student_id;
 async function findDuplicate(db,row,clean){
@@ -143,7 +130,7 @@ async function findDuplicate(db,row,clean){
   if(!prior)return null;
   const past=prior.study_scope||prior.reasoning,now=row.study_scope;
   if(!sameOwner(prior,row)||!past||!reasoningCore.sameScope(past,now)||
-    !same(prior.answers,row.answers)||!same(timePairs(prior.part_times),timePairs(row.part_times))||
+    (past.practice_code??null)!==(now.practice_code??null)||!same(prior.answers,row.answers)||!same(timePairs(prior.part_times),timePairs(row.part_times))||
     (prior.study_scope&&(!same(past.question_nos,now.question_nos)||past.parent_id!==now.parent_id))||
     (clean?!reasoningCore.sameRequest(prior,clean,now,row.answers,row.student_name):!!prior.reasoning))
     fail(409,"제출 식별자가 다른 답안에 사용되었습니다. 다시 제출해 주세요.");
@@ -158,7 +145,7 @@ async function retryParent(db,row){
   if(!parent||!sameOwner(parent,row))fail(400,'이전 제출 기록을 찾지 못했습니다.');
   const past=parent.study_scope||parent.reasoning;
   // Earlier registered assignments may not have study_scope yet.
-  if(past?!reasoningCore.sameScope(past,scope):(!row.set_code||parent.set_code!==row.set_code))
+  if(past?(!reasoningCore.sameScope(past,scope)||(past.practice_code??null)!==(scope.practice_code??null)):(!row.set_code||parent.set_code!==row.set_code))
     fail(400,'이전 제출과 같은 과제로 다시 풀어 주세요.');
   if(!same(parent.wrong_questions,scope.question_nos))fail(400,'바로 전 제출에서 틀린 문항만 다시 풀어 주세요.');
   return parent;
@@ -180,8 +167,23 @@ Deno.serve(async req=>{
     if(body.type==="question"){
       const question=typeof body.question==='string'?body.question.trim():'';
       if(!question||question.length>1000)fail(400,'질문을 1000자 이내로 입력해 주세요.');
-      const label=typeof body.label==='string'?body.label.slice(0,200):null;
-      result(await db.from("questions").insert({student_id,student_name,label,question}));
+      let label=typeof body.label==='string'?body.label.slice(0,200):null;
+      // Old clients attach a receipt even to a general question. Do not bind it.
+      const question_no=body.question_no??null,submission_id=question_no===null?null:(body.submission_id??null);
+      if(submission_id!==null||question_no!==null){
+        if(!uuid.test(submission_id)||!Number.isSafeInteger(question_no)||question_no<1)
+          fail(400,'질문할 제출 기록과 문항 번호를 확인해 주세요.');
+        const sub=result(await db.from('submissions')
+          .select('id,label,answers,study_scope,reasoning,created_at,set_code')
+          .eq('student_id',student_id).eq('id',submission_id).maybeSingle());
+        const numbers=sub?.study_scope?.question_nos||sub?.reasoning?.items?.map(q=>q.n);
+        const index=Array.isArray(numbers)?numbers.indexOf(question_no):-1;
+        if(!sub||index<0||!Number.isInteger(sub.answers?.[index]))fail(400,'질문할 제출 기록을 확인해 주세요.');
+        const time=sub.created_at?new Date(Date.parse(sub.created_at)+9*3600000).toISOString().slice(0,16).replace('T',' '):'';
+        label=[String(sub.label||'채점 기록').slice(0,115),sub.set_code?'과제':'개인 연습',
+          time,question_no+'번','내 답 '+sub.answers[index]+'번'].filter(Boolean).join(' · ');
+      }
+      result(await db.from("questions").insert({student_id,student_name,label,question,submission_id,question_no}));
       await notifyDiscord(true);
       return json({ok:true});
     }
@@ -205,7 +207,7 @@ Deno.serve(async req=>{
     if(retry?(typeof parent_id!=='string'||!uuid.test(parent_id)||(clean&&parent_id!==clean.parent_id)):parent_id!==null)
       fail(400,'이전 채점 결과에서 오답 재풀이를 시작해 주세요.');
     const id=crypto.randomUUID();
-    const study_scope={...scope,question_nos:keys.map(k=>k.no),choice_count,plus_no:keys.find(k=>k.plus)?.no??null,parent_id};
+    const study_scope={...scope,intent:scope.set_code?'assigned':'practice',question_nos:keys.map(k=>k.no),choice_count,plus_no:keys.find(k=>k.plus)?.no??null,parent_id};
     const row={id,student_id,student_name,set_code:scope.set_code,request_id,study_scope,label,answers,
       part_times:cleanPartTimes(body.part_times),score:0,total:keys.length,wrong_questions:[],wrong_detail:[]};
     const duplicate=await findDuplicate(db,row,clean);
@@ -226,6 +228,7 @@ Deno.serve(async req=>{
         const prior=await findDuplicate(db,row,clean);
         if(prior)return prior;
       }
+      if(error.code==='P0001')fail(409,'이미 제출했거나 배정 상태가 바뀌었어요. 과제 목록에서 최근 결과를 확인해 주세요.');
       throw error;
     }
     await notifyDiscord();

@@ -130,8 +130,6 @@
 }
 .page-homework #loadBtn { background: #203652; border-color: #203652; }
 .page-homework #loadBtn:hover { background: #192b42; border-color: #192b42; }
-.page-homework .student-answer-heading h2 { font-size: 1.25rem; font-weight: 650; }
-.page-homework #studentAnswerCount { font-size: .875rem; font-weight: 600; }
 .page-homework .bubble { font-weight: 600; }
 .page-homework .omr-row.ppajak-reason-row { display: grid; }
 .page-homework .ppajak-reason-fields { grid-column: 1 / -1; }
@@ -251,7 +249,7 @@ body.student-page.page-homework {
 .hw-message:empty { display: none; }
 #retryLoad { margin-top: .5rem; }
 #restorePanel {
-  margin-top: 1rem;
+  margin-bottom: 1rem;
   display: flex;
   gap: .75rem;
   flex-wrap: wrap;
@@ -268,7 +266,9 @@ body.student-page.page-homework {
   border: 1px solid var(--line);
   background: #fff;
 }
-#hwAssignments h2 { font-size: 1.125rem; letter-spacing: -.025em; margin-bottom: .25rem; }
+#chooseExercise h2, #hwAssignments h2 { font-size: 1.125rem; letter-spacing: -.025em; margin-bottom: .25rem; }
+.hw-scope { color: var(--ink-soft); font-size: .875rem; line-height: 1.5; margin-bottom: .875rem; word-break: keep-all; }
+#submitScope { text-align: center; }
 .hw-assignment {
   width: 100%;
   text-align: left;
@@ -300,14 +300,13 @@ body.student-page.page-homework {
 .hw-assignment[data-status="retry"] .hw-badge { background: #fff1e7; color: #984412; }
 .hw-assignment[data-status="submitted"] .hw-badge { background: #eaf6f0; color: #1f694b; }
 .hw-done summary { cursor: pointer; padding: .625rem 0; color: var(--ink-soft); font-size: .9375rem; }
-#activeSelection { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: 1rem; }
+#activeSelection { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: .5rem; }
 #activeSelection .btn { flex: none; }
 .hw-kicker { font-size: .8125rem; font-weight: 600; color: var(--blue); }
 .page-homework #studentSelection { font-size: 1.125rem; line-height: 1.5; margin: .125rem 0 0; color: var(--ink); font-weight: 650; overflow-wrap: anywhere; }
-.page-homework .student-answer-heading { flex-wrap: wrap; align-items: center; gap: .5rem; }
-.page-homework #studentAnswerTitle { font-size: 1.125rem; }
-.page-homework #studentAnswerCount { color: var(--blue); }
-.page-homework .student-progress { margin-block: .75rem; }
+.page-homework #omrWrap { padding-top: 0; border-top: 0; }
+.page-homework .student-progress { margin-block: .3rem .125rem; background: #dce5f7; }
+.page-homework .student-progress span { background: var(--blue); }
 .page-homework .omr-row { padding-block: .625rem; }
 .page-homework .omr-row:nth-child(5n):not(:last-child) { border-bottom: 1px solid #bdcadc; }
 .page-homework .omr-row .qno { color: #3a4c67; font-size: .9375rem; }
@@ -337,24 +336,26 @@ body.student-page.page-homework {
 .ppajak-reason-previous { margin-bottom: .75rem; background: #f4f7fd; font-size: .875rem; padding: .625rem .875rem; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: .5rem; }
 #hwProgress {
   position: sticky;
-  bottom: max(.625rem, env(safe-area-inset-bottom));
+  top: 0;
   z-index: 5;
   display: flex;
   gap: 1rem;
   align-items: center;
   justify-content: space-between;
-  margin-top: .875rem;
-  padding: .625rem .75rem .625rem 1rem;
-  border-radius: .875rem;
-  color: #fff;
-  background: #101d34;
-  box-shadow: 0 .25rem 1.25rem #12244528;
+  padding: .375rem 0;
+  color: var(--ink);
+  background: #fff;
+  border-bottom: 1px solid var(--line);
 }
-#hwProgress > div { min-width: 0; }
-#progressLabel { display: block; font-size: .8125rem; color: #c5d2e9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hwProgress > div { flex: 1 1 auto; min-width: 0; }
 #progressCount { display: block; font-size: .9375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-#jumpMissing { flex: none; padding: .6rem .8rem; }
-.page-homework .omr :is(button,textarea) { scroll-margin-block: 6rem; }
+#jumpMissing { flex: none; padding: .5rem .75rem; font-size: .875rem; color: var(--blue); border: 0; background: #edf3ff; }
+.page-homework .omr :is(button,textarea) { scroll-margin-block: 4rem .5rem; }
+.page-homework :is(.bubble,.question-number,#jumpMissing) { touch-action: manipulation; }
+@media (max-height: 300px) {
+  #hwProgress { position: static; }
+  .page-homework .omr :is(button,textarea) { scroll-margin-block: .25rem; }
+}
 .page-homework .part-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .625rem 1.25rem; }
 .page-homework .part-row { min-width: 0; }
 .page-homework .part-row .nm { white-space: normal; overflow-wrap: anywhere; }
@@ -363,6 +364,7 @@ body.student-page.page-homework {
 .page-homework .student-result-heading { margin-bottom: .25rem; }
 .page-homework .result #scoreLabel > span { color: #566782; }
 .page-homework .result .wrong-list:empty { display: none; }
+.page-homework .result .wrong-list { margin-top: .375rem; font-size: .875rem; font-weight: 600; line-height: 1.45; color: #953325; word-break: keep-all; }
 .ask-questions { margin-top: 1rem; padding: 1rem; border-radius: .875rem; background: white; }
 .ask-questions h3 { font-size: 1rem; font-weight: 700; }
 .question-buttons { display: flex; flex-wrap: wrap; gap: .45rem; }
@@ -391,7 +393,7 @@ body.student-page.page-homework {
   .ask-questions { padding: .875rem; }
   .page-homework .hw-actions { gap: .5rem; }
   .page-homework #result .hw-actions .btn { font-size: .875rem; padding-inline: .625rem; }
-  #hwProgress { gap: .5rem; padding: .5rem .625rem .5rem .75rem; }
+  #hwProgress { gap: .5rem; padding-block: .25rem; }
   #progressCount { font-size: .8125rem; }
   .page-homework #changeExercise { font-size: .875rem; padding-inline: .75rem; }
 }
@@ -399,7 +401,6 @@ body.student-page.page-homework {
   .page-homework .student-steps li { font-size: .75rem; gap: .25rem; }
   .page-homework .student-steps li:not(:last-child)::after { margin-inline: .25rem; }
   .page-homework #studentSelection { font-size: 1rem; }
-  #hwProgress { margin-inline: -.25rem; }
 }
 .hw-retry-assignment { display: flex; gap: .75rem; align-items: center; border-top: 1px solid var(--line); }
 .hw-retry-assignment .btn { flex: none; padding-inline: .7rem; }
@@ -424,6 +425,8 @@ body.student-page.page-homework {
 .hw-ranking + .hw-ranking { margin-top: .625rem; }
 .hw-ranking small { display: block; font-size: .8125rem; }
 .hw-ranking strong { font-size: 1.375rem; color: #153570; font-variant-numeric: tabular-nums; }
+.hw-ranking strong + strong { margin-left: .6rem; }
+.hw-history { display: flex; width: fit-content; align-items: center; gap: .4rem; color: var(--blue); font-size: .875rem; min-height: 2.75rem; font-weight: 650; }
 #hwStanding a {
   display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem;
   margin-left: auto; color: var(--blue); font-weight: 650; white-space: nowrap;
@@ -437,6 +440,8 @@ html, body.page-homework { background: transparent; }
 .page-homework .student-main { padding: 0 0 1rem; }
 .page-homework .student-shell { width: calc(100% - 2 * clamp(1rem,4.5vw,2.5rem)); max-width: 840px; padding: 0; }
 .page-homework .student-work-card { border-radius: 1.25rem; box-shadow: none; }
+.page-homework .student-work-card:has(#activeSelection:not([hidden])) { padding-top: .875rem; }
+.page-homework .student-work-card:has(#activeSelection:not([hidden])) .student-steps { display: none; }
 .page-homework :is(#activeSelection,#result,#chooseExercise,.faq-item) { scroll-margin-top: .75rem; }
 .question-only .student-shell > :not(.tool-stack),
 .question-only .tool-stack > :not(#askFold),
@@ -444,3 +449,48 @@ html, body.page-homework { background: transparent; }
 .question-only .tool-stack { margin-top: 0; border-radius: 1.25rem; }
 .page-homework .question-only .tool-stack > #askFold { border: 0; }
 .question-only #askFold > .faq-body { padding: clamp(1rem,4vw,2rem); }
+
+/* In the app iframe, mobile controls use the full width between the screen edges. */
+@media (max-width: 520px) {
+  .page-homework .student-shell { width: calc(100% - 1rem); }
+  .page-homework .student-work-card { --card-inset: .875rem; }
+  .page-homework .student-steps { padding-block: .875rem; margin-bottom: .75rem; }
+  .page-homework .omr-row { padding-block: .375rem; }
+  .page-homework .omr-row .bubbles { gap: .3125rem; }
+  .page-homework #studentSelection { font-size: 1rem; line-height: 1.35; }
+}
+@media (max-width: 360px) {
+  .page-homework .student-work-card { --card-inset: .625rem; }
+  .page-homework .omr-row { grid-template-columns: 2.125rem minmax(0,1fr); column-gap: .3125rem; }
+  .page-homework .omr-row .bubbles { gap: .25rem; }
+  .page-homework .omr-row .qno { font-size: .75rem; }
+}
+#officialSubmit {
+  width: min(23rem, calc(100% - 1.5rem)); max-height: calc(100% - 1rem);
+  border: 0; border-radius: 1rem; margin: auto; padding: clamp(1rem,5vw,1.5rem);
+  color: var(--ink); background: #fff; word-break: keep-all; overflow-wrap: anywhere;
+  box-shadow: 0 .8rem 2rem #0e1a3624;
+}
+#officialSubmit::backdrop { background: #0817357a; }
+#confirmTitle { font-size: 1.25rem; letter-spacing: -.035em; }
+#confirmName { margin-block: .75rem .375rem; font-weight: 650; color: var(--blue); }
+#confirmNotice { font-size: .9375rem; line-height: 1.55; color: var(--ink-soft); }
+#officialSubmit form { display: flex; gap: .625rem; margin-top: 1.25rem; }
+#officialSubmit .btn { flex: 1; padding-inline: .5rem; }
+#confirmOfficial { color: #fff; background: var(--blue); border-color: var(--blue); }
+@media (max-height: 300px) {
+  .page-homework .student-work-card:has(#activeSelection:not([hidden])) { padding-top: 0; }
+  .page-homework .omr-row { padding-block: .25rem; }
+  .page-homework #omrWrap { margin-top: 0 !important; }
+  .page-homework #activeSelection { margin-bottom: 0; scroll-margin: 0; }
+  .page-homework #activeSelection > div { display: flex; align-items: center; gap: .625rem; }
+  .page-homework #modeLabel { flex: none; }
+  .page-homework #studentSelection { font-size: .9375rem; }
+  #hwProgress { padding: 0; }
+  #hwProgress .student-progress { margin-bottom: 0; }
+  #officialSubmit { width: min(36rem, calc(100% - 1rem)); padding: .75rem 1rem; }
+  #confirmTitle { font-size: 1.0625rem; }
+  #confirmName { margin-block: .125rem; }
+  #confirmNotice { font-size: .875rem; }
+  #officialSubmit form { margin-top: .5rem; }
+}

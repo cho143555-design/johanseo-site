@@ -5,14 +5,15 @@
   const $ = id => document.getElementById(id);
   if (window.self === window.top || window.frameElement?.id !== 'gradeFrame' ||
       new URLSearchParams(location.search).get('embedded') !== '1') return;
-  const notify = type => window.parent.postMessage({type},location.origin);
+  const notify = (type,detail = {}) => window.parent.postMessage({type,...detail},location.origin);
   const S = window.StudentSession, M = window.HomeworkModel, Reasons = window.StudentReasons;
   const hooks = [
     'studentContent','studentSession','omr','chooseExercise','loadMessage','retryLoad',
     'hwAssignments','hwAssignmentList','sectionOpen','setOpen','activeSelection','changeExercise','modeLabel',
     'restorePanel','restoreText','restoreDraft','deleteDraft','draftMessage','answerHelp','hwProgress',
     'jumpMissing','progressLabel','progressCount','submittedAnswers','answerReview','wrongQuestions',
-    'correctQuestions','correctNumbers','clearQuestion','questionScope','reasonReceipt','goFeedback'
+    'correctQuestions','correctNumbers','clearQuestion','questionScope','reasonReceipt','goFeedback',
+    'officialSubmit','confirmName','submitScope','scoreLink','historyLink'
   ];
   if (!S?.mount || !S.catalog || !S.withSession || !M?.exercise || !Reasons?.fields ||
       !window.PpajakReasoningCore?.isTarget || hooks.some(id => !$(id)) || typeof loadMockParts !== 'function') {
@@ -60,8 +61,11 @@
   let sheet = null, selectedChip = null, askingNo = null, version = 0, catalogVersion = 0;
   let expanded = false, sending = false, checked = false;
   let mode = 'range', asking = false;
-  let linkedCode = location.search ? new URLSearchParams(location.search).get('set') : null;
-  const questionOnly = !linkedCode && location.hash === '#askFold';
+  const query = new URLSearchParams(location.search);
+  const questionOnly = location.hash === '#askFold';
+  let linkedCode = questionOnly ? null : query.get('set');
+  let historyQuestion = null;
+  const linkedRetry = query.get('retry') === '1';
   const allowed = material => !material || S.canShowMaterial(material);
   let partsReady;
   const originalPrompt = {
@@ -101,7 +105,10 @@
       });
   }
   const owner = () => 'account:' + profile.id;
-  const draftKey = ex => 'hw-v3:' + JSON.stringify([owner(),M.key(ex)]);
+  // Full work and each wrong-only attempt must never overwrite one another.
+  const draftKey = (ex,parent,practice) => 'hw-v3:' + JSON.stringify(
+    [owner(),M.key(ex),practice ? 'practice' : 'assigned',parent?.submission_id || null]);
+  const legacyKey = ex => 'hw-v3:' + JSON.stringify([owner(),M.key(ex)]);
   const recentKey = () => 'hw-latest-v3:' + owner();
   const read = key => { try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; } };
   const write = (key,data) => {
@@ -118,9 +125,10 @@
   function storeDraft() {
     const s = sheet;
     if (!hasWork(s)) return true;
-    const key = draftKey(s.ex);
-    const saved = write(key,{answers:s.answers,reasons:s.reasons,times:s.times,mock:s.mock,parent:s.parent,pending:s.pending})
-      && write(recentKey(),{key,selection:s.selection,label:s.ex.label});
+    const key = draftKey(s.ex,s.parent,s.practice);
+    const saved = write(key,{answers:s.answers,reasons:s.reasons,times:s.times,mock:s.mock,
+      parent:s.parent,pending:s.pending,practice:s.practice})
+      && write(recentKey(),{key,selection:s.selection,label:s.mode + ' · ' + s.ex.label});
     if (!saved) inform('이 브라우저에서는 초안을 저장할 수 없어요. 채점 전까지 이 화면을 유지해 주세요.');
     return saved;
   }
@@ -193,14 +201,17 @@
   function assignmentList() {
     const visible = assigned.filter(r => allowed(r.material));
     sets = [...new Map([...publicSets,...visible].filter(r => allowed(r.material)).map(r => [r.set_code,r])).values()];
-    $('setSelect').replaceChildren(new Option('과제를 선택해 주세요',''),
-      ...sets.map(s => new Option(s.title || s.set_code,s.set_code)));
-    display('tabs',!!sets.length,'flex');
-    if (!sets.length && mode === 'set') modeView('range');
+    const practice = sets.filter(item => !visible.some(row => row.set_code === item.set_code));
+    $('setSelect').replaceChildren(new Option('연습 세트를 선택해 주세요',''),
+      ...practice.map(s => new Option(s.title || s.set_code,s.set_code)));
+    display('tabs',!!practice.length,'flex');
+    if (!practice.length && mode === 'set') modeView('range');
     const list = $('hwAssignmentList'); list.replaceChildren();
     $('hwAssignments').hidden = !!sheet || !visible.length;
     const priority = {pending:0,retry:1,submitted:2};
-    visible.sort((a,b) => (priority[a.status] || 0) - (priority[b.status] || 0));
+    const isLate = item => !!item.due_at && Date.parse(item.due_at) < Date.now();
+    visible.sort((a,b) => (priority[a.status] || 0) - (priority[b.status] || 0)
+      || isLate(a) - isLate(b) || (Date.parse(a.due_at) || Infinity) - (Date.parse(b.due_at) || Infinity));
     const completed = element('details','hw-done');
     const done = visible.filter(a => a.status === 'submitted').length;
     completed.append(element('summary','', '제출 완료 ' + done + '개'));
@@ -210,17 +221,19 @@
       button.dataset.status = item.status || 'pending';
       const caption = element('span','hw-assignment-title',item.title || item.set_code);
       const due = item.due_at && new Date(item.due_at);
-      if (due && Number.isFinite(+due)) caption.append(element('small','',new Intl.DateTimeFormat('ko-KR',
+      if (item.status === 'submitted' || item.status === 'retry') caption.append(element('small','','전체 개인 연습'));
+      else if (due && Number.isFinite(+due)) caption.append(element('small','',isLate(item)
+        ? '기한 지남 · 지금도 제출 가능' : new Intl.DateTimeFormat('ko-KR',
         {timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(due) + '까지'));
-      const status = {submitted:'제출 완료',retry:'오답 ' + (item.remaining || '') + '개',pending:'미제출'}[item.status] || '열기';
+      const status = {submitted:'제출 완료',retry:'오답 ' + (item.remaining || item.retry_parent?.wrong_questions?.length || 0) + '개',pending:'미제출'}[item.status] || '미제출';
       button.append(caption,element('span','hw-badge',status));
       button.addEventListener('click',() => open(item));
       if (item.retry_parent?.wrong_questions?.length) {
         const row = element('div','hw-retry-assignment');
-        const retry = element('button','btn ghost','오답만 풀기');
+        const retry = element('button','btn','오답만 풀기');
         retry.type = 'button'; retry.setAttribute('aria-label',item.title + ' 오답만 풀기');
         retry.addEventListener('click',() => open(item,false,true));
-        button.setAttribute('aria-label',item.title + ' 전체 다시 풀기');
+        button.setAttribute('aria-label',item.title + ' 전체 개인 연습');
         row.append(button,retry); list.append(row);
       } else (item.status === 'submitted' ? completed : list).append(button);
     }
@@ -242,13 +255,13 @@
     if (setResponse.status === 'rejected') issues.push('등록된 과제를 불러오지 못했어요.');
     set('loadMessage',issues.join(' ')); $('retryLoad').hidden = !issues.length;
     $('chooseExercise').disabled = false;
-    if (!catalog.length && sets.length) modeView('set');
+    if (!catalog.length && sets.some(item => !assigned.some(row => row.set_code === item.set_code))) modeView('set');
     // Deep links identify an assignment, never a student. Resolve against the
     // authenticated roster once, and only after the normal picker is ready.
     if (linkedCode && !sheet && profile?.id && S.profile?.id === profile.id) {
       const selection = assigned.find(item => item.set_code === linkedCode && allowed(item.material));
       linkedCode = null;
-      if (selection) await open(selection);
+      if (selection) await open(selection,false,linkedRetry);
       else if ($('linkedHomeworkNotice')) {
         set('linkedHomeworkNotice','이 과제를 열 수 없어요. 내 과제 목록에서 다시 선택해 주세요.');
         $('linkedHomeworkNotice').hidden = false;
@@ -260,6 +273,8 @@
     const same = authorized && profile?.id === next.id && profile.name === next.name;
     ++catalogVersion;
     if (!same) {
+      if ($('officialSubmit').open) $('officialSubmit').close('cancel');
+      historyQuestion = null;
       if (profile) storeDraft();
       profile = null;
       publicSets = []; catalog = []; assigned = []; expanded = false;
@@ -284,6 +299,13 @@
       loadHelp();
       notify('grading-ready');
       if (questionOnly) {
+        const id = query.get('submission'), number = Number(query.get('question'));
+        if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id) && Number.isSafeInteger(number) && number > 0) {
+          const assignment = assigned.find(item => item.set_code === query.get('set') && allowed(item.material));
+          historyQuestion = {id,label:assignment?.title || '제출한 답안'};
+          askingNo = number;
+          updateQuestion();
+        }
         $('askFold').open = true;
         return;
       }
@@ -349,21 +371,38 @@
       }
       const ex = M.exercise(selection,numbers,meta);
       if (version !== v || name !== student()) return;
-      const draft = read(draftKey(ex));
+      const assignedSet = set_code && assigned.find(row => row.set_code === set_code);
+      const completed = ['retry','submitted'].includes(assignedSet?.status) || !!assignedSet?.retry_parent;
+      const latest = assignedSet?.retry_parent;
+      if (lastWrong && (!latest?.submission_id || !latest.wrong_questions?.length))
+        throw Error('지금 다시 풀 오답이 없어요. 제출 기록에서 최근 결과를 확인해 주세요.');
+      const recent = resume && read(recentKey());
+      const saved = recent && read(recent.key);
+      const wantedParent = resume ? saved?.parent : lastWrong ? latest : null;
+      const practice = !assignedSet || (resume && saved?.practice === true) || (completed && !wantedParent);
+      const key = draftKey(ex,wantedParent,practice);
+      const oldKey = legacyKey(ex);
+      const legacy = read(oldKey);
+      const matchesOld = legacy && legacy.parent?.submission_id === wantedParent?.submission_id &&
+        (!completed || (wantedParent && wantedParent.submission_id === latest?.submission_id));
+      const draft = resume ? (recent?.key === key || (recent?.key === oldKey && matchesOld) ? saved : null)
+        : read(key) || (matchesOld ? legacy : null);
+      if (!practice && wantedParent && wantedParent.submission_id !== latest?.submission_id)
+        throw Error('더 최근에 제출한 답안이 있어요. 목록에서 오답만 풀기를 선택해 주세요.');
+      if (resume && !draft) throw Error('제출 이력이나 문항 구성이 달라졌어요. 목록에서 최근 과제를 열어 주세요.');
       // A registered set can load even when the separate textbook catalog is offline.
       // Keep timing fields from the draft so a retry sends the same answers and times.
       const mock = draft?.mock === true || Object.keys(draft?.times || {}).length > 0 ||
         catalog.some(row => row.material === material && row.category === '실전 모의고사');
       if (mock) await partsReady;
       if (version !== v || name !== student()) return;
-      if (resume && !draft) throw Error('문항 구성이 달라졌어요. 과제를 다시 선택해 주세요.');
-      if (draft && !resume && !confirm('이 과제에 미제출 초안이 있어요. 이어서 풀까요? 취소하면 과제 선택으로 돌아가요.')) return;
-      const parent = draft ? draft.parent : lastWrong ? selection.retry_parent : null;
-      if (lastWrong && !draft && !parent?.submission_id) throw Error('이전 제출을 불러오지 못했어요. 과제 목록을 다시 확인해 주세요.');
+      if (draft && !resume && !confirm('미제출 초안이 있어요. 이어서 풀까요? 취소하면 목록으로 돌아가요.')) return;
+      const parent = practice ? wantedParent : wantedParent ? latest : null;
       const {retry_parent, ...selectionSnapshot} = selection;
-      begin({name,ex,selection:selectionSnapshot,mock},parent,draft);
+      begin({name,ex,selection:selectionSnapshot,mock,practice},parent,draft);
+      if (draft && (draft === legacy || recent?.key === oldKey) && storeDraft()) forgetDraft(oldKey);
       if (parent && !draft) storeDraft();
-    } catch (err) { if (version === v) error(requestError(err)); }
+    } catch (err) { if (version === v) { error(requestError(err)); $('err').scrollIntoView({block:'center'}); } }
     finally { if (v === version) { $('chooseExercise').disabled = false; set('loadMessage',''); } }
   }
   function clearResult() {
@@ -407,13 +446,16 @@
         '초안을 저장할 수 없어서 과제를 바꾸면 입력 내용이 사라져요. 그래도 변경할까요?')) return;
     }
     if (!abandonExtras()) return;
-    reset(); $('chooseExercise').scrollIntoView({block:'start'});
+    reset();
+    $('studentContent').scrollIntoView({block:'start'});
   });
   function begin(base,parent,draft) {
-    const {name,ex,selection,mock} = base;
+    const {name,ex,selection,mock,practice} = base;
     const rows = M.activeRows(ex,parent);
     const required = window.PpajakReasoningCore.isTarget(ex.material);
-    const s = {name,ex,selection,mock,parent,rows,required,result:null,
+    const mode = practice ? (parent ? '개인 연습 · 오답 복습' : '개인 연습') :
+      (parent ? '배정 과제 · 오답 복습' : '배정 과제 · 첫 제출');
+    const s = {name,ex,selection,mock,practice,mode,parent,rows,required,result:null,
       answers:draft?.answers || Array(rows.length).fill(null),reasons:draft?.reasons || {},
       times:draft?.times || {},pending:draft?.pending || null};
     if (s.answers.length !== rows.length) throw Error('저장한 답안과 현재 문항 수가 달라요.');
@@ -422,12 +464,15 @@
     if ($('linkedHomeworkNotice')) $('linkedHomeworkNotice').hidden = true;
     $('activeSelection').hidden = false;
     $('chooseExercise').hidden = true; $('restorePanel').hidden = true; $('hwAssignments').hidden = true;
-    set('modeLabel',name + ' · ' + (parent ? '오답 재풀이' : '선택한 과제'));
+    set('modeLabel',s.mode);
+    set('submitScope',practice ? '개인 연습은 과제 제출과 반 성적에 반영되지 않아요.' :
+      parent ? '오답 복습은 첫 제출 점수에 영향을 주지 않아요.' : '첫 제출 점수가 성적에 반영돼요.');
+    set('submitBtn',parent ? '오답 복습 채점하기' : practice ? '개인 연습 채점하기' : '과제 제출하고 채점하기');
     set('studentSelection',ex.label); set('progressLabel',ex.label);
     set('studentAnswerTitle',parent ? '오답 다시 풀기' : '답안 입력');
-    set('answerHelp',required ? (parent ? '처음 판단에서 놓친 점과 지금 고른 답의 근거를 적어 주세요.' :
-      '각 문항의 답을 고르고 선택한 근거를 짧게 적어 주세요.') :
-      '각 문항의 답을 눌러 주세요. 다른 번호를 누르면 바꿀 수 있어요.');
+    $('answerHelp').hidden = !required;
+    set('answerHelp',parent ? '처음 판단에서 놓친 점과 지금 고른 답의 근거를 적어 주세요.' :
+      '각 문항의 답을 고르고 선택한 근거를 짧게 적어 주세요.');
     const omr = $('omr');
     omr.replaceChildren();
     const fragment = document.createDocumentFragment();
@@ -453,7 +498,7 @@
     });
     omr.append(fragment);
     timesView(s);
-    $('hwProgress').hidden = rows.length < 6 && !required;
+    $('hwProgress').hidden = false;
     display('omrWrap',true,'block');
     inform(draft ? '이 탭에 저장한 미제출 초안을 불러왔어요.' : '');
     step(2); progress(); $('studentAnswerTitle').focus({preventScroll:true});
@@ -493,17 +538,14 @@
     const {rows,answers,reasons,required,parent} = sheet;
     const p = M.progress(rows,answers,reasons,required,!!parent);
     const count = '답 ' + p.answered + '/' + p.total + (required ? ' · 근거 ' + p.explained + '/' + p.total : '');
-    set('studentAnswerCount',count); set('progressCount',count);
-    set('jumpMissing',p.first < 0 ? '채점으로' : '첫 빈칸');
+    set('progressCount',count);
+    set('jumpMissing',p.first < 0 ? '채점으로' : (rows[p.first].is_plus ? '이감+' : rows[p.first].question_no + '번') + (p.reasonMissing ? ' 근거' : ' 빈칸'));
     $('studentAnswerProgress').style.width = (required ? (p.answered + p.explained)/2 : p.answered) / p.total * 100 + '%';
     return p;
   }
   function jump() {
     const p = progress();
-    if (p.first < 0) {
-      const targetNode = sheet.mock && !sheet.parent ? $('partGrid').querySelector('input') : null;
-      focus(targetNode || $('submitBtn')); return;
-    }
+    if (p.first < 0) { focus($('submitBtn')); return; }
     checked = true;
     const rows = $('omr').children;
     for (const row of rows) markMissing(row);
@@ -551,8 +593,20 @@
     const result = await res.json().catch(() => null);
     if (profile?.id !== account || S.profile?.id !== account) throw Error('로그인한 학생이 바뀌었어요.');
     if (res.status === 401) requireLogin();
-    if (!res.ok || !result) throw Error(result?.error || offline);
+    if (!res.ok || !result) throw Object.assign(Error(result?.error || offline),{status:res.status});
     return result;
+  }
+  function confirmFirst(s) {
+    const dialog = $('officialSubmit');
+    const caption = s.ex.label + ' · ' + s.rows.length + '문항';
+    set('confirmName',caption);
+    if (typeof dialog.showModal !== 'function')
+      return confirm(caption + '\n첫 제출 점수가 성적에 반영돼요. 지금 제출할까요?');
+    return new Promise(resolve => {
+      dialog.returnValue = 'cancel';
+      dialog.addEventListener('close',() => resolve(dialog.returnValue === 'send'),{once:true});
+      dialog.showModal();
+    });
   }
   on('submitBtn',async () => {
     const s = sheet;
@@ -569,43 +623,67 @@
       }
     }
     sending = true;
+    const action = $('submitBtn').textContent;
     const controls = [...$('omrWrap').querySelectorAll('button,textarea,input'),$('changeExercise')];
     controls.forEach(node => node.disabled = true);
-    set('submitBtn','채점 중…');
     try {
+      if (!s.practice && !s.parent && !(await confirmFirst(s))) return;
+      if (s !== sheet) return;
+      set('submitBtn','채점 중…');
       const thoughts = s.required ? Reasons.collect(s.rows,s.reasons,s.parent) : null;
       const body = M.grade(s.ex,s.rows,s.name,s.answers,s.parent,times,thoughts);
       const {request,pending} = M.prepare(body,s.pending);
       s.pending = pending; storeDraft();
-      const response = await post(request);
+      const response = await post({...request,practice:s.practice});
       if (s !== sheet) return;
       if (!response.submission_id || !Array.isArray(response.wrong_questions) || response.total !== s.rows.length ||
+          (response.practice != null && response.practice !== s.practice) ||
           (s.required && !response.reasoning_saved)) throw Error('제출 결과를 확인하지 못했어요. 같은 답안으로 다시 시도해 주세요.');
       s.result = {...response,items:thoughts ? Reasons.receipt(thoughts.items,s.answers,s.parent) : []};
       s.pending = null;
-      forgetDraft(draftKey(s.ex));
+      // A successful receipt is authoritative even if the separate profile
+      // refresh is slow. Never offer the same first submission again meanwhile.
+      if (!s.practice && response.set_code === s.ex.set_code) {
+        const {submission_id,wrong_questions,items} = s.result;
+        const remaining = wrong_questions.length;
+        assigned = assigned.map(item => item.set_code !== response.set_code ? item : {
+          ...item,remaining,status:remaining ? 'retry' : 'submitted',
+          retry_parent:remaining ? {submission_id,wrong_questions,items} : null
+        });
+      }
+      forgetDraft(draftKey(s.ex,s.parent,s.practice));
       write('hw-recent:' + owner(),{material:s.ex.material,chapter:s.ex.chapter});
       showResult(s);
-      notify('grading-refresh');
+      notify('grading-refresh',{practice:s.practice,set_code:s.practice ? null : response.set_code,
+        submission_id:response.submission_id});
       showStanding(s);
-      if (profile && (response.set_code || s.ex.set_code)) S.refresh().catch(() => {});
+      if (profile && !s.practice && response.set_code) S.refresh().catch(() => {});
     } catch (err) {
       if (s === sheet) {
-        error(requestError(err)); if (!err.needsLogin) $('err').scrollIntoView({block:'center'});
+        error(requestError(err));
+        if (err.status === 409 && profile) {
+          const link = element('a','hw-history','제출 기록 확인 →');
+          link.href = '/app#history' + (!s.practice && s.ex.set_code ? '/' + encodeURIComponent(s.ex.set_code) : '');
+          link.target = '_top';
+          $('err').append(link);
+          S.refresh().catch(() => {});
+        }
+        if (!err.needsLogin) $('err').scrollIntoView({block:'center'});
       }
     } finally {
       sending = false; controls.forEach(node => node.disabled = false);
-      set('submitBtn','채점하기');
+      set('submitBtn',action);
     }
   });
   // Ranking is a separate, read-only enhancement. A slow or failed lookup
   // must never prevent students from seeing their grade or trigger a resubmit.
   async function showStanding(s) {
-    const code = s.result.set_code || s.ex.set_code;
+    const code = !s.practice && s.result.set_code;
     const id = profile?.id;
     const current = () => s === sheet && id && id === profile?.id && id === S.profile?.id;
     if (!current() || !code || !$('hwStanding') || !window.LearnAPI?.call) return;
     const area = $('hwClassRank');
+    $('scoreLink').href = '/app#scores/' + encodeURIComponent(code);
     $('hwStanding').hidden = false;
     set('hwClassRank','반 등수를 확인하고 있어요.');
     try {
@@ -614,13 +692,16 @@
       area.replaceChildren();
       for (const item of items) {
         if (item.kind !== 'homework' || item.set_code !== code) continue;
-        const {rank,participants} = item.result || {};
-        if (!Number.isInteger(rank) || !Number.isInteger(participants) || rank < 1 || rank > participants) continue;
+        const {rank,participants,score} = item.result || {};
+        const ranked = Number.isInteger(rank) && Number.isInteger(participants) && rank > 0 && rank <= participants;
+        if (!ranked && !Number.isFinite(score)) continue;
         const row = element('div','hw-ranking');
-        row.append(element('small','',[item.class_name,'첫 제출 기준'].filter(Boolean).join(' · ')),
-          element('strong','',(item.result.tied?'공동 ':'') + rank + '등'),' / 제출 ' + participants + '명');
+        row.append(element('small','',[item.class_name,'첫 제출 기준'].filter(Boolean).join(' · ')));
+        if (Number.isFinite(score)) row.append(element('strong','',score + '점'));
+        if (ranked) row.append(element('strong','',(item.result.tied?'공동 ':'') + rank + '등'),' / 제출 ' + participants + '명');
         area.append(row);
       }
+      if (!area.children.length) set('hwClassRank','첫 제출 성적은 내 성적에서 확인해 주세요.');
     } catch {
       if (current()) set('hwClassRank','제출은 완료됐어요. 등수는 내 성적에서 다시 확인해 주세요.');
     }
@@ -628,11 +709,19 @@
   function showResult(s) {
     const {score,total,wrong_questions:wrong} = s.result;
     step(3); display('omrWrap',false); inform(''); $('hwProgress').hidden = true;
+    set('modeLabel',s.mode + ' 완료');
+    set('resultTitle',s.parent ? '이번 복습 정답 수' : s.practice ? '개인 연습 정답 수' : '첫 제출 정답 수');
+    $('historyLink').href = '/app#history' + (s.practice || !s.result.set_code ? '' : '/' + encodeURIComponent(s.result.set_code));
     $('scoreLabel').replaceChildren(String(score),element('span','',' / ' + total));
     set('studentWrongCount',wrong.length ? '오답 ' + wrong.length + '개' : '모두 정답');
     $('studentWrongCount').classList.toggle('is-perfect',!wrong.length);
     $('wrongList').replaceChildren();
     if (!wrong.length) $('wrongList').append(element('b','perfect-msg',pick(s.parent ? RETRY_PERFECT_MSGS : PERFECT_MSGS)));
+    else {
+      const missed = s.rows.filter(r => wrong.includes(r.question_no)).map(r => r.is_plus ? '이감+' : r.question_no + '번');
+      const rest = missed.length > 5 ? ' 외 ' + (missed.length - 5) + '개' : '';
+      set('wrongList','오답 · ' + missed.slice(0,5).join(', ') + rest);
+    }
     $('retryBtn').hidden = !wrong.length;
     $('reasonReceipt').hidden = !s.required;
     $('correctQuestions').hidden = wrong.length === total;
@@ -656,24 +745,30 @@
   }
   function again(retry) {
     if (!sheet?.result || sending || asking || !abandonExtras()) return;
-    begin(sheet,retry ? sheet.result : null);
-    if (retry) storeDraft();
+    const parent = retry ? sheet.result : null;
+    const practice = sheet.practice || !retry;
+    const draft = read(draftKey(sheet.ex,parent,practice));
+    if (draft && !confirm('미제출 초안이 있어요. 이어서 풀까요?')) return;
+    begin({...sheet,practice},parent,draft);
+    if (retry && !draft) storeDraft();
   }
   on('retryBtn',() => again(true)); on('againBtn',() => again(false));
   function selectQuestion(number,chip) {
-    if (!sheet?.result || asking) return;
+    if ((!sheet?.result && !historyQuestion) || asking) return;
     if (number && askingNo !== number && $('askText').value.trim() &&
         !confirm('작성 중인 질문을 이 문항에 연결할까요?')) return;
     selectedChip?.setAttribute('aria-pressed','false');
     selectedChip = chip;
     selectedChip?.setAttribute('aria-pressed','true');
     askingNo = number;
+    if (!number) historyQuestion = null;
     $('askMsg').style.display = 'none';
     updateQuestion();
     $('askFold').open = true; focus($('askText'));
   }
   on('clearQuestion',() => selectQuestion(null,null));
   function questionLabel() {
+    if (historyQuestion && askingNo) return historyQuestion.label + ' · ' + askingNo + '번';
     if (!sheet) return '';
     return M.label(sheet.ex,!!sheet.parent) + (askingNo ? ' · ' + askingNo + '번' : '');
   }
@@ -698,10 +793,10 @@
     set('askBtn','보내는 중…');
     try {
       await post({type:'question',student_name:name,question,label:questionLabel(),
-        submission_id:s?.result?.submission_id || null,question_no:askingNo});
+        submission_id:askingNo ? (s?.result?.submission_id || historyQuestion?.id || null) : null,question_no:askingNo});
       if (sheet !== s || student() !== name) return;
       selectedChip?.setAttribute('aria-pressed','false'); selectedChip = null;
-      $('askText').value = ''; askingNo = null; updateQuestion(); message(ASK_DONE,true);
+      $('askText').value = ''; askingNo = null; historyQuestion = null; updateQuestion(); message(ASK_DONE,true);
     } catch (err) {
       if (sheet === s) message(requestError(err));
     } finally {
