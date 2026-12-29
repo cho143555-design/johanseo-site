@@ -616,3 +616,16 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
 /* Subset for Old Hangul syllable shaping, requested only when used. See old-ko-OFL.txt. */
 @font-face{font-family:"Literature Jamo";src:url("/old-ko.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;unicode-range:U+1100-11FF,U+A960-A97F,U+D7B0-D7FF,U+302E-302F}
 .ox-choice>p{font-family:"Literature Jamo",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif}
+
+/* Optional line-by-line word help. Do not add space or change the verse's width. */
+.ox-gloss-bar,.ox-defs{font:500 max(14px,.84em)/1.65 "Literature Jamo",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif;letter-spacing:-.015em;white-space:normal;text-indent:0}
+.ox-gloss-bar{display:flex;align-items:center;justify-content:space-between;gap:.6em;flex-wrap:wrap;margin:0 0 1em;color:#506783;user-select:none}
+.ox-gloss-all{min-height:38px;padding:.35em .85em;background:#eef4fc;color:#234f97;font-weight:700;border-radius:10px;margin-left:auto}
+.ox-gloss-row{cursor:pointer;touch-action:manipulation}
+.ox-term{border-bottom:2px dotted #83a0c7}
+.ox-gloss-row u .ox-term{border:0;background:#e6efff}
+.ox-gloss-row[aria-expanded=true] .ox-term,.ox-gloss-row:focus-visible .ox-term{color:#204f96;border-color:#356aa7;background:#edf4ff}
+.ox-defs{display:grid;text-wrap:pretty;gap:.32em;margin:.4em 0 .8em -1.35em;padding:.6em .85em;color:#334b68;background:#f3f7fd;border-left:3px solid #a9c4ec;border-radius:0 9px 9px 0}
+.ox-defs b{color:#1e477e;font-weight:750;margin-right:.3em}
+.ox-byline .ox-defs{margin-left:0;text-align:left}
+@media(hover:hover){.ox-gloss-row:hover .ox-term,.ox-gloss-all:hover{color:#184c9d;background:#e6f0ff}}

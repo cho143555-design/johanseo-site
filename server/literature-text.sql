@@ -8,6 +8,10 @@ create table if not exists learning.literature_texts (
 alter table learning.literature_texts enable row level security;
 revoke all on learning.literature_texts from public,anon,authenticated;
 
+-- Vocabulary pairs [surface form, plain meaning] stay under the same access rules.
+alter table learning.literature_texts add column if not exists glosses jsonb
+ check (glosses is null or jsonb_typeof(glosses)='array');
+
 -- Install after importing transcriptions. Keep source scans private. Reuse
 -- the original question number for retries and single bookmarked questions.
 create or replace function learning.with_plates(qs jsonb, packet jsonb, reader text)
@@ -27,7 +31,8 @@ begin
   select distinct jsonb_array_elements_text((q->'sheet')||coalesce(q->'notes','[]')||coalesce(q->'concept','[]')) id
   from jsonb_array_elements(items) q
  )
- select count(*),jsonb_object_agg(r.id,jsonb_build_object('text',t.body))
+ select count(*),jsonb_object_agg(r.id,jsonb_build_object('text',t.body) ||
+   case when t.glosses is null then '{}'::jsonb else jsonb_build_object('glosses',t.glosses) end)
    filter(where t.id is not null)
  into expected,plates from refs r left join learning.literature_texts t on t.id=r.id;
  if expected=0 or expected<>(select count(*) from jsonb_object_keys(plates)) then

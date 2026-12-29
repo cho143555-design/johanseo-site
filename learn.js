@@ -451,7 +451,7 @@ function platesHTML(keys,label,style,zoom=false){
  return keys.map((key,j)=>{
   const p=reading.plates[key];
   if(window.TextbookReader.hasText(p)){
-   return `<div class="ox-copy ${style}">${window.TextbookReader.textHTML(p.text,style==='ox-source')}</div>`;
+   return `<div class="ox-copy ${style}">${style==='ox-source'&&p.glosses?.length&&window.TextbookReader.glossaryHTML?window.TextbookReader.glossaryHTML(p.text,p.glosses):window.TextbookReader.textHTML(p.text,style==='ox-source')}</div>`;
   }
   // Compatibility with lessons served by the earlier version of the API.
   if(!p||!/^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.src))throw new Error('교재를 다시 불러와 주세요.');
