@@ -50,15 +50,26 @@ small,.small{font-size:14px;color:var(--muted);font-weight:500}
 #nav .icon{width:20px;height:20px}
 .login{display:grid;grid-template-columns:1.06fr 1fr;max-width:980px;margin:clamp(0px,8vh,100px) auto 0;background:white;border-radius:34px;overflow:hidden;box-shadow:0 24px 90px #3050880c,0 1px 3px #18336206;border:1px solid var(--line)}
 .scenic{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#e9f4ff,#c3defc);color:#122951}
-.welcome{padding:clamp(30px,4vw,55px);background:linear-gradient(145deg,#d8ebff,#c8dfff 65%,#b3cff2)}
-.welcome h2{font-size:clamp(34px,3.4vw,46px);letter-spacing:-.058em;font-weight:800;line-height:1.26}
-.welcome h2 span{color:var(--blue)}
-.kicker{display:flex;align-items:center;gap:9px;color:#36599a;font-size:14px;font-weight:750;margin-bottom:18px}
-.kicker:before{content:'';width:20px;height:2px;background:currentColor}
+.welcome{
+ position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);
+ align-content:center;align-items:center;gap:12px;min-width:0;padding:10% 10% 8%;
+ background:linear-gradient(135deg,#eaf3ff,#d4e6ff);color:#142449
+}
+.welcome::before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background-image:linear-gradient(#3764b310 1px,transparent 1px),linear-gradient(90deg,#3764b310 1px,transparent 1px);
+ background-size:26px 26px;mask-image:linear-gradient(135deg,transparent 17%,black)
+}
+.welcome-copy p{color:#2956bc;font-size:clamp(19px,2.15vw,24px);font-weight:750;letter-spacing:-.026em;line-height:1.25}
+.welcome-copy h2{font-size:clamp(38px,4.85vw,54px);font-weight:850;letter-spacing:-.06em;line-height:1.2;margin-top:.18em}
+.welcome-copy span{position:relative;display:inline-block}
+.welcome-copy span::after{
+ content:"";position:absolute;left:-2%;right:-4%;bottom:-.13em;height:.15em;
+ border-top:.07em solid #5282e8;border-radius:50%;transform:rotate(-2deg)
+}
+.welcome img{display:block;width:100%;height:auto}
 .land{position:absolute;width:100%;height:100%;inset:0;z-index:-2}
 .portrait{position:absolute;right:2.5%;bottom:0;height:97%;width:42%;object-fit:contain;object-position:center bottom;z-index:-1}
-.welcome .portrait{width:74%;height:57%;right:13%;bottom:4%}
-.welcome .land{top:auto;bottom:0;height:65%}
 .signin{padding:clamp(28px,4vw,56px);align-self:center}
 .signin h1{font-size:27px}
 #studentSession{margin:26px 0 12px!important}
@@ -269,11 +280,10 @@ body:has(dialog[open]){overflow:hidden}
  :root{--gap:16px;--r:21px}
  .shell{max-width:580px}
  .login{grid-template-columns:1fr;border-radius:24px;margin:0 auto;max-width:480px}
- .welcome{padding:clamp(21px,6vw,36px)}
- .welcome h2{font-size:clamp(25px,6.7vw,36px)}
- .kicker{margin-bottom:12px;font-size:13px}
- .welcome .portrait{width:39%;height:90%;right:3%;bottom:3%}
- .welcome .land{height:100%}
+ .welcome{grid-template-columns:minmax(0,1fr) 47%;gap:1%;padding:4% 3.5% 5% 6%}
+ .welcome::before{background-size:19px 19px}
+ .welcome-copy p{font-size:clamp(13px,4.15vw,22px)}
+ .welcome-copy h2{font-size:clamp(19px,6.65vw,35px);margin-top:.22em}
  .signin{padding:23px clamp(20px,6vw,33px) 26px}
  .signin h1{font-size:22px}
  #studentSession{margin-top:20px!important}
@@ -344,7 +354,7 @@ body:has(dialog[open]){overflow:hidden}
 }
 @media(max-width:365px){
  :root{--side:12px}
- .panel,.hero,.welcome,.signin{padding:16px}
+ .panel,.hero,.signin{padding:16px}
  .shortcuts a{font-size:11px}
  .shortcuts .bubble{width:43px;height:43px}
  .task{gap:7px}

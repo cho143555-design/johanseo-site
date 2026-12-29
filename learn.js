@@ -533,6 +533,5 @@ document.addEventListener('click',e=>{
  if(click==='stage')return showStage(Number(id));
  if(click==='submit')return transact(id);
 });
-$('welcome').innerHTML=land+person(5,true)+'<div class="kicker">조한서 국어</div><h2>오늘의 공부가<br><span>한눈에 보여요.</span></h2>';
 StudentSession.mount({required:true,onChange:change});
 })();
