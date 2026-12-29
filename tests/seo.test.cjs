@@ -14,7 +14,7 @@ test('Home remains region-neutral and links to both static guides', () => {
   assert.doesNotMatch(front, /서산|서령고|루틴하이/);
   for (const slug of guides) assert.ok(home.includes('href="' + slug + '"'));
   const page = htmlFor('/seosan');
-  assert.match(page, /서산 루틴하이입시학원 <time datetime="2027-01-23">1\/23 토요일 개강<\/time>/);
+  assert.match(page, /서산 루틴하이 입시학원 <time datetime="2027-01-23">1\/23 토요일 개강<\/time>/);
   assert.doesNotMatch(page, /출강 예정|21:00|24:00|21시부터/);
   assert.match(page, /<h1[^>]*>.*중·고등.*내신·수능 국어/);
   const band = page.split('class="school-band"')[1].split('</section>')[0];
