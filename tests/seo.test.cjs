@@ -59,8 +59,13 @@ test('Canonical URLs, sharing tags and JSON-LD point at each public page', () =>
     assert.equal(ids.length, new Set(ids).size);
     for (const [,id] of page.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
     if (slug==='/') continue;
-    assert.equal((page.match(/type="radio"/g)||[]).length, 2);
-    assert.equal((page.match(/class="sr-only correct"/g)||[]).length, 1);
+    if (slug === '/seoryeong') {
+      assert.equal((page.match(/type="radio"/g)||[]).length, 2);
+      assert.equal((page.match(/class="sr-only correct"/g)||[]).length, 1);
+    } else {
+      assert.doesNotMatch(page, /독서 수업 예시|승객의 대기 시간|type="radio"/);
+      assert.match(page, /href="\/columns\?read=/);
+    }
     assert.doesNotMatch(page, /<form\b|<script src=|과외 모집|수강 신청/);
     assert.ok(page.includes('href="'+guides.find(x=>x!==slug)+'"'));
   }
