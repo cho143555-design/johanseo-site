@@ -400,3 +400,139 @@ body:has(#gradeFrame) #nav{flex:none}
  .grade-top h1{font-size:19px}
  .grade-top{min-height:44px;margin-block:2px}
 }
+
+/* Textbook library. A chapter stays compact even with many small rounds. */
+.ox-library{max-width:788px}
+.ox-books{display:flex;gap:6px;border-radius:20px;padding:5px;background:#e8eef7}
+.ox-books button{background:transparent;border:1px solid transparent;border-radius:16px;font-size:16px;flex:1;padding:12px 6px;font-weight:740;color:var(--muted)}
+.ox-books button[aria-pressed=true]{background:white;border-color:#d8e5f7;box-shadow:0 2px 6px #1e39550c;color:#194da7}
+.ox-books small{display:block;font-size:13px;margin-top:3px}
+.ox-library .practice h2{max-width:62%;font-size:clamp(22px,4.8vw,32px);margin:12px 0 18px;line-height:1.35}
+.ox-library .practice .portrait{right:3%;width:34%}
+.ox-chapters{display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
+.ox-chapter.panel{padding:0 22px;border-radius:18px}
+.ox-chapter summary{list-style:none;display:flex;align-items:center;gap:14px;min-height:74px;padding-block:16px}
+.ox-chapter summary::-webkit-details-marker{display:none}
+.ox-chapter summary b{flex:1;line-height:1.55;font-size:16px;font-weight:690}
+.ox-chapter summary span{color:#2a59b6;font-size:14px;font-weight:760;min-width:49px}
+.ox-chapter summary small{white-space:nowrap}
+.ox-chapter summary:after{content:'';width:7px;height:7px;border-color:#6680a1;border-style:solid;border-width:0 2px 2px 0;transform:rotate(45deg);flex-shrink:0}
+.ox-chapter[open] summary:after{transform:rotate(225deg)}
+.ox-chapter .task{padding:15px 0;border-top:1px solid var(--line)}
+.ox-chapter .task strong{font-size:15px}
+.ox-reader{max-width:none}
+.ox-reader h1{font-size:clamp(23px,3.4vw,29px)}
+.ox-reader>.subtitle{margin: -9px 0 0}
+.ox-reader .crumb strong{font-size:15px}
+.ox-reader .lit-result{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:30px;align-items:center}
+.ox-reader .lit-result .btn{grid-column:2;grid-row:1/3;margin:0}
+.ox-reader .lit-result .progress-link{grid-column:1/-1;margin-top:14px}
+.ox-reader #body{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.ox-tools{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.ox-tools .row{gap:12px;flex-wrap:wrap}
+#passageHeading{scroll-margin-top:98px}
+.ox-jumps{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.ox-jumps button{border:1px solid #dce5f3;background:#fff;color:var(--muted);font-weight:650;border-radius:12px;width:40px;height:40px;font-size:15px}
+.ox-jumps .filled{background:#e6eeff;color:#2956ab}
+.ox-jumps .wrong{background:#ffe9e6;color:#a92b32}
+.ox-jumps .right{background:#dcf4ee;color:#126454}
+.ox-jumps button[aria-pressed=true]{border-color:var(--deep);box-shadow:0 0 0 1px var(--deep);color:var(--deep)}
+.ox-jumps button[aria-pressed=true]:not(.right,.wrong){background:var(--deep);color:#fff}
+.ox-spread{display:grid;gap:18px;grid-template-columns:minmax(0,1.5fr) minmax(324px,1fr);align-items:start}
+.ox-spread .panel{padding:20px 22px}
+.ox-side{position:sticky;top:92px}
+.ox-side:has(fieldset+fieldset),.ox-side:has(aside){position:static}
+.ox-spread .ox-text{padding:10px 16px 18px}
+.ox-text>.row{margin:0 4px 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ox-text .link{font-size:14px}
+.ox-paper{display:block;width:100%;background:white;cursor:zoom-in;overflow:hidden;line-height:0}
+.ox-paper img,.ox-zoom img,.ox-paper canvas{display:block;width:100%;height:auto}
+.ox-paper+.ox-paper{margin-top:10px}
+.ox-paper.ox-theory{max-width:790px;margin:15px auto}
+.ox-choice{width:100%}
+.ox-choice+.ox-choice{margin-top:23px;padding-top:21px;border-top:1px solid var(--line)}
+.ox-choice .ox-index{font-size:15px;font-weight:740;color:#295bb0}
+.ox-choice p{font-weight:650;white-space:pre-line;line-height:1.68;font-size:18px;letter-spacing:-.023em;margin:12px 0 17px;word-break:keep-all}
+.ox-choices,.ox-step{display:flex;gap:10px}
+.ox-choices label{flex:1;position:relative}
+.ox-choices span{display:grid;place-items:center;min-height:64px;font:700 27px/1 Arial,sans-serif;border:1.5px solid #d6e2f3;border-radius:15px;color:#284875;background:#f7faff}
+.ox-choices input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0;width:100%;height:100%}
+.ox-choices input:checked+span{background:var(--blue);border-color:var(--blue);color:white;box-shadow:0 3px 8px #2359a420}
+.ox-choices input:focus-visible+span{outline-offset:3px;outline:3px solid #5384f0}
+.ox-step{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+.ox-step .btn{padding:12px;font-size:15px;gap:3px;flex:1}
+.ox-step .btn.soft{flex:.63}
+.ox-verdict{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--muted)}
+.ox-verdict b{display:grid;place-items:center;border-radius:8px;margin-right:10px;width:34px;height:34px;font:700 19px/1 Arial,sans-serif}
+.ox-verdict b:last-child{color:var(--blue);background:var(--ice)}
+.ox-choice aside{margin-top:20px}
+.ox-choice h3{font-size:15px;color:var(--blue);margin-bottom:10px}
+.ox-reader .ox-concept{background:#fff;border:1px solid var(--line);border-radius:16px;padding:0 20px;min-width:0}
+.ox-concept summary{color:var(--blue);font-weight:700;padding:17px 0}
+dialog:has(.ox-zoom){max-width:none;width:min(100vw - 16px,1040px);padding:17px;border-radius:18px;max-height:94dvh;overflow:hidden}
+dialog:has(.ox-zoom) .dialog-top{margin-bottom:3px}
+.ox-zoom-tools{display:flex;align-items:center;justify-content:center;gap:22px;margin:0 0 12px}
+.ox-zoom-tools .btn{min-height:42px;min-width:46px;font-size:21px;padding:4px 10px}
+.ox-zoom{overflow:auto;max-height:calc(94dvh - 145px);overscroll-behavior:contain}
+#zoomPaper{margin:auto}
+@media(max-width:940px){
+ .ox-spread{grid-template-columns:minmax(0,1fr)}
+ .ox-side{position:static}
+ .ox-reader{max-width:720px}
+ #screen:has(.ox-reader){max-width:720px}
+ .ox-reader .lit-result{display:block}
+ .ox-reader .lit-result .btn{margin-top:12px}
+}
+@media(max-width:600px){
+ .ox-library .practice{padding:18px;min-height:196px}
+ .ox-library .practice .portrait{width:36%;right:1%}
+ .ox-books button{font-size:15px}
+ .ox-books small{font-size:12px}
+ .ox-chapter.panel{padding:0 15px}
+ .ox-chapter summary{gap:9px}
+ .ox-chapter summary b{font-size:15px}
+ .ox-chapter summary small,.ox-chapter summary span{font-size:13px}
+ .ox-chapter summary span{min-width:0}
+ .ox-reader .crumb strong{font-size:14px}
+ .ox-tools{gap:10px}
+ .ox-spread{gap:12px}
+ .ox-spread .ox-text{padding:6px 8px 12px;margin-inline:-6px;border-radius:16px}
+ .ox-text>.row{margin:0 7px 9px}
+ .ox-step .btn{padding:11px 7px}
+ .ox-choices span{min-height:58px}
+ .ox-spread .ox-side{padding:16px}
+ .ox-choice p{font-size:17px}
+ .ox-reader .ox-concept{padding:0 12px}
+ #passageHeading{scroll-margin-top:78px}
+}
+/* Stable sizing in older app webviews, too. */
+.shell{margin-left:auto;margin-right:auto}
+.ox-choice .ox-index,.ox-verdict,.ox-jumps button{white-space:nowrap}
+.ox-source,.ox-note{margin:0 auto;max-width:var(--plate-width)}
+.ox-reader .ox-note{min-width:min(100%,255px)}
+.ox-zoom-tools .btn{flex:0 0 46px}
+.ox-zoom-tools .link{white-space:nowrap}
+.ox-paper canvas{pointer-events:none}
+.ox-spread:not(:has(.ox-choice+.ox-choice)) .ox-side{max-height:none}
+.ox-reader .ox-concept summary{line-height:1.6}
+.ox-reader .ox-concept small{color:#415a81;display:block;margin:0 0 14px}
+dialog.plate-view{max-width:none;width:min(100vw - 16px,1040px);padding:17px;border-radius:18px;max-height:94vh;overflow:hidden}
+dialog.plate-view .dialog-top{margin-bottom:3px}
+.plate-view .ox-zoom{max-height:calc(94vh - 145px)}
+@supports(height:1dvh){
+ dialog.plate-view{max-height:94dvh}
+ .plate-view .ox-zoom{max-height:calc(94dvh - 145px)}
+}
+@supports not selector(:has(*)){
+ .ox-chapter summary>*+*,.ox-choices label+label,.ox-jumps button+button,.ox-step>*+*,.ox-verdict b,.ox-tools small,.ox-zoom-tools button+button{margin-left:8px}
+ .ox-chapter summary small{margin-right:8px}
+ .ox-books button+button{margin-left:6px}
+ .ox-side{position:static}
+ .ox-tools .row{margin-bottom:8px}
+}
+@media(max-width:600px){
+ .ox-tools .row{width:100%;margin:0}
+ .ox-tools .ox-jumps{width:100%}
+ .ox-jumps button{height:40px;flex:1;min-width:30px;max-width:64px}
+ .ox-choice .ox-verdict{gap:10px}
+}

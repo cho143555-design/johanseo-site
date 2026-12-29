@@ -318,3 +318,45 @@ test('Two rounds share one topic while prior answers and the second round remain
  await a.jump('#gifts');
  assert.match(a.html(),/레벨이 오를 때마다 수업 시간에 선물 증정 🎁/);
 });
+test('Textbook reader groups shared extracts and shows explanations only after grading',async()=>{
+ const entry={id:'book1',title:'문학개념어 · 1강 · 단원 · 1회',kind:'literature',count:3};
+ const stub={w:240,h:60,src:'data:image/png;base64,AA=='};
+ const pages={a:stub,b:stub,c:stub};
+ const questions=['a','a','b'].map((k,j)=>({sheet:[k],prompt:'Q'+(j+1)+'\n선지 '+(j+1),options:['O','X']}));
+ const calls=[];
+ let done=false,retried=false;
+ const a=await app('#literature',async(action,opts)=>{
+  calls.push([action,JSON.parse(JSON.stringify(opts))]);
+  const keys=questions.map((q,j)=>({...q,picked:1,answer:j===1?2:1,notes:['c'],concept:['c'],reference:'개념 정리',explanation:'단원 해설'}));
+  if(action==='lit_open')return {questions:done?keys:questions,plates:pages};
+  if(action==='lit_retry_open')return {questions:[{...questions[1],number:2}],plates:pages,revision:0};
+  if(action==='lit_retry_submit')retried=true;
+  if(action==='lit_submit')done=true;
+  return {items:[],classes:[],feedback:[],gifts:[],xp:done?1:0,level:1,thresholds:[0,5,10,15,20,25,30,35,40,45],
+    literature:[{...entry,result:done?{correct:2,total:3,score:67}:null,remaining:done&&!retried?1:0},
+    {...entry,id:'b2',title:'문학개념어 체화서 · DAY 01 · 단원 · 1회'},
+    {...entry,id:'old',title:'이전 세트',result:{correct:1,total:3},remaining:0}],
+    ...(retried?{retry_result:{questions:[{...keys[1],number:2,picked:2}],plates:pages,total:1,correct:1}}:{})};
+ });
+ assert.match(a.html(),/이전 퀴즈 기록/);
+ assert.match(a.html(),/0 \/ 3문항/);
+ await a.click('book','1');assert.match(a.html(),/DAY 01/);
+ await a.jump('#literature/book1');
+ assert.equal((a.body().match(/ox-paper ox-source/g)||[]).length,1);
+ assert.match(a.body(),/선지 2/);assert.doesNotMatch(a.body(),/선지 3|단원 해설|개념 정리/);
+ a.answer([1,1]);await a.click('passage','1');
+ assert.match(a.body(),/선지 3/);
+ a.answer([1,1,1]);await a.click('passage','0');
+ assert.equal((a.body().match(/ checked/g)||[]).length,2);
+ await a.click('passage','1');a.send();await a.click('submit','book1');
+ assert.deepEqual(calls.find(c=>c[0]==='lit_submit')[1],{id:'book1',answers:[1,1,1],reader:'ox1'});
+ assert.match(a.body(),/단원 해설/);assert.match(a.body(),/개념 정리/);
+ await a.jump('#literature/book1/retry');
+ assert.match(a.body(),/선지 2/);assert.doesNotMatch(a.body(),/선지 1|단원 해설/);
+ a.answer([2]);a.send();await a.click('submit','book1');
+ assert.match(a.html(),/이번 복습 1문항 중 1개 정답/);
+ assert.match(a.body(),/단원 해설/);
+ assert.deepEqual(calls.find(c=>c[0]==='lit_retry_submit')[1],{id:'book1',answers:[2],revision:0,reader:'ox1'});
+ await a.jump('#literature');
+ assert.match(a.html(),/3 \/ 3문항/);assert.doesNotMatch(a.html(),/다시 풀 오답/);
+});
