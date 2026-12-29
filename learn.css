@@ -67,7 +67,7 @@ small,.small{font-size:14px;color:var(--muted);font-weight:500}
  content:"";position:absolute;left:-2%;right:-4%;bottom:-.13em;height:.15em;
  border-top:.07em solid #5282e8;border-radius:50%;transform:rotate(-2deg)
 }
-.welcome img{display:block;width:100%;height:auto}
+.welcome img{display:block;justify-self:center;width:74%;height:auto}
 .land{position:absolute;width:100%;height:100%;inset:0;z-index:-2}
 .portrait{position:absolute;right:2.5%;bottom:0;height:97%;width:42%;object-fit:contain;object-position:center bottom;z-index:-1}
 .signin{padding:clamp(28px,4vw,56px);align-self:center}
@@ -282,6 +282,7 @@ body:has(dialog[open]){overflow:hidden}
  .login{grid-template-columns:1fr;border-radius:24px;margin:0 auto;max-width:480px}
  .welcome{grid-template-columns:minmax(0,1fr) 47%;gap:1%;padding:4% 3.5% 5% 6%}
  .welcome::before{background-size:19px 19px}
+ .welcome img{width:86%}
  .welcome-copy p{font-size:clamp(13px,4.15vw,22px)}
  .welcome-copy h2{font-size:clamp(19px,6.65vw,35px);margin-top:.22em}
  .signin{padding:23px clamp(20px,6vw,33px) 26px}
