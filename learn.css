@@ -31,7 +31,6 @@ small,.small{font-size:14px;color:var(--muted);font-weight:500}
 .bar,.row,.dialog-top{justify-content:space-between;gap:12px}
 .bar{min-height:76px}
 .brand{font-size:23px;font-weight:850;letter-spacing:-.067em;white-space:nowrap}
-.brand img{margin-right:9px}
 .brand span{margin-left:.16em;color:var(--blue)}
 .icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #actions,.line{gap:10px}
@@ -283,7 +282,6 @@ body:has(dialog[open]){overflow:hidden}
  #screen{padding-top:19px}
  .bar{min-height:60px}
  .brand{font-size:21px}
- .brand img{width:26px;height:26px;margin-right:7px}
  #actions{gap:3px;margin-right:-5px}
  .home-grid{display:flex;flex-direction:column;align-items:stretch}
  .home-grid .hero{order:1}
