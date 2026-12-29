@@ -513,7 +513,6 @@ dialog:has(.ox-zoom) .dialog-top{margin-bottom:3px}
 .ox-zoom-tools .btn{flex:0 0 46px}
 .ox-zoom-tools .link{white-space:nowrap}
 .ox-paper canvas{pointer-events:none}
-.ox-spread:not(:has(.ox-choice+.ox-choice)) .ox-side{max-height:none}
 .ox-reader .ox-concept summary{line-height:1.6}
 .ox-reader .ox-concept small{color:#415a81;display:block;margin:0 0 14px}
 dialog.plate-view{max-width:none;width:min(100vw - 16px,1040px);padding:17px;border-radius:18px;max-height:94vh;overflow:hidden}
@@ -535,4 +534,11 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
  .ox-tools .ox-jumps{width:100%}
  .ox-jumps button{height:40px;flex:1;min-width:30px;max-width:64px}
  .ox-choice .ox-verdict{gap:10px}
+}
+
+.ox-reader .ox-hop{display:none}
+@media(max-width:940px){
+ .ox-reader .ox-hop{display:flex;scroll-margin-top:96px;font-size:14px}
+ .ox-reader .ox-side>.ox-hop{margin:-8px 0 5px auto}
+ .ox-reader .ox-text .row{gap:6px}
 }

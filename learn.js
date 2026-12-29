@@ -337,9 +337,9 @@ function showPassage(index,scroll=true){
  ${!last?`<button type="button" class="btn" data-click="passage" data-id="${index+1}">다음 지문 ${icon('next')}</button>`:review?litContinue(i):`<button class="btn">제출하고 채점하기 ${icon('arrow')}</button>`}</div>`;
  $('body').innerHTML=`<div class="ox-tools"><div class="row"><strong tabindex="-1" id="passageHeading">${review?'풀이와 해설':'지문'} ${index+1} / ${chunks.length}</strong>${review?'':`<small id="progress" aria-live="polite"></small>`}</div>
  <div class="ox-jumps" role="group" aria-label="지문 이동">${chunks.map((ch,k)=>`<button type="button" aria-label="${k+1}번째 지문" data-click="passage" data-id="${k}" aria-pressed="${k===index}" id="jump${k}" class="${review?(ch.indexes.some(j=>questions[j].picked!==questions[j].answer)?'wrong':'right'):''}">${k+1}</button>`).join('')}</div></div>
- <div class="ox-spread"><section class="panel ox-text"><div class="row"><strong>작품 읽기</strong><button type="button" class="link" data-click="expand-page">크게 보기 ${icon('next')}</button></div>
+ <div class="ox-spread"><section class="panel ox-text"><div class="row"><strong>작품 읽기</strong><button type="button" class="link ox-hop" data-click="to-choices">문항으로 ↓</button><button type="button" class="link" data-click="expand-page">크게 보기 ${icon('next')}</button></div>
  ${platesHTML(current.keys,'지문','ox-source')}</section>
- <${form} class="panel ox-side">${current.indexes.map(j=>oxChoice(questions[j],j)).join('')}${buttons}</${review?'div':'form'}></div>
+ <${form} class="panel ox-side"><button type="button" class="link ox-hop" data-click="to-passage">지문으로 ↑</button>${current.indexes.map(j=>oxChoice(questions[j],j)).join('')}${buttons}</${review?'div':'form'}></div>
  ${more}${review?`<a class="btn soft full" href="#literature">목록으로</a>`:''}`;
  if(!review)updateCount();
  if(scroll){
@@ -691,6 +691,13 @@ document.addEventListener('click',e=>{
  const {click,id}=btn.dataset;
  if(click==='book'){selectedBook=Number(id);return render(false)}
  if(click==='passage'&&reading)return showPassage(Number(id));
+ if(click==='to-choices'&&reading){
+  const first=content.querySelector('.ox-side .ox-hop');
+  first.focus({preventScroll:true});first.scrollIntoView({block:'start'});return;
+ }
+ if(click==='to-passage'&&reading){
+  $('passageHeading').focus({preventScroll:true});$('passageHeading').scrollIntoView({block:'start'});return;
+ }
  if(click==='expand-page'&&reading)return zoomPlates(reading.chunks[reading.index].keys);
  if(click==='enlarge'&&reading)return zoomPlates([id]);
  if(click==='zoom'&&$('zoomPaper')){

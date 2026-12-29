@@ -13,7 +13,8 @@
   }
   const bands=[];
   for(let y=0;y<h;y++){
-   if(hits[y]<3)continue;
+   // Thin tilted frame edges at the sides must not join two printed lines.
+   if(hits[y]<9)continue;
    if(!bands.length||y>bands[bands.length-1][1]+6)bands.push([y,y]);
    else bands[bands.length-1][1]=y;
   }
@@ -26,9 +27,23 @@
   const pieces=[];
   for(const [a,b] of bands){
    const bh=b-a+1;
-   if(bh<6&&hits[a]>w*.45)continue;
+   if(bh<5)continue;
    const ink=new Uint16Array(w);
    for(let x=0;x<w;x++)if(cols[x]&&!edge(x))for(let y=a;y<=b;y++)if(px[(y*w+x)*4]<192)ink[x]++;
+   // Discard only isolated hairline rules at the outer margins.
+   for(const side of [1,-1]){
+    const start=side===1?0:w-1;
+    let lo=0,hi=0;
+    while(lo<w*.06&&!ink[start+side*lo])lo++;
+    hi=lo;
+    while(hi<w*.06&&ink[start+side*hi])hi++;
+    if(hi-lo<=5&&hi>lo){
+     let gap=hi;
+     while(gap<w*.12&&!ink[start+side*gap])gap++;
+     if(gap-hi>9&&ink[start+side*lo]>bh*.24)
+      for(let z=lo;z<hi;z++)ink[start+side*z]=0;
+    }
+   }
    let x0=ink.findIndex(n=>n>0),x1=w;
    if(x0<0)continue;
    while(x1>x0&&!ink[x1-1])x1--;
@@ -39,12 +54,12 @@
    while(x<x1){
     let end=x1;
     const indent=wrap?Math.round(size*.9):0,limit=target-indent;
-    if(x1-x>limit&&!full){
+    if(x1-x>limit*1.07&&!full){
      let best=0,gap=0;
      for(let p=x+Math.floor(limit*.60);p<Math.min(x1,x+limit);p++){
       if(ink[p]){gap=0;continue}
       gap++;
-      const score=gap+(p-x)/limit*size*.22;
+      const score=Math.min(size*.6,gap)+(p-x)/limit*size*.48;
       if(score>best&&gap>=2){end=p+1;best=score}
      }
     }
