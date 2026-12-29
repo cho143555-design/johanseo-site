@@ -13,7 +13,16 @@ test('Home remains region-neutral and links to both static guides', () => {
   const front = home.split('<section id="curriculum"')[0];
   assert.doesNotMatch(front, /서산|서령고|루틴하이/);
   for (const slug of guides) assert.ok(home.includes('href="' + slug + '"'));
-  assert.match(htmlFor('/seosan'), /서산 루틴하이입시학원 출강 예정/);
+  const page = htmlFor('/seosan');
+  assert.match(page, /서산 루틴하이입시학원 <time datetime="2027-01-23">1\/23 토요일 개강<\/time>/);
+  assert.doesNotMatch(page, /출강 예정|21:00|24:00|21시부터/);
+  assert.match(page, /<h1[^>]*>.*중·고등.*내신·수능 국어/);
+  const band = page.split('class="school-band"')[1].split('</section>')[0];
+  for (const name of ['서산여고','서령고','서일고','부석고','대산고','서산중앙고']) assert.ok(band.includes(name));
+  const [intro, csat] = page.split('<section id="course"');
+  assert.doesNotMatch(intro, /EBS 연계|2026학년도 수능 국어/);
+  assert.match(csat, /2026학년도 수능 국어/);
+  assert.match(csat, /EBS 연계/);
   assert.match(htmlFor('/seoryeong'), /학생 앱의 연습 문항/);
 });
 
