@@ -94,7 +94,7 @@
       loadAskBox().catch(() => {});
       return;
     }
-    Promise.allSettled([loadGuide(),loadHabit(),loadPerfectMsgs(),loadSongs(),loadAskBox(),loadMockExamples()])
+    Promise.allSettled([loadGuide(),loadHabit(),loadPerfectMsgs(),loadAskBox(),loadMockExamples()])
       .then(() => {
         questionMode(!!sheet?.result && sheet.mock && !sheet.parent);
         if (location.hash === '#habitDetails' && !sheet) goToHelp();
@@ -650,7 +650,6 @@
       chip.addEventListener('click',() => selectQuestion(n,chip));
       $(correct ? 'correctNumbers' : 'wrongQuestions').append(chip);
     }
-    if (!wrong.length) renderSong(); else display('songCard',false);
     updateQuestion(); questionMode(s.mock && !s.parent);
     $('result').classList.add('show');
     $('result').focus({preventScroll:true}); $('result').scrollIntoView({block:'start'});

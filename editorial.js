@@ -70,7 +70,7 @@
     return source.join('\n');
   }
   function validate(key, content, consent, articles) {
-    const need = {hero:'제목',teacher:'이름',faq:'Q',habit_guide:'핵심',ask_box:'설명',ask_box_mock:'설명',song_requests:'곡'}[key];
+    const need = {hero:'제목',teacher:'이름',faq:'Q',habit_guide:'핵심',ask_box:'설명',ask_box_mock:'설명'}[key];
     if (key === 'ask_box_mock' && !content.trim()) return '';
     if (need && !fieldValues(content,need).some(Boolean)) return '‘' + need + '’ 항목을 입력하세요.';
     if (key === 'result_guide' && !content.trim()) return '내용을 입력하세요.';
@@ -625,7 +625,7 @@
   const guides=[
     ['result_guide','guide'],['habit_guide','habit','habitText2'],['perfect_msgs','perf'],
     ['ask_box','ask','askText2'],['ask_box_mock','askMock'],['mock_parts','parts'],
-    ['mock_examples','ex'],['song_requests','song']
+    ['mock_examples','ex']
   ];
   function register(key,title,stem,rawId,isPublic) {
     const raw=$(rawId || stem+'Text');

@@ -43,7 +43,7 @@ class Item {
   checkValidity(){return true;}
   focus(){} scrollIntoView(){}
 }
-async function harness({storage=new Map(),assigned=[],signedIn=true,missingCatalog=false,search='',hash='',dashboard,account='ID'}={}){
+async function harness({storage=new Map(),assigned=[],signedIn=true,missingCatalog=false,search='',hash='',dashboard,account='ID',mistakes=()=>[7]}={}){
   const html=source('homework.html');
   const nodes=Object.fromEntries([...html.matchAll(/<([a-z0-9]+)[^>]*?\bid="([^"]+)"/g)].map(m=>[m[2],new Item(m[1])]));
   const $=id=>nodes[id], document=new Item('document'), posted=[], messages=[];
@@ -77,8 +77,9 @@ async function harness({storage=new Map(),assigned=[],signedIn=true,missingCatal
       const request=JSON.parse(options.body);
       posted.push(request);
       if(fail){fail=false;throw TypeError('fixture connection failure');}
-      const data=request.type==='question'?{ok:true}:{score:request.answers.length-1,total:request.answers.length,
-        submission_id:mockID,set_code:request.set_code||task.set_code,wrong_questions:[7],reasoning_saved:!!request.reasoning};
+      const wrong=request.type==='question'?[]:mistakes(request);
+      const data=request.type==='question'?{ok:true}:{score:request.answers.length-wrong.length,total:request.answers.length,
+        submission_id:mockID,set_code:request.set_code||task.set_code,wrong_questions:wrong,reasoning_saved:!!request.reasoning};
       return {ok:true,status:200,json:async()=>data};
     }
   });
@@ -369,4 +370,25 @@ test('partial reconnect preserves mock times and idempotency after an uncertain 
   assert.equal(b.posted[0].request_id,a.posted[0].request_id);
   const c=await harness({assigned:[task],signedIn:true,storage:a.storage});
   assert.equal(c.$('restorePanel').hidden,true);
+});
+
+test('Perfect scores on first attempts and retries retain congratulations and questions without recommendations',async()=>{
+  for(const retry of [false,true]){
+    const app=await harness({assigned:[task],search:'?set=TEST',mistakes:r=>retry&&!r.parent_id?[7]:[]}),$=app.$;
+    await app.mark(0,1);await app.mark(1,2);await $('submitBtn').click();
+    if(retry){
+      await $('retryBtn').click();await app.mark(0,1);await $('submitBtn').click();
+    }
+    assert.equal($('studentWrongCount').textContent,'모두 정답');
+    assert.ok($('wrongList').querySelector('.perfect-msg')?.textContent);
+    assert.equal($('songCard'),undefined);
+    assert.equal($('correctNumbers').children.length,retry?1:2);
+    await $('correctNumbers').children[0].click();
+    assert.equal($('askFold').open,true);
+  }
+});
+test('Archived recommendations are neither loaded nor edited by the UI',()=>{
+  for(const file of ['homework.html','student-ui.js','admin.html','admin-nav.js','editorial.js']){
+    assert.doesNotMatch(source(file),/song_requests|loadSongs|renderSong|songCard|songText|오노추/,file);
+  }
 });

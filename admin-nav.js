@@ -11,7 +11,7 @@
     { id: 'admin-students', name: '학생과 과제', description: '학생별 교재를 정하고, 과제를 내고 확인하세요.', controls: ['stuName', 'bkMaterial', 'setList'] },
     { id: 'admin-materials', name: '교재 관리', description: '교재와 정답, 직접 만든 학습지를 관리하세요.', controls: ['matList', 'bulkText', 'edMat', 'setCode'] },
     { id: 'admin-home', name: '홈페이지 편집', description: '소개와 수업 안내, 칼럼을 관리하세요.', controls: ['heroText', 'teacherText', 'lessonsText', 'colText', 'faqText'] },
-    { id: 'admin-guides', name: '학습 안내', description: '채점과 질문 화면에 보여줄 내용을 관리하세요.', controls: ['guideText', 'habitText2', 'perfText', 'songText', 'askText2', 'askMockText', 'partsText', 'exText'] }
+    { id: 'admin-guides', name: '학습 안내', description: '채점과 질문 화면에 보여줄 내용을 관리하세요.', controls: ['guideText', 'habitText2', 'perfText', 'askText2', 'askMockText', 'partsText', 'exText'] }
   ];
 
   const originalTools = [...tools.children].filter(node => node.matches('details.faq-item'));

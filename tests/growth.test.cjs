@@ -440,3 +440,13 @@ test('In-class assessments stay out of student navigation, tasks and scores whil
  assert.deepEqual(calls,['dashboard']);
  assert.equal(d.items.length,8);
 });
+
+test('The student greeting uses the signed-in name and gives pending homework priority',async()=>{
+ const a=await app('#home');
+ assert.match(a.html(),/연습 학생,<br>국어 1등급을 향하여!/);
+ const d=await literatureAPI()('dashboard');
+ d.items=[{id:'hw',kind:'homework',set_code:'hw',title:'배정 과제',date:'2026-12-29',count:1}];
+ const b=await app('#home',async()=>d);
+ assert.match(b.html(),/1개<\/span> 남았어요/);
+ assert.doesNotMatch(b.html(),/국어 1등급을 향하여!/);
+});

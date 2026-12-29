@@ -160,15 +160,6 @@
             </details>
             <button type="button" id="goFeedback" class="hw-link">사고과정 피드백 →</button>
           </section>
-          <!-- 채점 후 노래 추천 — admin '오노추'에서 편집 -->
-          <div class="song-card" id="songCard" style="display:none">
-            <div class="song-head"><span class="song-label" id="songLabel">오노추</span><span class="song-note">♪</span></div>
-            <p class="song-title" id="songTitle"></p>
-            <p class="song-artist" id="songArtist"></p>
-            <div class="song-rule"></div>
-            <div class="song-body" id="songBody"></div>
-          </div>
-
         </div>
       </div>
 
@@ -326,9 +317,9 @@
       const list = data.content.replace(/\r/g,"").split("\n").map(t => t.trim()).filter(Boolean).slice(0, 20);
       if (list.length) MOCK_PARTS = Array.from(new Set(list));
     }
-    // ── 질문 접이식 위치 전환: 채점 전엔 도구 묶음, 채점 후엔 결과 안(노래 추천 위) ──
+    // ── 질문 접이식 위치 전환: 채점 전엔 도구 묶음, 채점 후엔 결과 안 ──
     const askHome = () => {
-      if ($("result").classList.contains("show")) $("result").insertBefore($("askFold"), $("songCard"));
+      if ($("result").classList.contains("show")) $("result").append($("askFold"));
       else document.querySelector(".tool-stack").insertBefore($("askFold"), $("guideDetails"));
     };
     new MutationObserver(askHome).observe($("result"), { attributes: true, attributeFilter: ["class"] });
@@ -408,61 +399,12 @@
       if (retry.length) RETRY_PERFECT_MSGS = retry;
     }
 
-    // ── 채점 후 노래 추천 (admin 'Song requests'에서 편집) ──
-    let SONGS = []; let SONG_LABEL = "오노추";
-    async function loadSongs() {
-      const { data } = await sb.from("site_content").select("content").eq("key", "song_requests").maybeSingle();
-      if (!data || !data.content) { SONGS = []; return; }
-      const songs = []; let label = ""; let cur = null;
-      data.content.replace(/\r/g, "").split("\n").forEach(l => {
-        const t = l.trim(); let m;
-        if (!cur && (m = t.match(/^제목\s*:\s*(.+)$/))) { label = m[1].trim(); return; }
-        if ((m = t.match(/^곡\s*:\s*(.+)$/))) {
-          const raw = m[1].trim();
-          const sm = raw.match(/^(.*?)\s[–—-]\s(.+)$/);
-          cur = { artist: sm ? sm[1].trim() : "", title: sm ? sm[2].trim() : raw, lines: [] };
-          songs.push(cur); return;
-        }
-        if (cur) cur.lines.push(l);
-      });
-      SONGS = songs.filter(s => s.title);
-      if (label) SONG_LABEL = label;
-    }
-    function renderSong() {
-      const box = $("songCard");
-      if (!SONGS.length) { box.style.display = "none"; return; }
-      const esc = (t) => t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-      const fmt = (t) => esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>")
-        .replace(/\(([^()<>]{1,28})\)/g, '<span class="nw">($1)</span>');
-      const s = pick(SONGS);
-      const paras = []; let p = [];
-      s.lines.forEach(l => { if (!l.trim()) { if (p.length) { paras.push(p); p = []; } } else p.push(l.trim()); });
-      if (p.length) paras.push(p);
-      $("songLabel").textContent = SONG_LABEL;
-      $("songTitle").textContent = s.title;
-      $("songArtist").textContent = s.artist || "";
-      $("songArtist").style.display = s.artist ? "" : "none";
-      // 가사와 해석은 좁은 화면에서도 읽기 편하게 줄바꿈한다.
-      const lyric = (l) => /^\*[^*].*\*$/.test(l);
-      const lyrHtml = (l) => {
-        const txt = l.trim().replace(/^\*+|\*+$/g, "");
-        const ko = /[가-힣]/.test(txt);
-        return `<span class="lyr ${ko ? "lyr-ko" : "lyr-en"}">${esc(txt)}</span>`;
-      };
-      $("songBody").innerHTML = paras.map(pp =>
-        pp.some(lyric)
-          ? `<p>${pp.map(l => lyric(l) ? lyrHtml(l) : `<span class="ln">${fmt(l)}</span>`).join("")}</p>`
-          : `<p>${fmt(pp.join(" "))}</p>`
-      ).join("");
-      box.style.display = "";
-
-    }
     async function loadGuide() {
       const { data, error } = await sb.from("site_content").select("content").eq("key", "result_guide").maybeSingle();
       if (!error && data && data.content) $("fbBox").innerHTML = renderGuide(data.content);
     }
 
   </script>
-  <script src="student-ui.js?v=20261229grading"></script>
+  <script src="student-ui.js?v=20261229goal1"></script>
 </body>
 </html>

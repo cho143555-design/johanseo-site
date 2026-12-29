@@ -132,7 +132,7 @@ function home(){
  const shortcuts=[['book','과제','#book'],...(showAssessments?[['test','레벨테스트','#test'],['pen','복습 퀴즈','#quiz']]:[]),['star','문학 퀴즈','#literature'],['grade','과제 채점','#grading']];
  return `<h1 class="sr">학습 홈</h1><div class="home-grid">
  <div class="hero scenic">${land}${person(n,true)}<a class="level" href="#me">${icon('star')} Lv. ${n} ${icon('next')}</a>
- <h2>${demo?(todo.length?'오늘의 과제':'과제 완료'):esc(user.name)+' 학생,'}<br>${todo.length?`<span>${todo.length}개</span> 남았어요`:demo?'잘했어요!':'오늘도 반가워요'}</h2>
+ <h2>${demo?(todo.length?'오늘의 과제':'과제 완료'):esc(user.name)+' 학생,'}<br>${todo.length?`<span>${todo.length}개</span> 남았어요`:demo?'잘했어요!':'국어 1등급을 향하여!'}</h2>
  <a href="${todo.length?toItem(todo[0]):nextLit()?'#literature':'#scores'}" class="btn">${todo.length?(demo?'과제 풀어보기':'학습 시작'):nextLit()?'문학 퀴즈':'성적 보기'} ${icon('arrow')}</a></div>
  <div class="shortcuts">${shortcuts.map(([k,label,url])=>`<a href="${url}"><span class="bubble">${icon(k)}</span>${label}</a>`).join('')}</div>
  <section class="panel pending">${panelTitle('할 일 <span class="count">'+todo.length+'</span>',link('#all','전체 보기'))}
