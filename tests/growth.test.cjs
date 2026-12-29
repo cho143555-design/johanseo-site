@@ -288,3 +288,33 @@ test('Grading and asking questions stay inside the signed-in app, including deep
  await a.jump('#grading');
  assert.equal(a.html(),'');
 });
+
+test('Two rounds share one topic while prior answers and the second round remain separate',async()=>{
+ const a=await app('#literature',async action=>{
+  if(action==='lit_open')return {questions:[
+   {prompt:'먼저 읽어 보세요.',options:['가','나'],answer:1,picked:1,explanation:'첫 문단\n\n둘째 문단\n\n<마지막 문단>'}
+  ]};
+  const result={correct:3,total:3,score:100};
+  return {items:[],classes:[],feedback:[],gifts:[],xp:1,thresholds:[0,5,10,15,20,25,30,35,40,45],level:1,
+   literature:[
+    {id:'first',kind:'literature',title:'문학의 갈래 · 1회',basic:true,count:3,result,remaining:0},
+    {id:'new',kind:'literature',title:'문학의 갈래 · 2회',basic:true,count:3,result:null},
+    {id:'compare1',kind:'literature',title:'직유와 은유 · 1회',basic:false,count:3,result:null},
+    {id:'compare2',kind:'literature',title:'직유와 은유 · 2회',basic:false,count:3,result:null}
+   ]};
+ });
+ assert.match(a.html(),/3 \/ 12문항 완료/);
+ assert.match(a.html(),/<summary>첫 풀이 기록과 해설 · 1세트<\/summary>/);
+ assert.match(a.html(),/href="#literature\/first"/);
+ assert.match(a.html(),/href="#literature\/new"/);
+ assert.match(a.html(),/총 6문항 · 3문항 남음/);
+ assert.match(a.html(),/2회 풀기/);
+ assert.match(a.html(),/총 6문항 · 3문항씩/);
+ assert.match(a.html(),/href="#literature\/compare1"/);
+ assert.doesNotMatch(a.html(),/href="#literature\/compare2"/);
+ await a.jump('#literature/first');
+ assert.match(a.body(),/<p>첫 문단<\/p><p>둘째 문단<\/p><p>&lt;마지막 문단&gt;<\/p>/);
+ assert.doesNotMatch(a.body(),/제출하고 채점하기/);
+ await a.jump('#gifts');
+ assert.match(a.html(),/레벨이 오를 때마다 수업 시간에 선물 증정 🎁/);
+});

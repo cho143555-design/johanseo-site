@@ -221,21 +221,39 @@ function gifts(){
  const n=lv();
  return `<div class="narrow"><div class="line"><a class="i-btn" href="#me" aria-label="나로 이동">${icon('back')}</a><h1>레벨업 선물</h1></div>
  <section class="panel gift-banner"><div class="line">${icon('gift')}<h2>${waiting()?'받을 선물 '+waiting()+'개':n===stages.length?'모든 선물을 받았어요':'다음 선물은 Lv. '+(n+1)}</h2></div>
- <p>레벨이 오를 때마다 수업 시간에 선생님이 직접 선물을 드려요.</p>
+ <p>레벨이 오를 때마다 수업 시간에 선물 증정 🎁</p>
  ${progress()}</section>
  <section class="panel"><h2>선물 기록</h2>
  ${data.gifts.map(g=>`<div class="task"><span class="medallion">${person(g.level)}</span><div class="grow"><strong>Lv. ${g.level} 달성</strong><small>${day(g.earned_at)} 달성${g.delivered_at?' · '+day(g.delivered_at)+' 수령':''}</small></div><span class="tag ${g.delivered_at?'right':''}">${g.delivered_at?'수령 완료':'수령 대기'}</span></div>`).join('')||empty('gift','아직 받은 선물이 없어요','학습을 마치면 포인트가 쌓여요.')}
  </section>${literatureLink()}</div>`;
 }
+// Keep each graded set independent, but list paired rounds as one topic.
+function literatureTopics(rows){
+ const topics=[];
+ for(let k=0;k<rows.length;k++){
+  const item=rows[k],name=item.title.replace(/ · 1회$/,'');
+  const paired=name!==item.title&&rows[k+1]?.title===name+' · 2회';
+  topics.push(paired?{title:name,sets:[item,rows[++k]]}:{title:item.title,sets:[item]});
+ }
+ return topics;
+}
 function literature(){
  const rows=data.literature,done=rows.filter(i=>i.result),next=nextLit();
  const wrong=done.filter(i=>misses(i)>0),again=next&&misses(next)>0;
  const sections=[true,false].map(basic=>{
-  const group=rows.filter(i=>!!i.basic===basic),open=group.filter(i=>!i.result);
-  if(!open.length)return '';
-  return `<section class="panel syllabus">${panelTitle(basic?'기초':'적용',`<small>남은 세트 ${open.length}개</small>`)}
-   ${group.map((i,j)=>i.result?'':`<a class="task" href="${litURL(i)}"><span class="bubble">${String(j+1).padStart(2,'0')}</span>
-    <span class="grow"><strong>${esc(i.title)}</strong><small>${i.count}문항</small></span><span class="trailing">${drafts.has(i.id)?'이어서 풀기':'풀기'}</span>${icon('next')}</a>`).join('')}</section>`;
+  const group=rows.filter(i=>!!i.basic===basic);
+  const entries=literatureTopics(group).map(({title,sets},j)=>{
+   const i=sets.find(item=>!item.result);
+   if(!i)return '';
+   const total=sets.reduce((n,item)=>n+item.count,0);
+   const round=sets.indexOf(i)+1;
+   const label=sets.length>1?round+'회 풀기':'풀기';
+   const note=sets.length>1?('총 '+total+'문항 · '+(sets.some(v=>v.result)?i.count+'문항 남음':i.count+'문항씩')):i.count+'문항';
+   return `<a class="task" href="${litURL(i)}"><span class="bubble">${String(j+1).padStart(2,'0')}</span>
+    <span class="grow"><strong>${esc(title)}</strong><small>${note}</small></span><span class="trailing">${drafts.has(i.id)?'이어서 풀기':label}</span>${icon('next')}</a>`;
+  }).filter(Boolean);
+  if(!entries.length)return '';
+  return `<section class="panel syllabus">${panelTitle(basic?'기초':'적용',`<small>남은 주제 ${entries.length}개</small>`)}${entries.join('')}</section>`;
  }).join('');
  return `<div class="narrow"><div class="line"><a class="i-btn" href="#home" aria-label="홈으로 이동">${icon('back')}</a><h1>문학 개념어 퀴즈</h1></div>
  <section class="hero scenic practice">${land}${person(3,true)}<span class="level">${icon('book')} ${litProgress()}문항 완료</span>
@@ -244,9 +262,9 @@ function literature(){
  <div class="row practice-note"><p class="fine">맞힌 문제는 빠지고 오답만 다시 나와요.<br>세트마다 첫 제출에만 포인트가 쌓여요.</p>${link('#me','누적 '+data.xp+'P')}</div>
  ${wrong.length?`<section class="panel syllabus">${panelTitle('다시 풀 오답',`<small>${wrong.reduce((n,i)=>n+misses(i),0)}문항</small>`)}
  ${wrong.map(i=>`<a class="task" href="${practiceURL(i)}"><span class="grow"><strong>${esc(i.title)}</strong><small>${i.basic?'기초':'적용'} · 오답 ${misses(i)}문항</small></span><span class="trailing">다시 풀기</span>${icon('next')}</a>`).join('')}</section>`:''}
- ${sections}
  ${done.length?`<details class="panel syllabus"><summary>첫 풀이 기록과 해설 · ${done.length}세트</summary>
- ${done.map(i=>`<a class="task" href="${litURL(i)}"><span class="grow"><strong>${esc(i.title)}</strong><small>첫 풀이 ${i.result.correct} / ${i.result.total} · ${misses(i)?'오답 '+misses(i)+'문항 남음':i.revision?'복습 완료':'모두 정답'}</small></span><span class="trailing">해설</span>${icon('next')}</a>`).join('')}</details>`:''}</div>`;
+ ${done.map(i=>`<a class="task" href="${litURL(i)}"><span class="grow"><strong>${esc(i.title)}</strong><small>첫 풀이 ${i.result.correct} / ${i.result.total} · ${misses(i)?'오답 '+misses(i)+'문항 남음':i.revision?'복습 완료':'모두 정답'}</small></span><span class="trailing">해설</span>${icon('next')}</a>`).join('')}</details>`:''}
+ ${sections}</div>`;
 }
 function litTitle(i){
  return `<div class="line crumb"><a class="i-btn" aria-label="문학 퀴즈 목록" href="#literature">${icon('back')}</a><strong>문학 개념어 퀴즈</strong></div><h1>${esc(i.title)}</h1>`;
@@ -281,7 +299,7 @@ function question(q,j,review){
   const pick=(review?q.picked:task.answers[j])===k+1,isCorrect=review&&q.answer===k+1;
   return `<label class="opt ${isCorrect?'right':review&&pick?'wrong':''}"><input type="radio" name="answer${j}" value="${k+1}" ${pick?'checked':''} ${review?'disabled':'required'}><span>${k+1}</span><b>${esc(o)}</b>${review&&(pick||isCorrect)?`<small>${isCorrect?(pick?'내 답 · 정답':'정답'):'내 답'}</small>`:''}</label>`;
  }).join('')}
- ${review&&q.explanation?`<aside><strong>해설</strong><p>${esc(q.explanation)}</p></aside>`:''}</fieldset>`;
+ ${review&&q.explanation?`<aside><strong>해설</strong>${q.explanation.split(/\r?\n\s*\n/).map(p=>`<p>${esc(p)}</p>`).join('')}</aside>`:''}</fieldset>`;
 }
 async function retryDetail(i,stamp){
  if(!misses(i)){content.innerHTML=literature();return}

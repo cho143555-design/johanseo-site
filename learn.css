@@ -200,7 +200,7 @@ figcaption span:nth-child(2):before{border-top:2px dashed #97a7bd}
 .exhibit.final{background:radial-gradient(ellipse at 50% 40%,#fffcf1 4%,#e5f5ff 57%,#c9e2ff)}
 .gift-banner{background:linear-gradient(123deg,#132c57,#284779);color:white;border:0;padding:26px}
 .gift-banner .icon{color:#a5cfff}
-.gift-banner p{margin-top:10px;color:#d9e9ff;font-size:15px;line-height:1.6}
+.gift-banner p{text-wrap:balance;margin-top:10px;color:#d9e9ff;font-size:15px;line-height:1.6}
 .gift-banner .xp{margin-top:22px}
 .gift-banner .xp .row strong span,.gift-banner .xp .row>span{color:#e5eeff}
 .gift-banner progress,.gift-banner progress::-webkit-progress-bar{background:#ffffff27}
@@ -246,7 +246,9 @@ figcaption span:nth-child(2):before{border-top:2px dashed #97a7bd}
 .right{color:var(--green);background:#e3f7f0}
 .wrong{color:var(--red);background:#fff0ef}
 .q aside{padding:17px 0 0;margin-top:20px;border-top:1px solid var(--line)}
-.q aside p{margin-top:7px;color:#354865}
+.q aside p{margin-top:7px;color:#354865;line-height:1.75}
+.q aside p+p{margin-top:.8em}
+.q aside strong{color:var(--blue)}
 .submit{padding:14px 18px 18px;background:white;border:1px solid var(--line);border-radius:20px}
 .submit .fine{margin:0 0 12px;text-align:center}
 dialog{border:0;border-radius:25px;width:min(405px,100% - 32px);padding:24px;max-height:80dvh;color:var(--ink)}
