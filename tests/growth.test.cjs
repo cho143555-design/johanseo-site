@@ -322,12 +322,12 @@ test('Textbook reader preserves text and shows one question, even on a shared ex
  const entry={id:'book1',title:'문학개념어 · 1강 · 단원 · 1회',kind:'literature',count:3};
  const stub={w:240,h:60,src:'data:image/png;base64,AA=='};
  const pages={a:{...stub,text:'　春夜 ⟦月⟧\n\n  落花 & <script>X</script>'},b:{text:'第二\n- 甲, 「乙」 -'},c:{text:'㉠ ⟦장면⟧'},d:{text:'개념 내용'}};
- const questions=['a','a','b'].map((k,j)=>({sheet:j===2?['a',k]:[k],prompt:'Q'+(j+1)+'\n선지 '+(j+1),options:['O','X']}));
+ const questions=['a','a','b'].map((k,j)=>({sheet:j===2?['a',k]:[k],prompt:'79쪽 · Q'+(j+1)+' ①\n선지 '+(j+1),options:['O','X']}));
  const calls=[];
  let done=false,retried=false;
  const a=await app('#literature',async(action,opts)=>{
   calls.push([action,JSON.parse(JSON.stringify(opts))]);
-  const keys=questions.map((q,j)=>({...q,picked:1,answer:j===1?2:1,notes:['c'],concept:['d'],reference:'개념 정리',explanation:'단원 해설'}));
+  const keys=questions.map((q,j)=>({...q,picked:1,answer:j===1?2:1,notes:['c'],concept:['d'],reference:'개념 정리 · 180–181쪽',explanation:'단원 해설 · 220쪽'}));
   if(action==='lit_open')return {questions:done?keys:questions,plates:pages};
   if(action==='lit_retry_open')return {questions:[{...questions[1],number:2}],plates:pages,revision:0};
   if(action==='lit_retry_submit')retried=true;
@@ -348,6 +348,7 @@ test('Textbook reader preserves text and shows one question, even on a shared ex
  assert.doesNotMatch(a.html(),/체화서|DAY 01|첫 제출/);
  assert.equal((a.body().match(/ox-copy ox-source/g)||[]).length,1);
  assert.match(a.body(),/　春夜 <u>月<\/u><\/span>\n<span class="ox-line"><\/span>\n<span class="ox-line">  落花 &amp; &lt;script&gt;X&lt;\/script&gt;/);
+ assert.match(a.body(),/Q1 ①/);assert.doesNotMatch(a.body(),/쪽/);
  assert.match(a.body(),/문제 1 \/ 3/);assert.match(a.body(),/다음 문제/);
  assert.match(a.body(),/선지 1/);assert.doesNotMatch(a.body(),/선지 2|선지 3|단원 해설|개념 정리|다음 지문|<img|<script|<canvas/);
  await a.click('expand-page');
@@ -369,7 +370,7 @@ test('Textbook reader preserves text and shows one question, even on a shared ex
  assert.equal((a.body().match(/ checked/g)||[]).length,1);
  await a.click('passage','2');a.send();await a.click('submit','book1');
  assert.deepEqual(calls.find(c=>c[0]==='lit_submit')[1],{id:'book1',answers:[1,1,1],reader:'ox1'});
- assert.match(a.body(),/단원 해설/);assert.match(a.body(),/개념 정리/);
+ assert.match(a.body(),/단원 해설/);assert.match(a.body(),/개념 정리/);assert.doesNotMatch(a.body(),/쪽/);
  assert.match(a.body(),/㉠ <u>장면<\/u>/);assert.match(a.body(),/개념 내용/);
  assert.doesNotMatch(a.body(),/선지 2|선지 3|<img|<canvas/);
  await a.click('expand-notes');assert.match(a.dialog(),/㉠ <u>장면<\/u>/);
@@ -388,7 +389,7 @@ test('Textbook reader preserves text and shows one question, even on a shared ex
 test('A bookmark follows its original question through grading, review, repeat and removal',async()=>{
  const entry={id:'book1',title:'문학개념어 체화서 · DAY 01 · 단원 · 1회',kind:'literature',count:2};
  const plates={a:{w:240,h:60,src:'data:image/png;base64,AA=='}};
- const questions=[1,2].map(n=>({sheet:['a'],prompt:'Q'+n+'\n선지 '+n,options:['O','X']}));
+ const questions=[1,2].map(n=>({sheet:['a'],prompt:'8쪽 · Q'+n+'\n선지 '+n,options:['O','X']}));
  let saved=false,done=false,reviews=0;
  const marks=()=>saved?[{id:entry.id,number:2,reviews,prompt:questions[1].prompt,reviewed_at:reviews?new Date().toISOString():null}]:[];
  const state=()=>({items:[],classes:[],feedback:[],gifts:[],xp:done?(reviews?3:2):0,level:1,
@@ -414,7 +415,7 @@ test('A bookmark follows its original question through grading, review, repeat a
  assert.match(a.body(),/data-id="book1\/2"/);
  await a.click('mark','book1/2');
  await a.jump('#literature/bookmarks');
- assert.match(a.html(),/회차 먼저 풀기/);
+ assert.match(a.html(),/회차 먼저 풀기/);assert.match(a.html(),/Q2/);assert.doesNotMatch(a.html(),/8쪽/);
  assert.doesNotMatch(a.html(),/북마크 복습하기/);
  await a.jump('#literature/book1');
  assert.match(a.body(),/선지 2/);
