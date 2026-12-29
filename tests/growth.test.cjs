@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const {readFileSync,existsSync}=require('node:fs');
 const {join}=require('node:path');
-const js=readFileSync(join(__dirname,'../learn.js'),'utf8');
+const js=['learn-reader.js','learn.js'].map(name=>readFileSync(join(__dirname,'..',name),'utf8')).join('\n');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 // Student-only API fixture. Neither the question bank nor a sign-in shortcut
 // is needed in the shipped app to test the quiz and gift screens.
@@ -65,7 +65,7 @@ async function app(hash,call=literatureAPI(),{search='',account={id:'account',na
   html:()=>el('content').innerHTML,body:()=>el('body').innerHTML,dialog:()=>el('modal').innerHTML,
   async jump(hash){location.hash=hash;events.hashchange();await tick()},
   click:(click,id='')=>events.click({target:{closest:()=>({dataset:{click,id}})}}),
-  answer:answers=>answers.forEach((v,j)=>events.change({target:{name:'answer'+j,form:{id:'attempt'},value:String(v)}})),
+  answer:(answers,start=0)=>answers.forEach((v,j)=>events.change({target:{name:'answer'+(j+start),form:{id:'attempt'},value:String(v)}})),
   send:()=>events.submit({preventDefault(){},target:{id:'attempt'}})
  };
 }
@@ -318,16 +318,16 @@ test('Two rounds share one topic while prior answers and the second round remain
  await a.jump('#gifts');
  assert.match(a.html(),/레벨이 오를 때마다 수업 시간에 선물 증정 🎁/);
 });
-test('Textbook reader groups shared extracts and shows explanations only after grading',async()=>{
+test('Textbook reader preserves text and shows one question, even on a shared extract',async()=>{
  const entry={id:'book1',title:'문학개념어 · 1강 · 단원 · 1회',kind:'literature',count:3};
  const stub={w:240,h:60,src:'data:image/png;base64,AA=='};
- const pages={a:stub,b:stub,c:stub};
- const questions=['a','a','b'].map((k,j)=>({sheet:[k],prompt:'Q'+(j+1)+'\n선지 '+(j+1),options:['O','X']}));
+ const pages={a:{...stub,text:'　春夜 ⟦月⟧\n\n  落花 & <script>X</script>'},b:{text:'第二\n- 甲, 「乙」 -'},c:{text:'㉠ ⟦장면⟧'},d:{text:'개념 내용'}};
+ const questions=['a','a','b'].map((k,j)=>({sheet:j===2?['a',k]:[k],prompt:'Q'+(j+1)+'\n선지 '+(j+1),options:['O','X']}));
  const calls=[];
  let done=false,retried=false;
  const a=await app('#literature',async(action,opts)=>{
   calls.push([action,JSON.parse(JSON.stringify(opts))]);
-  const keys=questions.map((q,j)=>({...q,picked:1,answer:j===1?2:1,notes:['c'],concept:['c'],reference:'개념 정리',explanation:'단원 해설'}));
+  const keys=questions.map((q,j)=>({...q,picked:1,answer:j===1?2:1,notes:['c'],concept:['d'],reference:'개념 정리',explanation:'단원 해설'}));
   if(action==='lit_open')return {questions:done?keys:questions,plates:pages};
   if(action==='lit_retry_open')return {questions:[{...questions[1],number:2}],plates:pages,revision:0};
   if(action==='lit_retry_submit')retried=true;
@@ -346,15 +346,36 @@ test('Textbook reader groups shared extracts and shows explanations only after g
  assert.ok(a.html().includes('href="#literature/bookmarks"'));
  await a.jump('#literature/book1');
  assert.doesNotMatch(a.html(),/체화서|DAY 01|첫 제출/);
- assert.equal((a.body().match(/ox-paper ox-source/g)||[]).length,1);
- assert.match(a.body(),/선지 2/);assert.doesNotMatch(a.body(),/선지 3|단원 해설|개념 정리/);
- a.answer([1,1]);await a.click('passage','1');
- assert.match(a.body(),/선지 3/);
- a.answer([1,1,1]);await a.click('passage','0');
- assert.equal((a.body().match(/ checked/g)||[]).length,2);
- await a.click('passage','1');a.send();await a.click('submit','book1');
+ assert.equal((a.body().match(/ox-copy ox-source/g)||[]).length,1);
+ assert.match(a.body(),/　春夜 <u>月<\/u><\/span>\n<span class="ox-line"><\/span>\n<span class="ox-line">  落花 &amp; &lt;script&gt;X&lt;\/script&gt;/);
+ assert.match(a.body(),/문제 1 \/ 3/);assert.match(a.body(),/다음 문제/);
+ assert.match(a.body(),/선지 1/);assert.doesNotMatch(a.body(),/선지 2|선지 3|단원 해설|개념 정리|다음 지문|<img|<script|<canvas/);
+ await a.click('expand-page');
+ assert.match(a.dialog(),/春夜/);assert.doesNotMatch(a.dialog(),/<script|<img/);
+ a.answer([1]);await a.click('passage','1');
+ assert.equal(a.el('jump0').className,'filled');assert.equal(a.el('jump1').className,'');
+ assert.match(a.body(),/선지 2/);assert.match(a.body(),/春夜/);
+ assert.doesNotMatch(a.body(),/선지 1|선지 3/);
+ await a.jump('#literature');await a.jump('#literature/book1');
+ assert.match(a.body(),/문제 2 \/ 3/);
+ await a.click('passage','2');
+ assert.match(a.body(),/선지 3/);assert.match(a.body(),/第二/);
+ assert.match(a.body(),/ox-byline">- 甲, 「乙」 -/);
+ assert.equal((a.body().match(/ox-copy ox-source/g)||[]).length,2);
+ a.answer([1],2);a.send();
+ assert.match(a.body(),/문제 2 \/ 3/);
+ assert.equal(a.el('toast').textContent,'아직 답하지 않은 문항이 있어요.');
+ a.answer([1],1);await a.click('passage','0');
+ assert.equal((a.body().match(/ checked/g)||[]).length,1);
+ await a.click('passage','2');a.send();await a.click('submit','book1');
  assert.deepEqual(calls.find(c=>c[0]==='lit_submit')[1],{id:'book1',answers:[1,1,1],reader:'ox1'});
  assert.match(a.body(),/단원 해설/);assert.match(a.body(),/개념 정리/);
+ assert.match(a.body(),/㉠ <u>장면<\/u>/);assert.match(a.body(),/개념 내용/);
+ assert.doesNotMatch(a.body(),/선지 2|선지 3|<img|<canvas/);
+ await a.click('expand-notes');assert.match(a.dialog(),/㉠ <u>장면<\/u>/);
+ await a.click('expand-concept');assert.match(a.dialog(),/개념 내용/);
+ await a.click('passage','1');
+ assert.match(a.body(),/선지 2/);assert.match(a.body(),/class="tag wrong"/);
  await a.jump('#literature/book1/retry');
  assert.match(a.body(),/선지 2/);assert.doesNotMatch(a.body(),/선지 1|단원 해설/);
  a.answer([2]);a.send();await a.click('submit','book1');
@@ -389,14 +410,19 @@ test('A bookmark follows its original question through grading, review, repeat a
   assert.equal(body.pick,2);
   return {...state(),bookmark_result:{questions:[{...graded[1],picked:2,number:2}],plates,credited:reviews===1}};
  });
+ await a.click('passage','1');
  assert.match(a.body(),/data-id="book1\/2"/);
  await a.click('mark','book1/2');
  await a.jump('#literature/bookmarks');
  assert.match(a.html(),/회차 먼저 풀기/);
  assert.doesNotMatch(a.html(),/북마크 복습하기/);
  await a.jump('#literature/book1');
- a.answer([1,1]);a.send();await a.click('submit','book1');
+ assert.match(a.body(),/선지 2/);
+ assert.match(a.body(),/ox-paper ox-source/); // Legacy input only.
+ a.answer([1],1);await a.click('passage','0');a.answer([1]);await a.click('passage','1');
+ a.send();await a.click('submit','book1');
  assert.equal(a.el('toast').textContent,'학습 완료 · +2P');
+ await a.click('passage','1');
  assert.match(a.body(),/data-id="book1\/2"[^>]+aria-pressed="true"/);
  for(let round=1;round<=2;round++){
   await a.jump('#literature/bookmarks');

@@ -437,69 +437,71 @@ async function submitMark(){
 
 function openReader(i,packet,review,bookmark=null){
  const {questions,plates}=packet;
- const chunks=[];
- questions.forEach((q,j)=>{
-  if(!q.sheet?.length||!q.sheet.every(key=>plates?.[key]))throw new Error('지문을 불러오지 못했어요. 다시 열어 주세요.');
-  const id=q.sheet.join(',');
-  if(!chunks.length||chunks[chunks.length-1].id!==id)chunks.push({id,keys:q.sheet,indexes:[]});
-  chunks[chunks.length-1].indexes.push(j);
- });
- const index=review?0:Math.min(task.page||0,chunks.length-1);
- reading={i,questions,plates,chunks,review,index,bookmark};
- showPassage(index,false);
+ if(!questions.length||questions.some(q=>!q.sheet?.length||!q.sheet.every(key=>plates?.[key])))
+  throw new Error('지문을 불러오지 못했어요. 다시 열어 주세요.');
+ const index=review?0:Math.min(task.page||0,questions.length-1);
+ reading={i,questions,plates,review,index,bookmark};
+ showProblem(index,false);
 }
-function platesHTML(keys,label,style){
+function platesHTML(keys,label,style,zoom=false){
  return keys.map((key,j)=>{
   const p=reading.plates[key];
-  if(demo)return `<p class="example-text">${esc(p?.text)}</p>`;
-  if(!p||!/^data:image\/(png|webp);base64,/.test(p.src))throw new Error('교재를 다시 불러와 주세요.');
-  return `<button class="ox-paper ${style}" style="--plate-width:${Math.max(290,Math.round(p.w*.74))}px" type="button" data-click="enlarge" data-id="${esc(key)}" aria-label="${esc(label)} ${j+1}번째 이미지 확대">
-  <img src="${p.src}" alt="${esc(label)} ${j+1}" width="${Number(p.w)}" height="${Number(p.h)}" decoding="async"></button>`;
+  if(window.TextbookReader.hasText(p)){
+   return `<div class="ox-copy ${style}">${window.TextbookReader.textHTML(p.text,style==='ox-source')}</div>`;
+  }
+  // Compatibility with lessons served by the earlier version of the API.
+  if(!p||!/^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.src))throw new Error('교재를 다시 불러와 주세요.');
+  const img=`<img src="${esc(p.src)}" alt="${esc(label)} ${j+1}" width="${Number(p.w)}" height="${Number(p.h)}" decoding="async">`;
+  return zoom?img:`<button class="ox-paper ${style}" type="button" data-click="enlarge" data-id="${esc(key)}" aria-label="${esc(label)} ${j+1}번째 이미지 확대">${img}</button>`;
  }).join('');
+}
+function zoomButton(section,label){
+ return `<button type="button" class="link ox-expand" data-click="expand-${section}" aria-label="${label} 크게 보기">크게 보기 ${icon('next')}</button>`;
 }
 function oxChoice(q,j){
  const {review}=reading;
  const [label,...lines]=q.prompt.split('\n');
  const ok=q.answer===q.picked;
- return `<fieldset class="ox-choice" id="pick-${j}"><legend class="sr">${esc(label)}</legend>
+ return `<fieldset class="ox-choice" id="pick-${j}" tabindex="-1" aria-describedby="statement-${j}"><legend class="sr">${esc(label)}</legend>
   <div class="row"><span class="ox-index">${esc(label)}</span>${review?`<span class="tag ${ok?'right':'wrong'}">${ok?'정답':'오답'}</span>`:''}${markButton(reading.i.id,Number(q.number)||j+1)}</div>
-  <p>${esc(lines.join('\n'))}</p>
+  <p id="statement-${j}">${window.TextbookReader.textHTML(lines.join('\n'))}</p>
   ${review?`<div class="ox-verdict">내 답 <b class="${ok?'right':'wrong'}">${esc(q.options[q.picked-1])}</b>정답 <b>${esc(q.options[q.answer-1])}</b></div>`:
   `<div class="ox-choices">${q.options.map((o,k)=>`<label><input type="radio" name="answer${j}" value="${k+1}" ${task.answers[j]===k+1?'checked':''} required><span>${esc(o)}</span></label>`).join('')}</div>`}
-  ${review?`<aside><h3>${esc(q.explanation)}</h3>${platesHTML(q.notes,q.explanation,'ox-note')}</aside>`:''}
+  ${review?`<aside><div class="row"><h3>${esc(q.explanation)}</h3>${zoomButton('notes','해설')}</div>${platesHTML(q.notes,q.explanation,'ox-note')}</aside>`:''}
  </fieldset>`;
 }
-function showPassage(index,scroll=true){
- const {i,questions,chunks,review,bookmark}=reading;
- const current=chunks[index];
- if(!current)return;
+function showProblem(index,scroll=true){
+ const {i,questions,review,bookmark}=reading;
+ const q=questions[index],previous=questions[reading.index];
+ if(!q)return;
+ const shared=index!==reading.index&&q.sheet.length===previous.sheet.length&&q.sheet.every((key,j)=>key===previous.sheet[j]);
  reading.index=index;
  if(!review)task.page=index;
- const q=questions[current.indexes[0]],last=index===chunks.length-1;
+ const last=index===questions.length-1;
  const form=review?'div':'form id="attempt" novalidate';
- const more=review&&q.concept?.length?`<details class="ox-concept"><summary>${esc(q.reference)}</summary><small>이미지를 누르면 교재 원문을 확대할 수 있어요.</small>${platesHTML(q.concept,q.reference,'ox-theory')}</details>`:'';
- const buttons=`<div class="ox-step">${index?`<button type="button" class="btn soft" data-click="passage" data-id="${index-1}">${icon('back')} 이전</button>`:''}
- ${!last?`<button type="button" class="btn" data-click="passage" data-id="${index+1}">다음 지문 ${icon('next')}</button>`:bookmark?(review?afterMark(bookmark):`<button class="btn">채점하기 ${icon('check')}</button>`):review?litContinue(i):`<button class="btn">제출하고 채점하기 ${icon('arrow')}</button>`}</div>`;
- $('body').innerHTML=`<div class="ox-tools"><div class="row"><strong tabindex="-1" id="passageHeading">${review?'풀이와 해설':'지문'} ${index+1} / ${chunks.length}</strong>${review?'':`<small id="progress" aria-live="polite"></small>`}</div>
- <div class="ox-jumps" role="group" aria-label="지문 이동">${chunks.map((ch,k)=>`<button type="button" aria-label="${k+1}번째 지문" data-click="passage" data-id="${k}" aria-pressed="${k===index}" id="jump${k}" class="${review?(ch.indexes.some(j=>questions[j].picked!==questions[j].answer)?'wrong':'right'):''}">${k+1}</button>`).join('')}</div></div>
- <div class="ox-spread"><section class="panel ox-text"><div class="row"><strong>작품 읽기</strong><button type="button" class="link ox-hop" data-click="to-choices">문항으로 ↓</button><button type="button" class="link" data-click="expand-page">크게 보기 ${icon('next')}</button></div>
- ${platesHTML(current.keys,'지문','ox-source')}</section>
- <${form} class="panel ox-side"><button type="button" class="link ox-hop" data-click="to-passage">지문으로 ↑</button>${current.indexes.map(j=>oxChoice(questions[j],j)).join('')}${buttons}</${review?'div':'form'}></div>
+ const more=review&&q.concept?.length?`<details class="ox-concept"><summary>${esc(q.reference)}</summary>${zoomButton('concept','개념 정리')}${platesHTML(q.concept,q.reference,'ox-theory')}</details>`:'';
+ const buttons=`<div class="ox-step">${index?`<button type="button" class="btn soft" data-click="passage" data-id="${index-1}" aria-label="이전 문제">${icon('back')} 이전</button>`:''}
+ ${!last?`<button type="button" class="btn" data-click="passage" data-id="${index+1}">다음 문제 ${icon('next')}</button>`:bookmark?(review?afterMark(bookmark):`<button class="btn">채점하기 ${icon('check')}</button>`):review?litContinue(i):`<button class="btn">제출하고 채점하기 ${icon('arrow')}</button>`}</div>`;
+ $('body').innerHTML=`<div class="ox-tools"><div class="row"><strong tabindex="-1" id="passageHeading">${review?'풀이와 해설':'문제'} ${index+1} / ${questions.length}</strong>${review?'':`<small id="progress" aria-live="polite"></small>`}</div>
+ <div class="ox-jumps" role="group" aria-label="문제 이동">${questions.map((item,k)=>`<button type="button" aria-label="${k+1}번째 문제${review?(item.picked===item.answer?', 정답':', 오답'):''}" data-click="passage" data-id="${k}" aria-pressed="${k===index}" id="jump${k}" class="${review?(item.picked===item.answer?'right':'wrong'):''}">${k+1}</button>`).join('')}</div></div>
+ <div class="ox-spread"><section class="panel ox-text"><div class="row"><strong>작품 읽기</strong><button type="button" class="link ox-hop" data-click="to-choices">문제로 ↓</button>${zoomButton('page','작품')}</div>
+ ${platesHTML(q.sheet,'지문','ox-source')}</section>
+ <${form} class="panel ox-side"><button type="button" class="link ox-hop" data-click="to-passage">지문으로 ↑</button>${oxChoice(q,index)}${buttons}</${review?'div':'form'}></div>
  ${more}${review&&!bookmark?`<a class="btn soft full" href="#literature">목록으로</a>`:''}`;
  if(!review)updateCount();
  if(scroll){
-  $('passageHeading').focus({preventScroll:true});
-  $('passageHeading').scrollIntoView?.({block:'start'});
+  // For the same passage on a phone, go directly to the new statement.
+  const target=shared&&window.matchMedia?.('(max-width:940px)').matches?$('pick-'+index):$('passageHeading');
+  target.focus({preventScroll:true});
+  target.scrollIntoView?.({block:'start'});
  }
- window.TextbookReader?.fit($('body'));
 }
-function zoomPlates(keys){
- const imgs=keys.map(k=>reading.plates[k]).filter(Boolean);
- if(!imgs.length)return;
- if(demo)return message('지문 크게 보기',imgs.map(p=>`<p class="example-text example-enlarged">${esc(p.text)}</p>`).join(''));
- message('교재 크게 보기',`<div class="ox-zoom-tools"><button class="btn soft" data-click="zoom" data-id="-1" aria-label="축소">−</button>
- <button class="link" data-click="zoom" data-id="0">너비 맞춤</button><button class="btn soft" data-click="zoom" data-id="1" aria-label="확대">＋</button></div>
- <div class="ox-zoom" tabindex="0"><div id="zoomPaper" style="width:150%">${imgs.map(p=>`<img alt="교재 원문" src="${p.src}" width="${p.w}" height="${p.h}">`).join('')}</div></div>`);
+function zoomPlates(keys,label,style){
+ if(!keys?.length)return;
+ const text=keys.some(k=>window.TextbookReader.hasText(reading.plates[k]));
+ message(label+' 크게 보기',`<div class="ox-zoom-tools"><button class="btn soft" data-click="zoom" data-id="-1" aria-label="축소">−</button>
+ <button class="link" data-click="zoom" data-id="0">${text?'기본 크기':'너비 맞춤'}</button><button class="btn soft" data-click="zoom" data-id="1" aria-label="확대">＋</button></div>
+ <div class="ox-zoom" tabindex="0"><div id="zoomPaper" style="${text?'font-size:125%':'width:150%'}">${platesHTML(keys,label,style,true)}</div></div>`);
 }
 
 function literatureTopics(rows){
@@ -645,7 +647,7 @@ async function detail(i,stamp){
 function updateCount(){
  if(reading){
   $('progress').textContent=task.answers.filter(Boolean).length+' / '+task.answers.length+'문항 선택';
-  reading.chunks.forEach((c,j)=>$('jump'+j).className=c.indexes.every(k=>task.answers[k])?'filled':'');
+  reading.questions.forEach((q,j)=>$('jump'+j).className=task.answers[j]?'filled':'');
   return;
  }
  $('progress').textContent=task.answers.filter(Boolean).length+' / '+task.answers.length+'문항 선택 · '+(task.retry?'맞힌 문제는 복습에서 빠져요.':'제출 후에는 답을 바꿀 수 없어요.');
@@ -708,7 +710,6 @@ function problem(err){
 async function render(scroll=true){
  const stamp=++version;
  reading=null;
- window.TextbookReader?.clear();
  if(!user||!data)return;
  modal.close();
  if(!showAssessments&&['test','quiz'].includes(route()[0]))history.replaceState(null,'','#home');
@@ -763,7 +764,7 @@ async function refresh(start=false){
 function change(account){
  version++;
  gradingHash='';refreshAfterGrade=false;
- reading=null;saving=false;window.TextbookReader?.clear();user=account;data=null;task=null;loading=false;modal.close();modal.innerHTML='';drafts.clear();filter='all';selected=null;scoreGroup=null;series='book';
+ reading=null;saving=false;user=account;data=null;task=null;loading=false;modal.close();modal.innerHTML='';drafts.clear();filter='all';selected=null;scoreGroup=null;series='book';
  content.hidden=!user;if(!demo)$('login').hidden=!!user;content.innerHTML='';$('toast').hidden=true;
  if(!user){
   $('nav').hidden=true;$('nav').innerHTML='';$('actions').innerHTML='<a class="link" href="/">홈페이지 '+icon('arrow')+'</a>';$('brand').href='/';
@@ -835,7 +836,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault();
  if(reading&&task&&!task.answers.every(Boolean)){
   const missing=task.answers.findIndex(v=>!v);
-  showPassage(reading.chunks.findIndex(c=>c.indexes.includes(missing)));
+  showProblem(missing);
   $('pick-'+missing).scrollIntoView?.({block:'center'});
   return flash('아직 답하지 않은 문항이 있어요.');
  }
@@ -850,7 +851,7 @@ document.addEventListener('click',e=>{
  if(!btn||btn.disabled)return;
  const {click,id}=btn.dataset;
  if(click==='mark')return toggleMark(btn,id);
- if(click==='passage'&&reading)return showPassage(Number(id));
+ if(click==='passage'&&reading)return showProblem(Number(id));
  if(click==='to-choices'&&reading){
   const first=content.querySelector('.ox-side .ox-hop');
   first.focus({preventScroll:true});first.scrollIntoView({block:'start'});return;
@@ -858,12 +859,13 @@ document.addEventListener('click',e=>{
  if(click==='to-passage'&&reading){
   $('passageHeading').focus({preventScroll:true});$('passageHeading').scrollIntoView({block:'start'});return;
  }
- if(click==='expand-page'&&reading)return zoomPlates(reading.chunks[reading.index].keys);
- if(click==='enlarge'&&reading)return zoomPlates([id]);
- if(click==='zoom'&&$('zoomPaper')){
-  const el=$('zoomPaper'),n=parseInt(el.style.width)||100;
-  el.style.width=(Number(id)?Math.max(100,Math.min(400,n+50*Number(id))):100)+'%';
-  return;
+ if(reading){
+  const q=reading.questions[reading.index];
+  if(click==='expand-page')return zoomPlates(q.sheet,'작품','ox-source');
+  if(click==='expand-notes'&&reading.review)return zoomPlates(q.notes,'해설','ox-note');
+  if(click==='expand-concept'&&reading.review)return zoomPlates(q.concept,'개념 정리','ox-theory');
+  if(click==='enlarge')return zoomPlates([id],'교재','ox-source');
+  if(click==='zoom'&&$('zoomPaper'))return window.TextbookReader.zoom($('zoomPaper'),Number(id));
  }
  if(demo && (click==='restart'||click==='logout')){
   history.replaceState(null,'',location.pathname);
