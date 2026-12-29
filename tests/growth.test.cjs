@@ -339,9 +339,13 @@ test('Textbook reader groups shared extracts and shows explanations only after g
     ...(retried?{retry_result:{questions:[{...keys[1],number:2,picked:2}],plates:pages,total:1,correct:1}}:{})};
  });
  assert.match(a.html(),/이전 퀴즈 기록/);
- assert.match(a.html(),/0 \/ 3문항/);
- await a.click('book','1');assert.match(a.html(),/DAY 01/);
+ assert.match(a.html(),/0 \/ 6문항/);
+ assert.doesNotMatch(a.html(),/체화서|DAY 01|교재 선택|첫 제출/);
+ assert.ok(a.html().includes('<strong>평가원 기출문제</strong>로 공부하는 <strong>문학 개념어</strong>'));
+ assert.match(a.html(),/2회 · 3문항/);
+ assert.ok(a.html().includes('href="#literature/bookmarks"'));
  await a.jump('#literature/book1');
+ assert.doesNotMatch(a.html(),/체화서|DAY 01|첫 제출/);
  assert.equal((a.body().match(/ox-paper ox-source/g)||[]).length,1);
  assert.match(a.body(),/선지 2/);assert.doesNotMatch(a.body(),/선지 3|단원 해설|개념 정리/);
  a.answer([1,1]);await a.click('passage','1');
@@ -358,5 +362,56 @@ test('Textbook reader groups shared extracts and shows explanations only after g
  assert.match(a.body(),/단원 해설/);
  assert.deepEqual(calls.find(c=>c[0]==='lit_retry_submit')[1],{id:'book1',answers:[2],revision:0,reader:'ox1'});
  await a.jump('#literature');
- assert.match(a.html(),/3 \/ 3문항/);assert.doesNotMatch(a.html(),/다시 풀 오답/);
+ assert.match(a.html(),/3 \/ 6문항/);assert.doesNotMatch(a.html(),/다시 풀 오답/);
+});
+test('A bookmark follows its original question through grading, review, repeat and removal',async()=>{
+ const entry={id:'book1',title:'문학개념어 체화서 · DAY 01 · 단원 · 1회',kind:'literature',count:2};
+ const plates={a:{w:240,h:60,src:'data:image/png;base64,AA=='}};
+ const questions=[1,2].map(n=>({sheet:['a'],prompt:'Q'+n+'\n선지 '+n,options:['O','X']}));
+ let saved=false,done=false,reviews=0;
+ const marks=()=>saved?[{id:entry.id,number:2,reviews,prompt:questions[1].prompt,reviewed_at:reviews?new Date().toISOString():null}]:[];
+ const state=()=>({items:[],classes:[],feedback:[],gifts:[],xp:done?(reviews?3:2):0,level:1,
+   thresholds:[0,60,180,360,600,900,1260,1680,2160,2700],bookmarks:marks(),
+   literature:[{...entry,result:done?{correct:1,total:2,score:50}:null,remaining:done&&!reviews?1:0}]});
+ const graded=questions.map((q,j)=>({...q,picked:1,answer:j+1,notes:['a'],concept:['a'],reference:'개념',explanation:'해설 내용'}));
+ const a=await app('#literature/book1',async(action,body)=>{
+  if(action==='dashboard')return state();
+  assert.equal(body.id,entry.id);
+  if(action==='lit_open')return {questions:done?graded:questions,plates};
+  if(action==='lit_submit'){done=true;return state()}
+  assert.equal(body.number,2);
+  if(action==='lit_mark'){saved=body.saved;return {bookmarks:marks()}}
+  assert.ok(saved&&done);
+  assert.equal(body.reader,'ox1');
+  if(action==='lit_book_open')return {revision:reviews,questions:[{...questions[1],number:2}],plates};
+  assert.equal(action,'lit_book_submit');
+  assert.equal(body.revision,reviews++);
+  assert.equal(body.pick,2);
+  return {...state(),bookmark_result:{questions:[{...graded[1],picked:2,number:2}],plates,credited:reviews===1}};
+ });
+ assert.match(a.body(),/data-id="book1\/2"/);
+ await a.click('mark','book1/2');
+ await a.jump('#literature/bookmarks');
+ assert.match(a.html(),/회차 먼저 풀기/);
+ assert.doesNotMatch(a.html(),/북마크 복습하기/);
+ await a.jump('#literature/book1');
+ a.answer([1,1]);a.send();await a.click('submit','book1');
+ assert.equal(a.el('toast').textContent,'학습 완료 · +2P');
+ assert.match(a.body(),/data-id="book1\/2"[^>]+aria-pressed="true"/);
+ for(let round=1;round<=2;round++){
+  await a.jump('#literature/bookmarks');
+  assert.match(a.html(),/href="#literature\/bookmarks\/book1\/2"/);
+  if(round===2)assert.match(a.html(),/오늘 복습 완료/);
+  await a.jump('#literature/bookmarks/book1/2');
+  assert.match(a.body(),/선지 2/);
+  assert.doesNotMatch(a.body(),/선지 1|해설 내용/);
+  a.answer([2]);await a.send();
+  assert.match(a.html(),/누적 3P/);
+  assert.match(a.body(),/해설 내용/);
+  assert.equal(a.el('toast').textContent,round===1?'북마크 복습 · +1P':'복습을 마쳤어요.');
+ }
+ await a.click('mark','book1/2');
+ assert.match(a.html(),/저장한 문항이 없어요/);
+ await a.jump('#literature');
+ assert.match(a.html(),/2 \/ 2문항/);
 });

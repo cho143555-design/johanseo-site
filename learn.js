@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+ bookmark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z',
  home:'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
  book:'M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15',
  test:'M8 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M8 3h8v4H8zM8 14l3 3 5-6',
@@ -58,9 +59,8 @@ const lv=()=>data.level;
 const waiting=()=>data.gifts.filter(g=>!g.delivered_at).length;
 const misses=i=>i.result?(i.remaining??i.result.total-i.result.correct):0;
 const nextLit=()=>{
- const rows=bookRows(),group=selectedBook===null?rows:rows.filter(i=>bookOf(i)===selectedBook);
- const pick=list=>list.find(i=>misses(i)>0)||list.find(i=>!i.result);
- return pick(group)||pick(rows);
+ const rows=bookRows();
+ return rows.find(i=>misses(i)>0)||rows.find(i=>!i.result&&drafts.has(i.id))||rows.find(i=>!i.result);
 };
 const litURL=i=>'#literature/'+encodeURIComponent(i.id);
 const practiceURL=i=>litURL(i)+(misses(i)?'/retry':'');
@@ -232,65 +232,198 @@ function gifts(){
  ${data.gifts.map(g=>`<div class="task"><span class="medallion">${person(g.level)}</span><div class="grow"><strong>Lv. ${g.level} 달성</strong><small>${day(g.earned_at)} 달성${g.delivered_at?' · '+day(g.delivered_at)+' 수령':''}</small></div><span class="tag ${g.delivered_at?'right':''}">${g.delivered_at?'수령 완료':'수령 대기'}</span></div>`).join('')||empty('gift','아직 받은 선물이 없어요','학습을 마치면 포인트가 쌓여요.')}
  </section>${literatureLink()}</div>`;
 }
-// Keep each graded set independent, but list paired rounds as one topic.
-
-// Books use stable display titles. Old submitted rounds remain reviewable,
-// but do not count towards mastery of the textbook questions.
-const bookNames=['문학개념어','문학개념어 체화서'];
-const bookOf=i=>bookNames.indexOf(i?.title?.split(' · ')[0]);
-const isBook=i=>bookOf(i)>=0;
-let selectedBook=null,reading=null;
-function bookRows(){
- const rows=data.literature.filter(isBook);
- return rows.length?rows:data.literature;
+// The original set ID and question number remain the grading keys. Interleave
+// both sources by topic and use the same order in the syllabus and reader.
+const isBook=i=>/^문학개념어(?: 체화서)? · /.test(i?.title||'');
+let reading=null;
+const oxOutline=[
+ ['시의 구성 요소','화자, 청자, 대상','대화, 독백, 말을 건네는 방식'],
+ ['강조법','반복','대비','점층'],
+ ['변화법','설의, 영탄','도치, 연쇄','역설, 반어'],
+ ['구체화','비유, 상징','이미지'],
+ ['시상 전개 방식','시상 전개 방식'],
+ ['세계 인식','상황','객관적 상관물'],
+ ['자아의 반응','극복','성찰','지향','비판, 연민, 공감, 기대'],
+ ['사건과 갈등','사건과 갈등'],
+ ['정서와 태도','정서와 태도, 의지','정서와 태도','지향, 성찰','비판, 체념 및 도피'],
+ ['시점','시점'],
+ ['제시 방식과 인물','제시 방식, 인물'],
+ ['문체와 표현','문체, 표현'],
+ ['구성과 배경','구성, 배경'],
+ ['극 문학과 시나리오','극, 시나리오','극 문학']
+];
+const oxIndexes=new WeakMap();
+function oxIndex(rows=data.literature){
+ if(oxIndexes.has(rows))return oxIndexes.get(rows);
+ const topics=new Map(),groups=[],titles=new Map();
+ for(const i of rows.filter(isBook)){
+  const topic=i.title.split(' · ')[2]||i.title;
+  if(!topics.has(topic))topics.set(topic,[]);
+  topics.get(topic).push(i);
+ }
+ function add(name,topicsInOrder){
+  const items=[];
+  const chapter=String(groups.length+1).padStart(2,'0');
+  for(const topic of topicsInOrder){
+   for(const i of topics.get(topic)||[]){
+    items.push(i);
+    titles.set(i.id,{topic,chapter,round:items.length+'회'});
+   }
+   topics.delete(topic);
+  }
+  if(items.length)groups.push({chapter,name,items});
+ }
+ for(const [name,...topicsInOrder] of oxOutline)add(name,topicsInOrder);
+ // Keep future topics visible before the outline is updated.
+ for(const topic of topics.keys())add(topic,[topic]);
+ const index={groups,titles,rows:groups.length?groups.flatMap(g=>g.items):rows};
+ oxIndexes.set(rows,index);
+ return index;
 }
+function bookRows(){return oxIndex().rows}
 function bookTitle(i){
- const [,chapter,topic,round]=i.title.split(' · ');
- return {chapter,topic,round};
+ return oxIndex().titles.get(i.id)||{topic:i.title.split(' · ')[2]||i.title,chapter:'',round:''};
 }
 function oxLibrary(){
- const books=bookRows(),archive=data.literature.filter(i=>!isBook(i)&&i.result);
- const focus=books.find(i=>drafts.has(i.id))||nextLit()||books[0];
- const which=selectedBook??bookOf(focus);
- const rows=books.filter(i=>bookOf(i)===which);
- const current=rows.find(i=>drafts.has(i.id))||rows.find(i=>misses(i))||rows.find(i=>!i.result);
- const wrong=rows.filter(i=>misses(i)>0);
- const groups=new Map();
- for(const i of rows){
-  const {chapter}=bookTitle(i);
-  if(!groups.has(chapter))groups.set(chapter,[]);
-  groups.get(chapter).push(i);
- }
+ const rows=bookRows(),archive=data.literature.filter(i=>!isBook(i)&&i.result);
+ const current=nextLit(),wrong=rows.filter(i=>misses(i)>0);
  function setLine(i,again=false){
-  const {topic,round}=bookTitle(i);
+  const {chapter,topic,round}=bookTitle(i);
   const action=again?'다시 풀기':i.result?'해설':drafts.has(i.id)?'이어 풀기':'풀기';
   return `<a class="task" href="${again?practiceURL(i):litURL(i)}"><span class="grow"><strong>${esc(topic)}</strong>
-   <small>${esc(round)} · ${again?'오답 '+misses(i)+'문항':i.result?'첫 풀이 '+i.result.correct+'/'+i.count+(misses(i)?' · 남은 오답 '+misses(i):' · 완료'):i.count+'문항'}</small></span>
+   <small>${again?chapter+'단원 · ':''}${esc(round)} · ${again?'오답 '+misses(i)+'문항':i.result?'첫 풀이 '+i.result.correct+'/'+i.count+(misses(i)?' · 남은 오답 '+misses(i):' · 완료'):i.count+'문항'}</small></span>
    <span class="trailing">${action}</span>${icon('next')}</a>`;
  }
- const chapterList=[...groups].map(([key,items])=>{
-  const topics=[...new Set(items.map(i=>bookTitle(i).topic))];
-  return `<details class="panel syllabus ox-chapter" ${items.includes(current)?'open':''}><summary><span>${esc(key)}</span>
-   <b>${esc(topics.join(' / '))}</b><small>${litProgress(items)}</small></summary>${items.map(i=>setLine(i)).join('')}</details>`;
- }).join('');
+ const list=oxIndex().groups.map(({chapter,name,items})=>
+  `<details class="panel syllabus ox-chapter" ${items.includes(current)?'open':''}><summary><span>${chapter}</span>
+   <b>${esc(name)}</b><small>${litProgress(items)}</small></summary>${items.map(i=>setLine(i)).join('')}</details>`).join('');
  const c=current&&bookTitle(current);
  return `<div class="narrow ox-library">
- <div class="line"><a class="i-btn" href="#home" aria-label="홈으로 이동">${icon('back')}</a><h1>문학 개념어 OX</h1></div>
- <div class="ox-books" role="group" aria-label="교재 선택">${bookNames.map((b,k)=>{
-  const list=books.filter(i=>bookOf(i)===k);
-  return list.length?`<button data-click="book" data-id="${k}" aria-pressed="${k===which}">${b}<small>${litProgress(list)}문항</small></button>`:'';
- }).join('')}</div>
+ <header><div class="line"><a class="i-btn" href="#home" aria-label="홈으로 이동">${icon('back')}</a><h1>문학 개념어 OX</h1></div>
+ <p class="ox-intro"><strong>평가원 기출문제</strong>로 공부하는 <strong>문학 개념어</strong></p></header>
  <section class="hero scenic practice">${land}${person(3,true)}
- <span class="level">${icon('book')} ${c?esc(c.chapter)+' · '+esc(c.round):'학습 완료'}</span>
+ <span class="level">${icon('book')} ${litProgress(rows)}문항</span>
  <h2>${current?esc(c.topic):'모두 맞혔어요'}</h2>
- ${current?`<a class="btn" href="${practiceURL(current)}">${misses(current)?'오답 다시 풀기':drafts.has(current.id)?'이어서 풀기':'시작하기'} ${icon('arrow')}</a>`:link('#me','내 성장 보기')}</section>
- <div class="row practice-note"><p class="fine">틀린 문항만 다시 풀 수 있어요.<br>세트마다 첫 제출에만 포인트가 쌓여요.</p>${link('#me','누적 '+data.xp+'P')}</div>
+ ${current?`<a class="btn" href="${practiceURL(current)}">${misses(current)?'오답 다시 풀기':drafts.has(current.id)?'이어서 풀기':esc(c.round)+' 시작하기'} ${icon('arrow')}</a>`:link('#me','내 성장 보기')}</section>
+ <a class="row ox-saved" href="#literature/bookmarks"><span class="line">${icon('bookmark')}북마크</span><span class="line">${data.bookmarks?.length||0}문항 ${icon('next')}</span></a>
  ${wrong.length?`<details class="panel syllabus"><summary>다시 풀 오답 · ${wrong.reduce((s,i)=>s+misses(i),0)}문항</summary>${wrong.map(i=>setLine(i,true)).join('')}</details>`:''}
- <section class="ox-chapters">${chapterList}</section>
+ <section class="ox-chapters">${list}</section>
  ${archive.length?`<details class="panel syllabus"><summary>이전 퀴즈 기록 · ${archive.length}세트</summary>${archive.map(i=>`<a class="task" href="${litURL(i)}"><span class="grow">${esc(i.title)}</span><small>${i.result.correct} / ${i.count}</small>${icon('next')}</a>`).join('')}</details>`:''}
  </div>`;
 }
-function openReader(i,packet,review){
+
+const markHome='#literature/bookmarks';
+const markURL=m=>markHome+'/'+encodeURIComponent(m.id)+'/'+m.number;
+const findMark=(id,n)=>data.bookmarks?.find(m=>m.id===id&&m.number===n);
+const markSet=m=>data.literature.find(i=>i.id===m.id);
+const seoulDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
+const todayMark=m=>m.reviewed_at&&seoulDate.format(new Date(m.reviewed_at))===seoulDate.format(new Date());
+function markButton(id,n){
+ const saved=!!findMark(id,n);
+ return `<button class="save-q" type="button" data-click="mark" data-id="${esc(id)}/${n}" aria-label="${n}번 문항 북마크" aria-pressed="${saved}">
+ ${icon('bookmark')}<span>${saved?'저장됨':'북마크'}</span></button>`;
+}
+function savedList(){
+ const rows=(data.bookmarks||[]).filter(m=>markSet(m));
+ const ready=rows.filter(m=>markSet(m).result);
+ const first=ready.find(m=>!todayMark(m))||ready[0];
+ const entries=rows.map(m=>{
+  const i=markSet(m),c=bookTitle(i);
+  const [label,...parts]=m.prompt.split('\n');
+  return `<div class="save-line"><a href="${i.result?markURL(m):litURL(i)}">
+  <small>${esc(c.topic)} · ${esc(c.round)} · ${esc(label)}</small>
+  <strong>${esc(parts.join(' '))}</strong>
+  <span>${i.result?todayMark(m)?'오늘 복습 완료 · 다시 풀기':'다시 풀기':'회차 먼저 풀기'} ${icon('next')}</span>
+  </a>${markButton(i.id,m.number)}</div>`;
+ }).join('');
+ return `<div class="narrow ox-library"><div class="line"><a class="i-btn" href="#literature" aria-label="문학 개념어 목록">${icon('back')}</a><h1>북마크</h1><span class="tag">${rows.length}문항</span></div>
+ ${first?`<a class="btn full" href="${markURL(first)}">북마크 복습하기 ${icon('arrow')}</a>`:''}
+ <section class="panel saved-list">${entries||empty('bookmark','저장한 문항이 없어요','풀면서 헷갈린 문항의 북마크를 눌러 두세요.')}</section>
+ <a href="#literature" class="btn soft full">문학 개념어 목록</a></div>`;
+}
+let saving=false;
+async function toggleMark(btn,key){
+ if(saving||loading)return flash('저장을 마치고 다시 시도해 주세요.');
+ const [id,num]=key.split('/'),number=Number(num),saved=!findMark(id,number);
+ const account=user;
+ saving=true;btn.disabled=true;
+ try{
+  const result=await call('lit_mark',{id,number,saved});
+  if(user!==account)return;
+  data.bookmarks=result.bookmarks;
+  const [,arg,active,position]=route();
+  if(route()[0]==='literature'&&arg==='bookmarks'&&!active)content.innerHTML=savedList();
+  else if(arg==='bookmarks'&&active===id&&Number(position)===number&&!saved){
+   history.replaceState(null,'',markHome);await render();
+  }else{
+   content.querySelectorAll?.('[data-click="mark"]').forEach(b=>{
+    if(b.dataset.id===key){
+     b.setAttribute('aria-pressed',String(saved));
+     b.querySelector('span').textContent=saved?'저장됨':'북마크';
+    }
+   });
+   if(route()[0]==='literature'&&!arg)content.innerHTML=literature();
+  }
+  flash(saved?'북마크에 저장했어요.':'북마크를 해제했어요.');
+ }catch(err){if(user===account)flash(err.message||'북마크를 저장하지 못했어요.')}
+ finally{if(user===account)saving=false;btn.disabled=false}
+}
+function markFrame(i,review){
+ const c=bookTitle(i);
+ return `<div class="narrow ox-reader"><div class="line crumb"><a class="i-btn" href="${markHome}" aria-label="북마크 목록">${icon('back')}</a><strong>북마크 복습 · ${esc(c.chapter)}단원 · ${esc(c.round)}</strong></div>
+ <h1>${esc(c.topic)}</h1>${review?`<a href="#me" class="panel progress-link">${progress()}</a>`:''}<div id="body"><p class="panel" role="status">문제를 불러오고 있어요.</p></div></div>`;
+}
+async function openMark(id,n,stamp){
+ const m=findMark(id,n),i=m&&markSet(m);
+ if(!i?.result){
+  history.replaceState(null,'',markHome);
+  content.innerHTML=savedList();
+  if(i)flash('해당 회차를 제출한 뒤 다시 풀 수 있어요.');
+  return;
+ }
+ content.innerHTML=markFrame(i,false);
+ const packet=await call('lit_book_open',{id,number:n,reader:'ox1'});
+ if(stamp!==version)return;
+ task={id,number:n,answers:[null],bookmark:true,revision:packet.revision};
+ openReader(i,packet,false,m);
+}
+function afterMark(m){
+ const ready=(data.bookmarks||[]).filter(x=>markSet(x)?.result);
+ const idx=ready.findIndex(x=>x.id===m.id&&x.number===m.number);
+ const more=ready.slice(idx+1);
+ const next=more.find(x=>!todayMark(x))||ready.slice(0,idx).find(x=>!todayMark(x))||more[0];
+ return next?`<a class="btn full" href="${markURL(next)}">다음 북마크 ${icon('next')}</a>`:
+  `<a class="btn full" href="${markHome}">북마크 목록 ${icon('next')}</a>`;
+}
+async function submitMark(){
+ if(loading||saving||!task?.bookmark)return;
+ const account=user,stamp=version,before=lv();
+ const {id,number,revision,answers}=task;
+ loading=true;
+ const buttons=$('body').querySelectorAll('button,input');
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  const result=await call('lit_book_submit',{id,number,pick:answers[0],revision,reader:'ox1'});
+  if(account!==user)return;
+  const {bookmark_result:packet,...fresh}=result;
+  data=dashboard(fresh);
+  if(stamp!==version)return;
+  task=null;
+  const i=markSet({id});
+  content.innerHTML=markFrame(i,true);
+  openReader(i,packet,true,{id,number});
+  $('pick-0').scrollIntoView?.({block:'center'});
+  if(lv()>before)showStage(lv(),true);
+  else flash(packet.credited?'북마크 복습 · +1P':'복습을 마쳤어요.');
+ }catch(err){
+  if(account===user&&stamp===version)flash(err.message||'복습 결과를 확인하지 못했어요.');
+ }finally{
+  if(user===account)loading=false;
+  buttons.forEach(b=>b.disabled=false);
+ }
+}
+
+function openReader(i,packet,review,bookmark=null){
  const {questions,plates}=packet;
  const chunks=[];
  questions.forEach((q,j)=>{
@@ -299,9 +432,8 @@ function openReader(i,packet,review){
   if(!chunks.length||chunks[chunks.length-1].id!==id)chunks.push({id,keys:q.sheet,indexes:[]});
   chunks[chunks.length-1].indexes.push(j);
  });
- selectedBook=bookOf(i);
  const index=review?0:Math.min(task.page||0,chunks.length-1);
- reading={i,questions,plates,chunks,review,index};
+ reading={i,questions,plates,chunks,review,index,bookmark};
  showPassage(index,false);
 }
 function platesHTML(keys,label,style){
@@ -317,7 +449,7 @@ function oxChoice(q,j){
  const [label,...lines]=q.prompt.split('\n');
  const ok=q.answer===q.picked;
  return `<fieldset class="ox-choice" id="pick-${j}"><legend class="sr">${esc(label)}</legend>
-  <div class="row"><span class="ox-index">${esc(label)}</span>${review?`<span class="tag ${ok?'right':'wrong'}">${ok?'정답':'오답'}</span>`:''}</div>
+  <div class="row"><span class="ox-index">${esc(label)}</span>${review?`<span class="tag ${ok?'right':'wrong'}">${ok?'정답':'오답'}</span>`:''}${markButton(reading.i.id,Number(q.number)||j+1)}</div>
   <p>${esc(lines.join('\n'))}</p>
   ${review?`<div class="ox-verdict">내 답 <b class="${ok?'right':'wrong'}">${esc(q.options[q.picked-1])}</b>정답 <b>${esc(q.options[q.answer-1])}</b></div>`:
   `<div class="ox-choices">${q.options.map((o,k)=>`<label><input type="radio" name="answer${j}" value="${k+1}" ${task.answers[j]===k+1?'checked':''} required><span>${esc(o)}</span></label>`).join('')}</div>`}
@@ -325,7 +457,7 @@ function oxChoice(q,j){
  </fieldset>`;
 }
 function showPassage(index,scroll=true){
- const {i,questions,chunks,review}=reading;
+ const {i,questions,chunks,review,bookmark}=reading;
  const current=chunks[index];
  if(!current)return;
  reading.index=index;
@@ -334,13 +466,13 @@ function showPassage(index,scroll=true){
  const form=review?'div':'form id="attempt" novalidate';
  const more=review&&q.concept?.length?`<details class="ox-concept"><summary>${esc(q.reference)}</summary><small>이미지를 누르면 교재 원문을 확대할 수 있어요.</small>${platesHTML(q.concept,q.reference,'ox-theory')}</details>`:'';
  const buttons=`<div class="ox-step">${index?`<button type="button" class="btn soft" data-click="passage" data-id="${index-1}">${icon('back')} 이전</button>`:''}
- ${!last?`<button type="button" class="btn" data-click="passage" data-id="${index+1}">다음 지문 ${icon('next')}</button>`:review?litContinue(i):`<button class="btn">제출하고 채점하기 ${icon('arrow')}</button>`}</div>`;
+ ${!last?`<button type="button" class="btn" data-click="passage" data-id="${index+1}">다음 지문 ${icon('next')}</button>`:bookmark?(review?afterMark(bookmark):`<button class="btn">채점하기 ${icon('check')}</button>`):review?litContinue(i):`<button class="btn">제출하고 채점하기 ${icon('arrow')}</button>`}</div>`;
  $('body').innerHTML=`<div class="ox-tools"><div class="row"><strong tabindex="-1" id="passageHeading">${review?'풀이와 해설':'지문'} ${index+1} / ${chunks.length}</strong>${review?'':`<small id="progress" aria-live="polite"></small>`}</div>
  <div class="ox-jumps" role="group" aria-label="지문 이동">${chunks.map((ch,k)=>`<button type="button" aria-label="${k+1}번째 지문" data-click="passage" data-id="${k}" aria-pressed="${k===index}" id="jump${k}" class="${review?(ch.indexes.some(j=>questions[j].picked!==questions[j].answer)?'wrong':'right'):''}">${k+1}</button>`).join('')}</div></div>
  <div class="ox-spread"><section class="panel ox-text"><div class="row"><strong>작품 읽기</strong><button type="button" class="link ox-hop" data-click="to-choices">문항으로 ↓</button><button type="button" class="link" data-click="expand-page">크게 보기 ${icon('next')}</button></div>
  ${platesHTML(current.keys,'지문','ox-source')}</section>
  <${form} class="panel ox-side"><button type="button" class="link ox-hop" data-click="to-passage">지문으로 ↑</button>${current.indexes.map(j=>oxChoice(questions[j],j)).join('')}${buttons}</${review?'div':'form'}></div>
- ${more}${review?`<a class="btn soft full" href="#literature">목록으로</a>`:''}`;
+ ${more}${review&&!bookmark?`<a class="btn soft full" href="#literature">목록으로</a>`:''}`;
  if(!review)updateCount();
  if(scroll){
   $('passageHeading').focus({preventScroll:true});
@@ -388,7 +520,7 @@ function literature(){
  <section class="hero scenic practice">${land}${person(3,true)}<span class="level">${icon('book')} ${litProgress()}문항 완료</span>
  <h2>${next?esc(next.title):rows.length?'모두 맞혔어요':'퀴즈 준비 중'}</h2>
  ${next?`<a class="btn" href="${practiceURL(next)}">${again?'오답 다시 풀기':done.length||drafts.has(next.id)?'이어서 풀기':'시작하기'} ${icon('arrow')}</a>`:link('#me','내 성장 보기')}</section>
- <div class="row practice-note"><p class="fine">맞힌 문제는 빠지고 오답만 다시 나와요.<br>세트마다 첫 제출에만 포인트가 쌓여요.</p>${link('#me','누적 '+data.xp+'P')}</div>
+ <div class="row practice-note"><p class="fine">맞힌 문제는 빠지고 오답만 다시 나와요.</p>${link('#me','누적 '+data.xp+'P')}</div>
  ${wrong.length?`<section class="panel syllabus">${panelTitle('다시 풀 오답',`<small>${wrong.reduce((n,i)=>n+misses(i),0)}문항</small>`)}
  ${wrong.map(i=>`<a class="task" href="${practiceURL(i)}"><span class="grow"><strong>${esc(i.title)}</strong><small>${i.basic?'기초':'적용'} · 오답 ${misses(i)}문항</small></span><span class="trailing">다시 풀기</span>${icon('next')}</a>`).join('')}</section>`:''}
  ${done.length?`<details class="panel syllabus"><summary>첫 풀이 기록과 해설 · ${done.length}세트</summary>
@@ -398,7 +530,7 @@ function literature(){
 function litTitle(i){
  if(isBook(i)){
   const c=bookTitle(i);
-  return `<div class="line crumb"><a class="i-btn" href="#literature" aria-label="문학 퀴즈 목록">${icon('back')}</a><strong>${bookNames[bookOf(i)]} · ${esc(c.chapter)} · ${esc(c.round)}</strong></div><h1>${esc(c.topic)}</h1>`;
+  return `<div class="line crumb"><a class="i-btn" href="#literature" aria-label="문학 퀴즈 목록">${icon('back')}</a><strong>문학 개념어 · ${esc(c.chapter)}단원 · ${esc(c.round)}</strong></div><h1>${esc(c.topic)}</h1>`;
  }
  return `<div class="line crumb"><a class="i-btn" aria-label="문학 퀴즈 목록" href="#literature">${icon('back')}</a><strong>문학 개념어 퀴즈</strong></div><h1>${esc(i.title)}</h1>`;
 }
@@ -411,13 +543,13 @@ function literatureHead(i){
  return litTitle(i)+(r?`<section class="panel lit-result"><p class="fine">첫 풀이${i.revision?misses(i)?' · 오답 '+misses(i)+'문항 남음':' · 복습 완료':''}</p>
  <div class="row"><h2>${r.total}문항 중 ${r.correct}개 정답</h2><span class="tag">${r.score}점</span></div>
  <a href="#me" class="progress-link">${progress()}</a>
- ${litContinue(i)}</section>`:`<p class="subtitle">${i.count}문항 · 첫 제출 시 포인트 적립</p>`);
+ ${litContinue(i)}</section>`:`<p class="subtitle">${i.count}문항</p>`);
 }
 function correction(i){
  const r=data.retry_result;
  if(!r||r.id!==i.id)return literature();
  return `<div class="narrow ${isBook(i)?'ox-reader':''}">${litTitle(i)}<section class="panel lit-result">
- <p class="fine">${misses(i)?'오답 '+misses(i)+'문항 남음':'복습 완료'} · 첫 점수와 포인트는 유지돼요.</p>
+ <p class="fine">${misses(i)?'오답 '+misses(i)+'문항 남음':'복습 완료'}</p>
  <h2>이번 복습 ${r.total}문항 중 ${r.correct}개 정답</h2>
  ${litContinue(i)}</section>
  ${isBook(i)?'<div id="body"></div>':r.questions.map((q,j)=>question(q,j,true)).join('')}
@@ -573,6 +705,10 @@ async function render(scroll=true){
  document.title=(pages[tab]||'홈')+' · 조한서 국어';
  try{
   if(page==='grading'||page==='ask')grading(page==='grading'?decodeURIComponentSafe(arg||''):'',page==='ask');
+  else if(page==='literature'&&arg==='bookmarks'){
+   if(mode)await openMark(mode,Number(route()[3]),stamp);
+   else content.innerHTML=savedList();
+  }
   else if(page==='literature'&&item&&mode==='retry')await retryDetail(item,stamp);
   else if(page==='literature'&&item&&mode==='correction'){content.innerHTML=correction(item);if(isBook(item)&&data.retry_result?.id===item.id)openReader(item,data.retry_result,true)}
   else if(item)await detail(item,stamp);
@@ -604,12 +740,12 @@ async function refresh(start=false){
 function change(account){
  version++;
  gradingHash='';refreshAfterGrade=false;
- reading=null;window.TextbookReader?.clear();selectedBook=null;user=account;data=null;task=null;loading=false;modal.close();modal.innerHTML='';drafts.clear();filter='all';selected=null;scoreGroup=null;series='test';
+ reading=null;saving=false;window.TextbookReader?.clear();user=account;data=null;task=null;loading=false;modal.close();modal.innerHTML='';drafts.clear();filter='all';selected=null;scoreGroup=null;series='test';
  content.hidden=!user;$('login').hidden=!!user;content.innerHTML='';$('toast').hidden=true;
  if(!user){
   $('nav').hidden=true;$('nav').innerHTML='';$('actions').innerHTML='<a class="link" href="/">홈페이지 '+icon('arrow')+'</a>';$('brand').href='/';
   if($('studentSessionName'))$('studentSessionName').placeholder='등록한 이름';
-  if(location.hash&&!/^#(?:literature|ask|grading(?:\/[^/]*)?)$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
+  if(location.hash&&!/^#(?:literature(?:\/bookmarks)?|ask|grading(?:\/[^/]*)?)$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
   document.title='학생 로그인 · 조한서 국어';return;
  }
  shell('home');
@@ -681,15 +817,16 @@ document.addEventListener('submit',e=>{
   return flash('아직 답하지 않은 문항이 있어요.');
  }
  if(!task||!task.answers.every(Boolean))return;
- if(loading)return flash('갱신을 마치고 다시 시도해 주세요.');
- confirmSubmit('제출할까요?',task.retry?'맞힌 문제는 복습에서 빠져요. 첫 점수와 포인트는 그대로예요.':'제출한 답은 수정할 수 없어요.','submit',task.id,'제출하기');
+ if(loading||saving)return flash('저장을 마치고 다시 시도해 주세요.');
+ if(task.bookmark)return submitMark();
+ confirmSubmit('제출할까요?',task.retry?'맞힌 문제는 복습에서 빠져요.':'제출한 답은 수정할 수 없어요.','submit',task.id,'제출하기');
 });
 modal.addEventListener('cancel',e=>{if(loading)e.preventDefault()});
 document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-click]');
  if(!btn||btn.disabled)return;
  const {click,id}=btn.dataset;
- if(click==='book'){selectedBook=Number(id);return render(false)}
+ if(click==='mark')return toggleMark(btn,id);
  if(click==='passage'&&reading)return showPassage(Number(id));
  if(click==='to-choices'&&reading){
   const first=content.querySelector('.ox-side .ox-hop');
@@ -707,6 +844,7 @@ document.addEventListener('click',e=>{
  }
  if(click==='logout')return StudentSession.logout();
  if(click==='close'){modal.close();modal.innerHTML='';return}
+ if(click==='refresh'&&saving)return flash('북마크를 저장하고 있어요.');
  if(click==='refresh'&&canLeave())return refresh();
  if(click==='filter'){filter=id;return render(false)}
  if(click==='series'){series=id;selected=null;return render(false)}

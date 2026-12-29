@@ -403,10 +403,6 @@ body:has(#gradeFrame) #nav{flex:none}
 
 /* Textbook library. A chapter stays compact even with many small rounds. */
 .ox-library{max-width:788px}
-.ox-books{display:flex;gap:6px;border-radius:20px;padding:5px;background:#e8eef7}
-.ox-books button{background:transparent;border:1px solid transparent;border-radius:16px;font-size:16px;flex:1;padding:12px 6px;font-weight:740;color:var(--muted)}
-.ox-books button[aria-pressed=true]{background:white;border-color:#d8e5f7;box-shadow:0 2px 6px #1e39550c;color:#194da7}
-.ox-books small{display:block;font-size:13px;margin-top:3px}
 .ox-library .practice h2{max-width:62%;font-size:clamp(22px,4.8vw,32px);margin:12px 0 18px;line-height:1.35}
 .ox-library .practice .portrait{right:3%;width:34%}
 .ox-chapters{display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
@@ -486,8 +482,6 @@ dialog:has(.ox-zoom) .dialog-top{margin-bottom:3px}
 @media(max-width:600px){
  .ox-library .practice{padding:18px;min-height:196px}
  .ox-library .practice .portrait{width:36%;right:1%}
- .ox-books button{font-size:15px}
- .ox-books small{font-size:12px}
  .ox-chapter.panel{padding:0 15px}
  .ox-chapter summary{gap:9px}
  .ox-chapter summary b{font-size:15px}
@@ -525,7 +519,6 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
 @supports not selector(:has(*)){
  .ox-chapter summary>*+*,.ox-choices label+label,.ox-jumps button+button,.ox-step>*+*,.ox-verdict b,.ox-tools small,.ox-zoom-tools button+button{margin-left:8px}
  .ox-chapter summary small{margin-right:8px}
- .ox-books button+button{margin-left:6px}
  .ox-side{position:static}
  .ox-tools .row{margin-bottom:8px}
 }
@@ -541,4 +534,48 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
  .ox-reader .ox-hop{display:flex;scroll-margin-top:96px;font-size:14px}
  .ox-reader .ox-side>.ox-hop{margin:-8px 0 5px auto}
  .ox-reader .ox-text .row{gap:6px}
+}
+.ox-library header>.line{margin-left:-10px;gap:2px}
+.ox-intro{margin:4px 0 0;color:var(--muted);font-size:clamp(15px,3.9vw,18px);line-height:1.6;letter-spacing:-.035em;text-wrap:balance}
+.ox-intro strong{font-weight:760;color:var(--deep)}
+.ox-library .ox-saved{color:var(--deep);font-weight:700;border:1px solid #d9e5f7;background:#edf4ff;border-radius:16px;min-height:60px;padding:12px 18px}
+.ox-saved .line:last-child{font-size:15px;color:#2754a2;gap:4px}
+.ox-saved .line:first-child .icon{height:21px;width:21px;fill:#ccdeff;stroke:#2855bb}
+.ox-saved .line:last-child .icon{height:18px;width:18px}
+.ox-library .ox-chapter summary span{min-width:22px}
+.ox-library .ox-chapter summary{min-height:65px}
+.ox-library .ox-chapter summary b{word-break:keep-all}
+.ox-library .ox-chapter .task{padding-left:clamp(0px,3vw,36px)}
+@media(max-width:420px){
+ .ox-library .ox-saved{padding:12px 14px}
+ .ox-library .ox-chapter .task{padding-left:0}
+ .ox-library .ox-chapter summary{min-height:60px}
+}
+
+/* Question bookmarks and individual reviews */
+.ox-choice>.row{gap:6px;flex-wrap:wrap}
+.ox-choice .ox-index{margin-right:auto}
+.save-q{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:44px;min-height:44px;padding:0 10px;border-radius:13px;color:#446087;font-size:14px;font-weight:660;white-space:nowrap}
+.save-q .icon{width:19px;height:19px}
+.save-q span{margin-left:5px}
+.save-q[aria-pressed=true]{color:var(--blue);background:#eaf2ff}
+.save-q[aria-pressed=true] .icon{fill:currentColor}
+.save-q:focus-visible,.save-line a:focus-visible{outline:3px solid #507cdb;outline-offset:1px}
+.saved-list{padding-top:5px;padding-bottom:5px}
+.save-line{display:flex;align-items:flex-start;justify-content:space-between}
+.save-line+.save-line{border-top:1px solid var(--line)}
+.save-line>a{display:grid;flex:1;min-width:0;gap:8px;padding:19px 12px 19px 0}
+.save-line strong{font-size:17px;font-weight:640;line-height:1.6}
+.save-line small{line-height:1.6;color:var(--muted)}
+.save-line a span{display:flex;align-items:center;color:var(--blue);font-size:14px;font-weight:670}
+.save-line a .icon{height:16px;width:16px;margin-left:3px}
+.save-line .save-q{margin-top:12px}
+@media(hover:hover){.save-q:hover{background:#e0ecff;color:#1e4db2}.save-line>a:hover strong{color:var(--blue)}}
+@media(max-width:520px){
+ .save-line .save-q span{display:none}
+ .save-line strong{font-size:16px}
+}
+@media(max-width:370px){
+ .save-q span{display:none}
+ .ox-choice .tag{padding:5px 7px}
 }
