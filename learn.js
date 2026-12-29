@@ -1,5 +1,10 @@
 (() => {
 'use strict';
+// Separate entry point, no session, network client or grading frame. Never
+// interpret query parameters or fragments on /app as permission to enter.
+const demoPage=/^\/app-demo(?:\.html)?\/?$/.test(location.pathname);
+const demo=demoPage && window.StudentExample;
+if(demoPage && !demo)return;
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
@@ -103,8 +108,12 @@ function message(title,body,extra=''){
  modal.showModal();
 }
 function shell(tab){
- $('brand').href='#home';
- $('actions').innerHTML=`<button aria-label="새로고침" class="i-btn" data-click="refresh">${icon('refresh')}</button>`;
+ if(demo){
+  $('actions').innerHTML='<a class="link" href="/">홈페이지</a><a class="link" href="/app">학생 로그인</a>';
+ }else{
+  $('brand').href='#home';
+  $('actions').innerHTML=`<button aria-label="새로고침" class="i-btn" data-click="refresh">${icon('refresh')}</button>`;
+ }
  $('nav').hidden=false;
  $('nav').innerHTML=Object.entries(pages).map(([k,label])=>`<a href="#${k}" ${tab===k?'aria-current="page"':''}>${icon(k)}${label}</a>`).join('');
 }
@@ -123,8 +132,8 @@ function home(){
  const shortcuts=[['book','과제','#book'],...(showAssessments?[['test','레벨테스트','#test'],['pen','복습 퀴즈','#quiz']]:[]),['star','문학 퀴즈','#literature'],['grade','과제 채점','#grading']];
  return `<h1 class="sr">학습 홈</h1><div class="home-grid">
  <div class="hero scenic">${land}${person(n,true)}<a class="level" href="#me">${icon('star')} Lv. ${n} ${icon('next')}</a>
- <h2>${esc(user.name)} 학생,<br>${todo.length?`<span>${todo.length}개</span> 남았어요`:'오늘도 반가워요'}</h2>
- <a href="${todo.length?toItem(todo[0]):nextLit()?'#literature':'#scores'}" class="btn">${todo.length?'학습 시작':nextLit()?'문학 퀴즈':'성적 보기'} ${icon('arrow')}</a></div>
+ <h2>${demo?(todo.length?'오늘의 과제':'과제 완료'):esc(user.name)+' 학생,'}<br>${todo.length?`<span>${todo.length}개</span> 남았어요`:demo?'잘했어요!':'오늘도 반가워요'}</h2>
+ <a href="${todo.length?toItem(todo[0]):nextLit()?'#literature':'#scores'}" class="btn">${todo.length?(demo?'과제 풀어보기':'학습 시작'):nextLit()?'문학 퀴즈':'성적 보기'} ${icon('arrow')}</a></div>
  <div class="shortcuts">${shortcuts.map(([k,label,url])=>`<a href="${url}"><span class="bubble">${icon(k)}</span>${label}</a>`).join('')}</div>
  <section class="panel pending">${panelTitle('할 일 <span class="count">'+todo.length+'</span>',link('#all','전체 보기'))}
  ${todo.slice(0,4).map(taskRow).join('')||empty('check','남은 학습이 없어요','다 풀었어요. 틀린 문제를 정리해 볼까요?')}</section>
@@ -212,14 +221,15 @@ function me(){
   return `<button type="button" data-click="stage" data-id="${k}" class="${k===n?'active':k>n?'future':''}" aria-label="Lv. ${k} ${name} ${k===n?'현재 레벨':k>n?'미리보기':'달성'}"><span>${person(k)}${k>n?icon('lock'):''}</span>Lv. ${k}</button>`;
  }).join('')}</div></section>
  <section class="panel links"><a href="#grading" class="row"><span class="line">${icon('grade')} 과제 채점</span>${icon('next')}</a>
- <button class="row" data-click="logout"><span class="line">${icon('leave')} 로그아웃</span>${icon('next')}</button></section></div>`;
+ ${demo?`<a class="row" href="/"><span class="line">${icon('leave')} 홈페이지로 돌아가기</span>${icon('next')}</a>`:
+ `<button class="row" data-click="logout"><span class="line">${icon('leave')} 로그아웃</span>${icon('next')}</button>`}</section></div>`;
 }
 function showStage(k,unlocked=false){
  if(!Number.isInteger(k)||k<1||k>stages.length)return;
  const n=lv(),preview=k>n;
  const label=unlocked?'레벨 업!':preview?'미리보기':k===n?'현재 레벨':'달성한 레벨';
  const art=`<div class="exhibit ${k===stages.length?'final':''}">${person(k)}<strong>Lv. ${k}</strong><h3>${stages[k-1].name}</h3>
- <p>${unlocked?'수업 시간에 선생님께 선물을 받으세요.':preview?'누적 '+data.thresholds[k-1]+'P에 만나요.':k===stages.length?'최고 레벨을 달성했어요.':label}</p></div>`;
+ <p>${unlocked?(demo?'체험용 레벨이 올랐어요. 실제 선물은 지급되지 않아요.':'수업 시간에 선생님께 선물을 받으세요.'):preview?'누적 '+data.thresholds[k-1]+'P에 만나요.':k===stages.length?'최고 레벨을 달성했어요.':label}</p></div>`;
  const nav=unlocked?`<div class="line buttons"><a class="btn soft" href="#gifts">선물 보기</a><button class="btn" data-click="close">결과 확인</button></div>`:
  `<div class="row stage-nav"><button class="i-btn" aria-label="이전 레벨" data-click="stage" data-id="${k-1}" ${k===1?'disabled':''}>${icon('back')}</button><small>${k} / ${stages.length}</small><button class="i-btn" aria-label="다음 레벨" data-click="stage" data-id="${k+1}" ${k===stages.length?'disabled':''}>${icon('next')}</button></div>`;
  message(unlocked?label:'백호 성장 앨범',art,nav);
@@ -302,7 +312,7 @@ function oxLibrary(){
  const c=current&&bookTitle(current);
  return `<div class="narrow ox-library">
  <header><div class="line"><a class="i-btn" href="#home" aria-label="홈으로 이동">${icon('back')}</a><h1>문학 개념어 OX</h1></div>
- <p class="ox-intro"><strong>평가원 기출문제</strong>로 공부하는 <strong>문학 개념어</strong></p></header>
+ <p class="ox-intro">${demo?'체험용 지문으로 문학 개념어를 익혀 보세요.':'<strong>평가원 기출문제</strong>로 공부하는 <strong>문학 개념어</strong>'}</p></header>
  <section class="hero scenic practice">${land}${person(3,true)}
  <span class="level">${icon('book')} ${litProgress(rows)}문항</span>
  <h2>${current?esc(c.topic):'모두 맞혔어요'}</h2>
@@ -366,7 +376,7 @@ async function toggleMark(btn,key){
    });
    if(route()[0]==='literature'&&!arg)content.innerHTML=literature();
   }
-  flash(saved?'북마크에 저장했어요.':'북마크를 해제했어요.');
+  flash(saved?(demo?'체험 중에만 북마크에 남아요.':'북마크에 저장했어요.'):'북마크를 해제했어요.');
  }catch(err){if(user===account)flash(err.message||'북마크를 저장하지 못했어요.')}
  finally{if(user===account)saving=false;btn.disabled=false}
 }
@@ -441,6 +451,7 @@ function openReader(i,packet,review,bookmark=null){
 function platesHTML(keys,label,style){
  return keys.map((key,j)=>{
   const p=reading.plates[key];
+  if(demo)return `<p class="example-text">${esc(p?.text)}</p>`;
   if(!p||!/^data:image\/(png|webp);base64,/.test(p.src))throw new Error('교재를 다시 불러와 주세요.');
   return `<button class="ox-paper ${style}" style="--plate-width:${Math.max(290,Math.round(p.w*.74))}px" type="button" data-click="enlarge" data-id="${esc(key)}" aria-label="${esc(label)} ${j+1}번째 이미지 확대">
   <img src="${p.src}" alt="${esc(label)} ${j+1}" width="${Number(p.w)}" height="${Number(p.h)}" decoding="async"></button>`;
@@ -485,6 +496,7 @@ function showPassage(index,scroll=true){
 function zoomPlates(keys){
  const imgs=keys.map(k=>reading.plates[k]).filter(Boolean);
  if(!imgs.length)return;
+ if(demo)return message('지문 크게 보기',imgs.map(p=>`<p class="example-text example-enlarged">${esc(p.text)}</p>`).join(''));
  message('교재 크게 보기',`<div class="ox-zoom-tools"><button class="btn soft" data-click="zoom" data-id="-1" aria-label="축소">−</button>
  <button class="link" data-click="zoom" data-id="0">너비 맞춤</button><button class="btn soft" data-click="zoom" data-id="1" aria-label="확대">＋</button></div>
  <div class="ox-zoom" tabindex="0"><div id="zoomPaper" style="width:150%">${imgs.map(p=>`<img alt="교재 원문" src="${p.src}" width="${p.w}" height="${p.h}">`).join('')}</div></div>`);
@@ -608,7 +620,8 @@ async function detail(i,stamp){
  ${r?`<section class="panel"><div class="row"><h2>채점 결과</h2>${i.kind!=='offline'&&r.correct!=null&&r.total?`<small>${r.total}문항 중 ${r.correct}개 정답</small>`:''}</div>${stats(i)}<a href="#scores" class="link">성적 변화 보기 ${icon('next')}</a></section>`:''}`;
  content.innerHTML=`<div class="narrow ${lit&&isBook(i)?'ox-reader':''}">${head}<div id="body"></div></div>`;
  if(i.kind==='offline'){if(!r)$('body').innerHTML='<p class="panel">선생님이 성적을 입력하면 여기에서 확인할 수 있어요.</p>';return}
- if(i.kind==='homework'){
+ if(demo && i.summary)return;
+ if(i.kind==='homework'&&!demo){
   const url='#grading/'+encodeURIComponent(i.set_code);
   $('body').innerHTML=`<a class="btn full" href="${url}">${r?'과제 다시 열기':'답안 입력'} ${icon('arrow')}</a>`;return;
  }
@@ -684,8 +697,12 @@ window.addEventListener('message',async e=>{
   }catch{if(user===owner)flash('성적 화면에서 새로고침해 주세요.')}
  }
 });
-const call=(action,body={})=>LearnAPI.call(action,body);
+const call=(action,body={})=>demo?demo.call(action,body):LearnAPI.call(action,body);
 function problem(err){
+ if(demo){
+  content.innerHTML=`<section class="panel narrow"><h2>예시를 열지 못했어요</h2><button class="btn" data-click="restart">처음부터 다시 보기</button></section>`;
+  return;
+ }
  content.innerHTML=`<section class="panel narrow"><h2>불러오지 못했어요</h2><p class="subtitle">${esc(err.message||'잠시 후 다시 시도해 주세요.')}</p><div class="line"><button class="btn" data-click="refresh">다시 시도</button><button class="btn soft" data-click="logout">로그아웃</button></div></section>`;
 }
 async function render(scroll=true){
@@ -695,6 +712,9 @@ async function render(scroll=true){
  if(!user||!data)return;
  modal.close();
  if(!showAssessments&&['test','quiz'].includes(route()[0]))history.replaceState(null,'','#home');
+ if(demo&&['grading','ask'].includes(route()[0])){
+  history.replaceState(null,'',route()[0]==='grading'?'#item/practice':'#home');
+ }
  const [page,arg,mode]=route();
  gradingHash='';
  task=null;
@@ -705,9 +725,9 @@ async function render(scroll=true){
  if(item?.result&&page!=='literature')followScore(item);
  else if(page==='home'||!page){selected=null;followScore(ordered()[0])}
  else if(page!=='scores')selected=null;
- document.title=(pages[tab]||'홈')+' · 조한서 국어';
+ document.title=(pages[tab]||'홈')+(demo?' · 학생 앱 체험':'')+' · 조한서 국어';
  try{
-  if(page==='grading'||page==='ask')grading(page==='grading'?decodeURIComponentSafe(arg||''):'',page==='ask');
+  if(!demo&&(page==='grading'||page==='ask'))grading(page==='grading'?decodeURIComponentSafe(arg||''):'',page==='ask');
   else if(page==='literature'&&arg==='bookmarks'){
    if(mode)await openMark(mode,Number(route()[3]),stamp);
    else content.innerHTML=savedList();
@@ -744,7 +764,7 @@ function change(account){
  version++;
  gradingHash='';refreshAfterGrade=false;
  reading=null;saving=false;window.TextbookReader?.clear();user=account;data=null;task=null;loading=false;modal.close();modal.innerHTML='';drafts.clear();filter='all';selected=null;scoreGroup=null;series='book';
- content.hidden=!user;$('login').hidden=!!user;content.innerHTML='';$('toast').hidden=true;
+ content.hidden=!user;if(!demo)$('login').hidden=!!user;content.innerHTML='';$('toast').hidden=true;
  if(!user){
   $('nav').hidden=true;$('nav').innerHTML='';$('actions').innerHTML='<a class="link" href="/">홈페이지 '+icon('arrow')+'</a>';$('brand').href='/';
   if($('studentSessionName'))$('studentSessionName').placeholder='등록한 이름';
@@ -777,7 +797,7 @@ async function transact(id){
   await render(stamp===version);
   if(user!==account||version!==stamp+1)return;
   const earned=data.xp-xp;
-  if(retry)flash('복습 결과를 저장했어요.');
+  if(retry)flash(demo?'오답 복습을 마쳤어요.':'복습 결과를 저장했어요.');
   else if(lv()>before)showStage(lv(),true);
   else flash(earned>0?'학습 완료 · +'+earned+'P':'제출이 완료됐어요.');
  }catch(e){
@@ -822,7 +842,7 @@ document.addEventListener('submit',e=>{
  if(!task||!task.answers.every(Boolean))return;
  if(loading||saving)return flash('저장을 마치고 다시 시도해 주세요.');
  if(task.bookmark)return submitMark();
- confirmSubmit('제출할까요?',task.retry?'맞힌 문제는 복습에서 빠져요.':'제출한 답은 수정할 수 없어요.','submit',task.id,'제출하기');
+ confirmSubmit(demo?'채점해 볼까요?':'제출할까요?',demo?'체험용 답안은 선생님께 전송되지 않아요.':task.retry?'맞힌 문제는 복습에서 빠져요.':'제출한 답은 수정할 수 없어요.','submit',task.id,demo?'채점하기':'제출하기');
 });
 modal.addEventListener('cancel',e=>{if(loading)e.preventDefault()});
 document.addEventListener('click',e=>{
@@ -845,6 +865,11 @@ document.addEventListener('click',e=>{
   el.style.width=(Number(id)?Math.max(100,Math.min(400,n+50*Number(id))):100)+'%';
   return;
  }
+ if(demo && (click==='restart'||click==='logout')){
+  history.replaceState(null,'',location.pathname);
+  location.reload();
+  return;
+ }
  if(click==='logout')return StudentSession.logout();
  if(click==='close'){modal.close();modal.innerHTML='';return}
  if(click==='refresh'&&saving)return flash('북마크를 저장하고 있어요.');
@@ -856,5 +881,6 @@ document.addEventListener('click',e=>{
  if(click==='stage')return showStage(Number(id));
  if(click==='submit')return transact(id);
 });
-StudentSession.mount({required:true,onChange:change});
+if(demo)change(demo.profile);
+else StudentSession.mount({required:true,onChange:change});
 })();

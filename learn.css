@@ -579,3 +579,33 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
  .save-q span{display:none}
  .ox-choice .tag{padding:5px 7px}
 }
+
+/* Visitors can open the sandbox without affecting a student login. */
+.signin .tour-entry{margin-top:16px;font-size:15px;gap:6px;border-radius:14px;padding-inline:10px}
+.signin .tour-entry:hover{background:#deebff}
+.tour-info{background:#e6efff;color:#274772;font-size:14px}
+.tour-info .shell{display:flex;align-items:center;gap:12px;min-height:44px}
+.tour-info strong,.tour-info button{color:#194aaa;font-weight:750;white-space:nowrap}
+.tour-info button{min-height:44px;margin-left:auto;text-decoration:underline;text-underline-offset:3px}
+.tour .bar .link{padding-inline:12px}
+.tour .bar .link:last-child{background:var(--ice);border-radius:12px}
+.tour .example-text{font-weight:500;margin:0;padding:4px 6px;white-space:pre-line;line-height:1.85;letter-spacing:-.018em}
+.tour .ox-text .example-text{font-size:18px;padding:16px 12px 24px}
+.tour .ox-choice .example-text{font-size:16px;padding:0}
+.tour .example-enlarged{font-size:clamp(21px,4vw,28px);padding:24px 0;font-weight:550}
+.tour :is(#passageHeading,.ox-hop,.ox-choice,.q){scroll-margin-top:140px}
+@media(max-width:780px){
+ .tour-info{font-size:13px}
+ .tour-info .shell{gap:9px}
+ .tour .bar .link{font-size:13px;padding-inline:9px}
+ .tour-info .shell>span>span{display:block}
+ .tour-info .shell{padding-block:3px}
+ .tour .ox-text .example-text{font-size:17px}
+}
+@media(max-width:360px){
+ .tour .brand{font-size:18px}
+ .tour .bar{gap:4px}
+ .tour .bar .link{padding-inline:6px}
+ .tour-info .shell{gap:7px}
+ .tour-info{font-size:12px}
+}

@@ -297,6 +297,45 @@ footer .brand{font-size:21px}
  .student-links{justify-content:space-between;gap:0 7px}
  .courses article>p,#subjects p{font-size:15px}
 }
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+.hero-actions .btn{min-height:68px;gap:22px;border-radius:12px;line-height:1.32}
+.hero-actions .app-tour{gap:12px;padding:8px 18px 8px 12px;background:#e9f2ff;color:#112952;font-size:19px;letter-spacing:-.035em}
+.app-tour::before{content:"";width:52px;aspect-ratio:1;flex:none;background:url('/brand/scholar-3.webp') center/contain no-repeat}
+.app-tour span{display:grid;gap:2px}
+.app-tour small{color:#3659a2;font-size:13px;font-weight:600;letter-spacing:-.01em}
+.hero-actions .app-tour:hover{background:white;color:#173e8b}
+.hero-actions .app-tour svg{margin-left:6px}
+.hero-actions .btn:not(.app-tour){border:1px solid #8699b9;background:transparent;color:#fff}
+.hero-actions .btn:not(.app-tour):hover{background:#2c405e}
+/* Keep the action row on the dark side of the portrait at tablet widths. */
+@media(min-width:696px) and (max-width:1140px){
+ .fold-edge{width:43%}
+ #credentials{max-width:calc(100% - 24px)}
+}
+@media(max-width:1010px){
+ .hero-actions{gap:9px}
+ .hero-actions .btn{min-height:60px;gap:9px;font-size:15px;padding-inline:14px}
+ .hero-actions .app-tour{gap:6px;padding:6px 11px 6px 8px;font-size:16px}
+ .app-tour::before{width:42px}
+ .app-tour small{font-size:12px}
+ .hero-actions .app-tour svg{margin-left:1px}
+}
+@media(max-width:695px){
+ .hero-actions{display:grid;grid-template-columns:1.75fr 1fr;gap:10px}
+ .hero-actions .btn{width:100%;min-height:64px;justify-content:center}
+ .hero-actions .btn:not(.app-tour){border-color:var(--night);background:var(--night);padding-inline:6px}
+ .hero-actions .app-tour{background:#e7efff;border:1px solid #ccdaf8}
+ .hero-actions .app-tour:hover{background:#dbe8ff}
+}
+@media(max-width:390px),(min-width:696px) and (max-width:800px){
+ .hero-actions .app-tour svg{display:none}
+ .hero-actions .app-tour{padding-inline:6px 10px;font-size:15px}
+ .hero-actions .btn:not(.app-tour){gap:6px;font-size:14px}
+}
+@media(max-width:340px){
+ .app-tour::before{width:34px}
+ .hero-actions{gap:6px}
+}
 @media(forced-colors:active){
  .fold-edge{display:none}
  .btn{border:1px solid ButtonText}
