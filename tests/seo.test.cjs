@@ -29,6 +29,18 @@ test('Home remains region-neutral and links to both static guides', () => {
   assert.match(htmlFor('/seoryeong'), /학생 앱의 연습 문항/);
 });
 
+test('Seosan uses the home portrait and provides both actions above the courses', () => {
+  const page = htmlFor('/seosan');
+  const hero = page.split('<section class="hero"')[1].split('</section>')[0];
+  assert.match(page, /href="\/home\.css[?"]/);
+  assert.match(hero, /class="fold-edge"/);
+  assert.match(hero, /<h1[^>]*>중·고등<br>내신·수능 국어<\/h1>/);
+  assert.match(hero, /href="\/app-demo"/);
+  assert.match(hero, /href="https:\/\/pf\.kakao\.com\/[^"]+\/chat"/);
+  assert.match(page, /<nav[^>]*>[\s\S]*?href="\/app"/);
+  assert.match(page, /<section id="school"[\s\S]*?href="\/seoryeong"/);
+});
+
 test('Canonical URLs, sharing tags and JSON-LD point at each public page', () => {
   const titles = new Set();
   for(const slug of ['/', ...guides]) {
