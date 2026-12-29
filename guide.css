@@ -11,7 +11,7 @@ header .bar{border-bottom:1px solid #ffffff20}
 .sheet::before{content:"";position:absolute;z-index:-1;inset:-6px 14px auto;height:6px;background:#b9ccec;border-radius:3px 3px 0 0}
 .sheet h2{display:flex;gap:14px;justify-content:space-between;align-items:center;font-size:15px;font-weight:630;letter-spacing:-.025em;color:var(--muted);border-bottom:1.5px solid var(--ink);padding-bottom:13px}
 .sheet h2 span{font-weight:760;color:var(--accent)}
-.sheet blockquote{font:600 clamp(18px,1.5vw,22px)/1.82 "KoPubWorldBatang","Noto Serif KR",Batang,serif;letter-spacing:-.035em;border-bottom:1px solid var(--line);padding:24px 0}
+.sheet blockquote{border-left:0;font:600 clamp(18px,1.5vw,22px)/1.82 "KoPubWorldBatang","Noto Serif KR",Batang,serif;letter-spacing:-.035em;border-bottom:1px solid var(--line);padding:24px 0}
 fieldset{margin:22px 0 0;padding:0;border:none;min-width:0;display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
 legend{font-size:17px;font-weight:650;line-height:1.56;padding:0;margin:0 0 16px;width:100%}
 .sheet label{background:#f4f7fc;color:#293d65;cursor:pointer;display:grid;min-height:46px;place-items:center;border:1px solid #d3ddea;border-radius:5px;font-weight:650;touch-action:manipulation}
