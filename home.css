@@ -334,3 +334,9 @@ footer .brand{font-size:21px}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(prefers-reduced-motion:reduce){a{transition:none}}
+
+/* Regional guides, separate from the main course overview. */
+.guide-links{border-top:1px solid var(--line);padding-block:16px;justify-content:flex-start;column-gap:clamp(24px,5vw,72px);row-gap:0;flex-wrap:wrap;color:var(--text)}
+.guide-links a{gap:12px}
+.guide-links svg{color:var(--accent)}
+@media(max-width:520px){.guide-links{display:grid;grid-template-columns:1fr;padding-block:10px;font-size:16px}.guide-links a{justify-content:space-between;min-height:50px}}

@@ -56,7 +56,7 @@
     }
     structured.textContent = JSON.stringify(item ? {
       '@context':'https://schema.org', '@type':'Article', headline:item.title, url, inLanguage:'ko',
-      author:{'@type':'Person', name:'조한서',url:origin + '/'}, articleSection:item.category, description:item.excerpt
+      author:{'@type':'Person', '@id':origin + '/#teacher', name:'조한서',url:origin + '/'}, articleSection:item.category, description:item.excerpt
     } : {
       '@context':'https://schema.org', '@type':'ItemList', name:'수능 국어 칼럼', url,
       itemListElement:model.items.map((x,i) => ({'@type':'ListItem', position:i+1, name:x.title,url:origin+x.href}))

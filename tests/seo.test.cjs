@@ -1,0 +1,53 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+const columns = require('../column-model.js');
+const root = 'https://johanseo.com';
+const home = read('index.html');
+const guides = ['/seosan', '/seoryeong'];
+const htmlFor = slug => slug === '/' ? home : read(slug.slice(1) + '.html');
+
+test('Home remains region-neutral and links to both static guides', () => {
+  const front = home.split('<section id="curriculum"')[0];
+  assert.doesNotMatch(front, /서산|서령고|루틴하이/);
+  for (const slug of guides) assert.ok(home.includes('href="' + slug + '"'));
+  assert.match(htmlFor('/seosan'), /서산 루틴하이입시학원 출강 예정/);
+  assert.match(htmlFor('/seoryeong'), /학생 앱의 연습 문항/);
+});
+
+test('Canonical URLs, sharing tags and JSON-LD point at each public page', () => {
+  const titles = new Set();
+  for(const slug of ['/', ...guides]) {
+    const page = htmlFor(slug);
+    const url = root + slug;
+    assert.ok(page.includes('<link rel="canonical" href="' + url + '">'));
+    assert.ok(page.includes('<meta property="og:url" content="' + url + '">'));
+    assert.doesNotMatch(page, /noindex/);
+    assert.equal((page.match(/<h1\b/g) || []).length, 1);
+    const title = page.match(/<title>(.*?)<\/title>/)[1];
+    titles.add(title);
+    const graph = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])['@graph'];
+    assert.ok(graph.some(x => x['@type']==='WebPage' && x.url===url && x.name===title));
+    assert.ok(graph.some(x => x['@id']===root+'/#teacher' && x.name==='조한서'));
+    const ids = Array.from(page.matchAll(/\sid="([^"]+)"/g), m=>m[1]);
+    assert.equal(ids.length, new Set(ids).size);
+    for (const [,id] of page.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
+    if (slug==='/') continue;
+    assert.equal((page.match(/type="radio"/g)||[]).length, 2);
+    assert.equal((page.match(/class="sr-only correct"/g)||[]).length, 1);
+    assert.doesNotMatch(page, /<form\b|<script src=|과외 모집|수강 신청/);
+    assert.ok(page.includes('href="'+guides.find(x=>x!==slug)+'"'));
+  }
+  assert.equal(titles.size, 3);
+});
+
+test('Public sitemap covers all bundled columns and guides without private app routes', () => {
+  const actual = Array.from(read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g),m=>m[1]);
+  const articles = Array.from(read('columns.html').matchAll(/<summary>\s*<span class="num">(\d+)<\/span>/g), m=>columns.legacy('#article-'+Number(m[1])));
+  assert.ok(articles.length>0);
+  assert.deepEqual(actual.sort(), ['/',...guides,'/columns',...articles].map(p=>root+p).sort());
+  assert.ok(read('robots.txt').includes('Sitemap: '+root+'/sitemap.xml'));
+  for (const p of guides) for(const [,href] of htmlFor(p).matchAll(/href="(\/columns\?read=[^"]+)"/g)) assert.ok(actual.includes(root+href));
+});
