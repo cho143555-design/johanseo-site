@@ -26,7 +26,14 @@ test('Home remains region-neutral and links to both static guides', () => {
   assert.doesNotMatch(intro, /EBS 연계|2026학년도 수능 국어/);
   assert.match(csat, /2026학년도 수능 국어/);
   assert.match(csat, /EBS 연계/);
-  assert.match(htmlFor('/seoryeong'), /학생 앱의 연습 문항/);
+});
+
+test('The school guide starts with the study plan, without a sample lesson or answer controls', () => {
+  const page = htmlFor('/seoryeong');
+  assert.match(page, /<section\b[^>]*aria-labelledby="prep"/);
+  assert.match(page, /href="\/#credentials"/);
+  assert.doesNotMatch(page, /버스 창|정류장|문학 예시|연습 문항|화자와 대상|aria-labelledby="(?:lesson|practice)"|<fieldset/);
+  assert.doesNotMatch(read('guide.css'), /\.sheet\b|\.feedback\b|input:checked|fieldset/);
 });
 
 test('Seosan uses the home portrait and provides both actions above the courses', () => {
@@ -35,7 +42,7 @@ test('Seosan uses the home portrait and provides both actions above the courses'
   assert.match(page, /href="\/home\.css[?"]/);
   assert.match(hero, /class="fold-edge"/);
   assert.match(hero, /<h1[^>]*>중·고등<br>내신·수능 국어<\/h1>/);
-  assert.match(hero, /href="\/app-demo"/);
+  assert.match(hero, /href="\/app#literature"><span>문학 문제 풀기<\/span>/);
   assert.match(hero, /href="https:\/\/pf\.kakao\.com\/[^"]+\/chat"/);
   assert.match(page, /<nav[^>]*>[\s\S]*?href="\/app"/);
   assert.match(page, /<section id="school"[\s\S]*?href="\/seoryeong"/);
@@ -59,13 +66,9 @@ test('Canonical URLs, sharing tags and JSON-LD point at each public page', () =>
     assert.equal(ids.length, new Set(ids).size);
     for (const [,id] of page.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
     if (slug==='/') continue;
-    if (slug === '/seoryeong') {
-      assert.equal((page.match(/type="radio"/g)||[]).length, 2);
-      assert.equal((page.match(/class="sr-only correct"/g)||[]).length, 1);
-    } else {
-      assert.doesNotMatch(page, /독서 수업 예시|승객의 대기 시간|type="radio"/);
-      assert.match(page, /href="\/columns\?read=/);
-    }
+    assert.match(page, /href="\/app#literature">(?:<span>)?문학 문제 풀기/);
+    assert.doesNotMatch(page, /\/app-demo|학생 페이지 둘러보기|수업 예시|승객의 대기 시간|type="radio"/);
+    if (slug === '/seosan') assert.match(page, /href="\/columns\?read=/);
     assert.doesNotMatch(page, /<form\b|<script src=|과외 모집|수강 신청/);
     assert.ok(page.includes('href="'+guides.find(x=>x!==slug)+'"'));
   }

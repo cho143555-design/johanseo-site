@@ -47,7 +47,7 @@ header nav a[href^="#"] span{margin-left:.24em}
 
 #manage .sub span{white-space:nowrap}
 #manage .sub{max-width:34em;text-wrap:pretty}
-.tour{margin-top:12px}
+#manage .read{margin-top:12px}
 
 footer{padding-block:0 12px}
 footer .back{margin-right:0}

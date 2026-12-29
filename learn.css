@@ -588,29 +588,15 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
  .ox-choice .tag{padding:5px 7px}
 }
 
-/* Visitors can open the sandbox without affecting a student login. */
-.signin .tour-entry{margin-top:16px;font-size:15px;gap:6px;border-radius:14px;padding-inline:10px}
-.signin .tour-entry:hover{background:#deebff}
-.tour-info{background:#e6efff;color:#274772;font-size:14px}
-.tour-info .shell{display:flex;align-items:center;gap:12px;min-height:44px}
-.tour-info strong,.tour-info button{color:#194aaa;font-weight:750;white-space:nowrap}
-.tour-info button{min-height:44px;margin-left:auto;text-decoration:underline;text-underline-offset:3px}
-.tour .bar .link{padding-inline:12px}
-.tour .bar .link:last-child{background:var(--ice);border-radius:12px}
-.tour :is(#passageHeading,.ox-hop,.ox-choice,.q){scroll-margin-top:140px}
+.signin .practice-entry{margin-top:16px;font-size:15px;gap:6px;border-radius:14px;padding-inline:10px}
+.signin .practice-entry:hover{background:#deebff}
+.bar .practice-login{padding-inline:16px;border-radius:12px;background:var(--ice);white-space:nowrap}
+.practice-hint{color:var(--muted);font-size:14px;line-height:1.6;margin:12px 0 20px;text-align:center;word-break:keep-all}
+.practice-summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:16px;margin-bottom:12px}
+.practice-summary strong{color:var(--deep)}
 @media(max-width:780px){
- .tour-info{font-size:13px}
- .tour-info .shell{gap:9px}
- .tour .bar .link{font-size:13px;padding-inline:9px}
- .tour-info .shell>span>span{display:block}
- .tour-info .shell{padding-block:3px}
-}
-@media(max-width:360px){
- .tour .brand{font-size:18px}
- .tour .bar{gap:4px}
- .tour .bar .link{padding-inline:6px}
- .tour-info .shell{gap:7px}
- .tour-info{font-size:12px}
+ body:has(#nav[hidden]) #screen{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+ .practice-hint{font-size:13px}
 }
 
 /* Subset for Old Hangul syllable shaping, requested only when used. See old-ko-OFL.txt. */
@@ -629,3 +615,5 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
 .ox-defs b{color:#1e477e;font-weight:750;margin-right:.3em}
 .ox-byline .ox-defs{margin-left:0;text-align:left}
 @media(hover:hover){.ox-gloss-row:hover .ox-term,.ox-gloss-all:hover{color:#184c9d;background:#e6f0ff}}
+
+#attempt[aria-busy=true]{pointer-events:none;opacity:.65}

@@ -43,10 +43,10 @@ function literatureAPI(){
   return {...dashboard(),retry_result:{questions,correct:questions.length-remaining.length,total:questions.length}};
  };
 }
-async function app(hash,call=literatureAPI(),{search='',account={id:'account',name:'연습'}}={}){
+async function app(hash,call=literatureAPI(),{search='',practice,account={id:'account',name:'연습'}}={}){
  const nodes=new Map(), events={};
  function el(id){
-  if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',close(){this.open=false},showModal(){this.open=true},querySelectorAll(){return []},focus(){},addEventListener(){},insertAdjacentHTML(){}});
+  if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',close(){this.open=false},showModal(){this.open=true},querySelectorAll(){return []},focus(){},setAttribute(){},removeAttribute(){},addEventListener(){},insertAdjacentHTML(){}});
   return nodes.get(id);
  }
  const location={hash,search,pathname:'/app'},listen=(name,f)=>events[name]=f;
@@ -57,7 +57,7 @@ async function app(hash,call=literatureAPI(),{search='',account={id:'account',na
  const document={getElementById:el,addEventListener:listen,body:{classList:{add(){}}}};
  let session;
  vm.runInNewContext(js,{window:{addEventListener:listen,scrollTo(){},history},document,location,history,URLSearchParams,Intl,
-   LearnAPI:{call},StudentSession:{mount(opts){session=opts;opts.onChange(account)},logout:()=>session.onChange(null)},setTimeout:()=>0,clearTimeout(){}});
+   LearnAPI:{call,practice},StudentSession:{mount(opts){session=opts;opts.onChange(account)},logout:()=>session.onChange(null)},setTimeout:()=>0,clearTimeout(){}});
  await tick();
  return {
   el,location,session,
@@ -69,19 +69,20 @@ async function app(hash,call=literatureAPI(),{search='',account={id:'account',na
   send:()=>events.submit({preventDefault(){},target:{id:'attempt'}})
  };
 }
-test('Signed-out student routes including old demo links wait for verified login',async()=>{
- for(const [search,hash] of [['','#literature'],['?demo=1','#literature'],['?demo=1&preview=1','#me'],['?demo=1','#literature/warmup/retry']]){
+test('Private student routes remain protected, regardless of preview query parameters',async()=>{
+ for(const [search,hash] of [['','#literature/bookmarks'],['?demo=1','#grading'],['?demo=1&preview=1','#me'],['?demo=1','#literature/warmup/retry']]){
   const calls=[],api=literatureAPI();
   const a=await app(hash,(action,body)=>{calls.push(action);return api(action,body)},{search,account:null});
   assert.equal(a.session?.required,true);
   assert.equal(a.el('login').hidden,false);
   assert.equal(a.el('content').hidden,true);
   assert.equal(a.el('nav').hidden,true);
-  for(const dest of ['#home','#me','#literature/warmup','#literature']){
+  for(const dest of ['#home','#me','#literature/warmup','#ask','#scores','#book','#literature/bookmarks']){
    await a.jump(dest);
    assert.equal(a.html(),'');
   }
   assert.deepEqual(calls,[]);
+  await a.jump('#login-literature');
   await a.signIn({id:'first',name:'학생 하나'});
   assert.deepEqual(calls,['dashboard']);
   assert.match(a.html(),/비유와 감각적 심상/);
@@ -476,4 +477,80 @@ test('The student greeting uses the signed-in name and gives pending homework pr
  const b=await app('#home',async()=>d);
  assert.match(b.html(),/1개<\/span> 남았어요/);
  assert.doesNotMatch(b.html(),/국어 1등급을 향하여!/);
+});
+
+function publicBook(){
+ const id='11111111-1111-1111-1111-111111111111';
+ const requests=[];
+ const practice=async(action,body)=>{
+  requests.push(action);
+  if(action==='list')return {literature:[{id,title:'문학개념어 · 0강 · 화자, 청자, 대상 · 1회',kind:'literature',count:2}]};
+  assert.equal(body.id,id);
+  const questions=[1,2].map(number=>({number,prompt:number+'\nOX',sheet:['s'],options:['O','X']}));
+  const plates={s:{text:'지문'}};
+  if(action==='open')return {questions,plates};
+  assert.equal(action,'check');
+  return {questions:questions.map((q,j)=>({...q,answer:1,picked:body.answers[j],notes:['n'],explanation:'해설'})),
+   plates:{...plates,n:{text:'해설 본문'}}};
+ };
+ return {practice,requests,hash:'#literature/'+id};
+}
+test('Guests can solve a real set, review and retry mistakes without calling the student API',async()=>{
+ const {practice,hash,requests}=publicBook();
+ const student=[];
+ const a=await app('#literature',action=>student.push(action),{account:null,practice});
+ assert.equal(a.el('login').hidden,true);
+ assert.match(a.html(),/0 \/ 2문항/);
+ assert.doesNotMatch(a.html(),/북마크/);
+ await a.jump(hash);
+ assert.doesNotMatch(a.body(),/해설 본문|북마크/);
+ a.answer([2,1]);a.send();await tick();
+ assert.match(a.body(),/해설 본문/);
+ assert.match(a.html(),/2문항 중 1문항 정답/);
+ await a.jump(hash+'/retry');
+ assert.match(a.body(),/문제 1 \/ 1/);
+ a.answer([1]);a.send();await tick();
+ assert.match(a.html(),/1문항 중 1문항 정답/);
+ await a.jump('#literature');
+ assert.match(a.html(),/2 \/ 2문항/);
+ assert.deepEqual(requests,['list','open','check']);
+ await a.jump('#login-literature');
+ assert.equal(a.el('login').hidden,false);
+ await a.jump('#literature');
+ assert.match(a.html(),/0 \/ 2문항/);
+ assert.deepEqual(student,[]);
+});
+test('Late guest answer reviews cannot enter a signed-in session',async()=>{
+ const {practice,hash}=publicBook();
+ let finish;
+ const delay=new Promise(resolve=>finish=resolve);
+ const actions=[],api=literatureAPI();
+ const a=await app(hash,(action,body)=>{actions.push(action);return api(action,body)},{
+   account:null,practice:async(action,body)=>{if(action==='check')await delay;return practice(action,body)}
+ });
+ a.answer([1,1]);a.send();
+ await a.jump('#login-literature');
+ await a.signIn({name:'학생',id:'user'});
+ assert.equal(a.location.hash,'#literature');
+ const signedIn=a.html();
+ assert.match(signedIn,/비유와 감각적 심상/);
+ finish();await tick();
+ assert.equal(a.html(),signedIn);
+ assert.deepEqual(actions,['dashboard']);
+ assert.doesNotMatch(a.body(),/해설 본문/);
+});
+test('Guest network errors preserve selections for a retry with no authenticated submission',async()=>{
+ const {practice,hash}=publicBook();
+ let fail=true;
+ const actions=[];
+ const a=await app(hash,action=>actions.push(action),{account:null,practice:async(action,body)=>{
+  if(action==='check'&&fail){fail=false;throw Error('연결 오류')}
+  return practice(action,body);
+ }});
+ a.answer([1,1]);a.send();await tick();
+ assert.equal(a.el('toast').textContent,'연결 오류');
+ assert.equal(a.el('attempt').inert,false);
+ a.send();await tick();
+ assert.match(a.html(),/2문항 중 2문항 정답/);
+ assert.deepEqual(actions,[]);
 });

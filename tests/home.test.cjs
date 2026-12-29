@@ -73,6 +73,12 @@ test('The full portrait and wordmark stay on the page without a separate results
  assert.equal((html.match(/<span>조한서<\/span> <b>국어<\/b>/g)||[]).length,2);
  for (const file of ['index.html','home.css','home.js']) assert.doesNotMatch(file==='index.html'?page:read(file),/monogram|korean-awards|교과우수상|awardDialog|awardOpen|id="records"|record-grid|백분위|표준점수/);
 });
+test('The home hero opens real literature practice and explains when records are saved',()=>{
+ const hero=html.split('<section class="hero"')[1].split('</section>')[0];
+ assert.match(hero,/href="\/app#literature"><span>문학 문제 풀기<\/span>/);
+ assert.doesNotMatch(html,/\/app-demo|학생 페이지 둘러보기|학생 앱은 이름과 확인번호로 로그인해야/);
+ assert.match(html,/문학 문제는 로그인 없이 풀 수 있습니다\. 풀이 기록과 포인트는 로그인한 학생에게만 저장됩니다\./);
+});
 test('Study links go straight to the student tools without another help panel',async()=>{
  assert.doesNotMatch(html,/평가원 기출을 풀고|모의고사를 복기할 때는|학교 수업에서 강조한 내용을|헷갈리는 개념은 변형 문제로|주간 테스트로 이해도를 확인하고|답을 입력하고 바로 채점해요|배정된 과제를 열거나|비어 있는 답을 확인한 뒤/);
  assert.match(html,/매주 복습 테스트로 이해도를 점검하고,<br>막히는 부분은 수시로 질문</);
