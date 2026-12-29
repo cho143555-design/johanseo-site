@@ -554,3 +554,29 @@ test('Guest network errors preserve selections for a retry with no authenticated
  assert.match(a.html(),/2문항 중 2문항 정답/);
  assert.deepEqual(actions,[]);
 });
+
+test('Compact practice keeps previous answers and permits enlarging the text after grading',async()=>{
+ const {practice,hash}=publicBook();
+ const a=await app(hash,()=>assert.fail('private API called'),{account:null,practice});
+ assert.match(a.body(),/class="quick-head"/);
+ assert.match(a.body(),/class="answer-row"/);
+ a.answer([2]);await a.click('passage','1');
+ assert.match(a.body(),/class="quick-count"[^>]*>2 \/ 2/);
+ await a.click('passage','0');assert.match(a.body(),/value="2" checked/);
+ a.answer([1],1);a.send();await tick();
+ assert.doesNotMatch(a.body(),/class="quick-head"/);
+ assert.match(a.body(),/작품 다시 보기/);
+ await a.click('expand-page');
+ assert.match(a.dialog(),/지문/);
+});
+
+test('Level costs increase at every step and the complete short bank alone reaches level 3',()=>{
+ const source=readFileSync(join(__dirname,'../server/compact-literature.sql'),'utf8');
+ const levels=source.match(/select array\[([\d,]+)\]/)[1].split(',').map(Number);
+ assert.equal(levels.length,10);assert.equal(levels[0],0);
+ const costs=levels.slice(1).map((n,i)=>n-levels[i]);
+ assert.ok(costs.every((n,i)=>n>0&&(!i||n>costs[i-1])));
+ assert.equal(levels.filter(x=>x<=50).length,3);
+ assert.equal(levels.filter(x=>x<=30).length,2);
+ assert.match(source,/where t\.active\)/);
+});

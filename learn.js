@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+ zoomIn:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6M7 10h6m-3-3v6',
  bookmark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z',
  home:'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
  book:'M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15',
@@ -239,13 +240,13 @@ function gifts(){
 const isBook=i=>/^문학개념어(?: 체화서)? · /.test(i?.title||'');
 let reading=null;
 const oxOutline=[
- ['시의 구성 요소','화자, 청자, 대상','대화, 독백, 말을 건네는 방식'],
- ['강조법','반복','대비','점층'],
- ['변화법','설의, 영탄','도치, 연쇄','역설, 반어'],
- ['구체화','비유, 상징','이미지'],
+ ['시의 구성 요소','화자, 청자, 대상','대화, 독백, 말을 건네는 방식','대화와 독백'],
+ ['강조법','반복과 점층','반복','대비','점층'],
+ ['변화법','설의와 연쇄','역설과 반어','설의, 영탄','도치, 연쇄','역설, 반어'],
+ ['구체화','비유와 상징','비유, 상징','이미지'],
  ['시상 전개 방식','시상 전개 방식'],
  ['세계 인식','상황','객관적 상관물'],
- ['자아의 반응','극복','성찰','지향','비판, 연민, 공감, 기대'],
+ ['자아의 반응','극복과 성찰','지향과 비판','극복','성찰','지향','비판, 연민, 공감, 기대'],
  ['사건과 갈등','사건과 갈등'],
  ['정서와 태도','정서와 태도, 의지','정서와 태도','지향, 성찰','비판, 체념 및 도피'],
  ['시점','시점'],
@@ -453,7 +454,7 @@ function platesHTML(keys,label,style,zoom=false){
 function zoomButton(section,label){
  return `<button type="button" class="link ox-expand" data-click="expand-${section}" aria-label="${label} 크게 보기">크게 보기 ${icon('next')}</button>`;
 }
-function oxChoice(q,j){
+function oxChoice(q,j,buttons){
  const {review}=reading;
  const [sourceLabel,...lines]=q.prompt.split('\n');
  const label=bookLabel(sourceLabel),explanation=bookLabel(q.explanation);
@@ -462,33 +463,41 @@ function oxChoice(q,j){
   <div class="row"><span class="ox-index">${esc(label)}</span>${review?`<span class="tag ${ok?'right':'wrong'}">${ok?'정답':'오답'}</span>`:''}${markButton(reading.i.id,Number(q.number)||j+1)}</div>
   <p id="statement-${j}">${window.TextbookReader.textHTML(lines.join('\n'))}</p>
   ${review?`<div class="ox-verdict">내 답 <b class="${ok?'right':'wrong'}">${esc(q.options[q.picked-1])}</b>정답 <b>${esc(q.options[q.answer-1])}</b></div>`:
-  `<div class="ox-choices">${q.options.map((o,k)=>`<label><input type="radio" name="answer${j}" value="${k+1}" ${task.answers[j]===k+1?'checked':''} required><span>${esc(o)}</span></label>`).join('')}</div>`}
+  `<div class="answer-row"><div class="ox-choices">${q.options.map((o,k)=>`<label><input type="radio" name="answer${j}" value="${k+1}" ${task.answers[j]===k+1?'checked':''} required><span>${esc(o)}</span></label>`).join('')}</div>${buttons}</div>`}
   ${review?`<aside><div class="row"><h3>${esc(explanation)}</h3>${zoomButton('notes','해설')}</div>${platesHTML(q.notes,explanation,'ox-note')}</aside>`:''}
  </fieldset>`;
 }
 function showProblem(index,scroll=true){
  const {i,questions,review,bookmark}=reading;
- const q=questions[index],previous=questions[reading.index];
+ const q=questions[index];
  if(!q)return;
- const shared=index!==reading.index&&q.sheet.length===previous.sheet.length&&q.sheet.every((key,j)=>key===previous.sheet[j]);
  reading.index=index;
  if(!review)task.page=index;
  const last=index===questions.length-1;
  const form=review?'div':'form id="attempt" novalidate';
  const reference=bookLabel(q.reference);
  const more=review&&q.concept?.length?`<details class="ox-concept"><summary>${esc(reference)}</summary>${zoomButton('concept','개념 정리')}${platesHTML(q.concept,reference,'ox-theory')}</details>`:'';
- const buttons=`<div class="ox-step">${index?`<button type="button" class="btn soft" data-click="passage" data-id="${index-1}" aria-label="이전 문제">${icon('back')} 이전</button>`:''}
- ${!last?`<button type="button" class="btn" data-click="passage" data-id="${index+1}">다음 문제 ${icon('next')}</button>`:bookmark?(review?afterMark(bookmark):`<button class="btn">채점하기 ${icon('check')}</button>`):review?litContinue(i):`<button class="btn">${guest?'채점하기':'제출하고 채점하기'} ${icon('arrow')}</button>`}</div>`;
- $('body').innerHTML=`<div class="ox-tools"><div class="row"><strong tabindex="-1" id="passageHeading">${review?'풀이와 해설':'문제'} ${index+1} / ${questions.length}</strong>${review?'':`<small id="progress" aria-live="polite"></small>`}</div>
+ const buttons=`<div class="ox-step">${index?`<button type="button" class="btn soft" data-click="passage" data-id="${index-1}" aria-label="이전 문제">${icon('back')}<span>이전</span></button>`:''}
+ ${!last?`<button type="button" class="btn" data-click="passage" data-id="${index+1}">다음 문제 ${icon('next')}</button>`:bookmark?(review?afterMark(bookmark):`<button class="btn">채점하기 ${icon('check')}</button>`):review?litContinue(i):`<button class="btn">채점하기 ${icon('arrow')}</button>`}</div>`;
+ const compact=review?'':`<div class="quick-head">
+   <a class="i-btn" href="${bookmark?markHome:'#literature'}" aria-label="${bookmark?'북마크':'문학 퀴즈'} 목록">${icon('back')}</a>
+   <h2 tabindex="-1" id="quickTitle">${esc(bookTitle(i).topic)}</h2>
+   <span class="quick-count" aria-live="polite">${index+1} / ${questions.length}</span>
+   <button type="button" class="i-btn" aria-label="작품 크게 보기" data-click="expand-page">${icon('zoomIn')}</button>
+   ${markButton(i.id,Number(q.number)||index+1)}
+  </div>`;
+ $('body').innerHTML=`${compact}<div class="ox-tools"><div class="row"><strong tabindex="-1" id="passageHeading">${review?'풀이와 해설':'문제'} ${index+1} / ${questions.length}</strong>${review?'':`<small id="progress" aria-live="polite"></small>`}</div>
  <div class="ox-jumps" role="group" aria-label="문제 이동">${questions.map((item,k)=>`<button type="button" aria-label="${k+1}번째 문제${review?(item.picked===item.answer?', 정답':', 오답'):''}" data-click="passage" data-id="${k}" aria-pressed="${k===index}" id="jump${k}" class="${review?(item.picked===item.answer?'right':'wrong'):''}">${k+1}</button>`).join('')}</div></div>
  <div class="ox-spread"><section class="panel ox-text"><div class="row"><strong>작품 읽기</strong><button type="button" class="link ox-hop" data-click="to-choices">문제로 ↓</button>${zoomButton('page','작품')}</div>
  ${platesHTML(q.sheet,'지문','ox-source')}</section>
- <${form} class="panel ox-side"><button type="button" class="link ox-hop" data-click="to-passage">지문으로 ↑</button>${oxChoice(q,index)}${buttons}</${review?'div':'form'}></div>
+ <${form} class="panel ox-side"><button type="button" class="link ox-hop" data-click="${review?'expand-page':'to-passage'}">${review?'작품 다시 보기':'지문으로 ↑'}</button>${oxChoice(q,index,buttons)}${review?buttons:''}</${review?'div':'form'}></div>
  ${more}${review&&!bookmark?`<a class="btn soft full" href="#literature">목록으로</a>`:''}`;
  if(!review)updateCount();
  if(scroll){
-  // For the same passage on a phone, go directly to the new statement.
-  const target=shared&&window.matchMedia?.('(max-width:940px)').matches?$('pick-'+index):$('passageHeading');
+  if(!review&&window.matchMedia?.('(max-width:940px)').matches){
+   window.scrollTo(0,0);$('quickTitle').focus({preventScroll:true});return;
+  }
+  const target=$('passageHeading');
   target.focus({preventScroll:true});
   target.scrollIntoView?.({block:'start'});
  }
@@ -548,7 +557,8 @@ function litTitle(i){
  return `<div class="line crumb"><a class="i-btn" aria-label="문학 퀴즈 목록" href="#literature">${icon('back')}</a><strong>문학 개념어 퀴즈</strong></div><h1>${esc(i.title)}</h1>`;
 }
 function litContinue(i){
- const next=misses(i)?i:nextLit();
+ const rows=bookRows();
+ const next=misses(i)?i:rows.slice(rows.indexOf(i)+1).find(v=>!v.result)||nextLit();
  return next?`<a class="btn full" href="${practiceURL(next)}">${misses(next)?(next===i?'오답 다시 풀기':'다음 오답 풀기'):'다음 퀴즈'} ${icon('arrow')}</a>`:link('#literature','퀴즈 목록');
 }
 function literatureHead(i){
@@ -933,7 +943,7 @@ document.addEventListener('submit',e=>{
  if(reading&&task&&!task.answers.every(Boolean)){
   const missing=task.answers.findIndex(v=>!v);
   showProblem(missing);
-  $('pick-'+missing).scrollIntoView?.({block:'center'});
+  if(!window.matchMedia?.('(max-width:940px)').matches)$('pick-'+missing).scrollIntoView?.({block:'center'});
   return flash('아직 답하지 않은 문항이 있어요.');
  }
  if(!task||!task.answers.every(Boolean))return;

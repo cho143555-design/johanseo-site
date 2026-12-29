@@ -6,10 +6,10 @@ const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 const columns = require('../column-model.js');
 const root = 'https://johanseo.com';
 const home = read('index.html');
-const guides = ['/seosan', '/seoryeong'];
+const guides = ['/seosan'];
 const htmlFor = slug => slug === '/' ? home : read(slug.slice(1) + '.html');
 
-test('Home remains region-neutral and links to both static guides', () => {
+test('Home remains region-neutral and links to the Seosan course guide', () => {
   const front = home.split('<section id="curriculum"')[0];
   assert.doesNotMatch(front, /서산|서령고|루틴하이/);
   for (const slug of guides) assert.ok(home.includes('href="' + slug + '"'));
@@ -20,7 +20,6 @@ test('Home remains region-neutral and links to both static guides', () => {
   const band = page.split('class="school-band"')[1].split('</section>')[0];
   for (const name of ['서산여고','서령고','서일고','부석고','대산고','중앙고']) assert.ok(band.includes(name));
   assert.doesNotMatch(page, /서산중앙고|교과우수상|korean-awards|popovertarget="awards"/);
-  assert.doesNotMatch(htmlFor('/seoryeong'), /교과우수상/);
   assert.match(page, /popovertarget="scorecard"/);
   const [intro, csat] = page.split('<section id="course"');
   assert.doesNotMatch(intro, /EBS 연계|2026학년도 수능 국어/);
@@ -28,12 +27,12 @@ test('Home remains region-neutral and links to both static guides', () => {
   assert.match(csat, /EBS 연계/);
 });
 
-test('The school guide starts with the study plan, without a sample lesson or answer controls', () => {
-  const page = htmlFor('/seoryeong');
-  assert.match(page, /<section\b[^>]*aria-labelledby="prep"/);
-  assert.match(page, /href="\/#credentials"/);
-  assert.doesNotMatch(page, /버스 창|정류장|문학 예시|연습 문항|화자와 대상|aria-labelledby="(?:lesson|practice)"|<fieldset/);
-  assert.doesNotMatch(read('guide.css'), /\.sheet\b|\.feedback\b|input:checked|fieldset/);
+test('Removed school-specific guide has no linked assets, navigation or sitemap entries', () => {
+  for (const file of ['seoryeong.html', 'guide.css'])
+    assert.equal(fs.existsSync(path.join(__dirname, '..', file)), false);
+  for (const file of ['index.html', 'seosan.html', 'columns.html', 'sitemap.xml'])
+    assert.doesNotMatch(read(file), /\/seoryeong\b|\/guide\.css\b/);
+  assert.match(home, /<strong>서령고 내신<\/strong>/);
 });
 
 test('Seosan uses the home portrait and provides both actions above the courses', () => {
@@ -45,7 +44,7 @@ test('Seosan uses the home portrait and provides both actions above the courses'
   assert.match(hero, /href="\/app#literature"><span>문학 문제 풀기<\/span>/);
   assert.match(hero, /href="https:\/\/pf\.kakao\.com\/[^"]+\/chat"/);
   assert.match(page, /<nav[^>]*>[\s\S]*?href="\/app"/);
-  assert.match(page, /<section id="school"[\s\S]*?href="\/seoryeong"/);
+  assert.match(page, /<section id="school"[\s\S]*?id="school-title">내신 국어/);
 });
 
 test('Canonical URLs, sharing tags and JSON-LD point at each public page', () => {
@@ -68,11 +67,11 @@ test('Canonical URLs, sharing tags and JSON-LD point at each public page', () =>
     if (slug==='/') continue;
     assert.match(page, /href="\/app#literature">(?:<span>)?문학 문제 풀기/);
     assert.doesNotMatch(page, /\/app-demo|학생 페이지 둘러보기|수업 예시|승객의 대기 시간|type="radio"/);
-    if (slug === '/seosan') assert.match(page, /href="\/columns\?read=/);
+    assert.match(page, /href="\/columns\?read=/);
     assert.doesNotMatch(page, /<form\b|<script src=|과외 모집|수강 신청/);
-    assert.ok(page.includes('href="'+guides.find(x=>x!==slug)+'"'));
+    assert.ok(page.includes('href="/"'));
   }
-  assert.equal(titles.size, 3);
+  assert.equal(titles.size, guides.length + 1);
 });
 
 test('Public sitemap covers all bundled columns and guides without private app routes', () => {
@@ -82,4 +81,10 @@ test('Public sitemap covers all bundled columns and guides without private app r
   assert.deepEqual(actual.sort(), ['/',...guides,'/columns',...articles].map(p=>root+p).sort());
   assert.ok(read('robots.txt').includes('Sitemap: '+root+'/sitemap.xml'));
   for (const p of guides) for(const [,href] of htmlFor(p).matchAll(/href="(\/columns\?read=[^"]+)"/g)) assert.ok(actual.includes(root+href));
+});
+
+test('Previously shared school URLs point to the remaining course information',()=>{
+ const rules=read('_redirects').trim().split('\n');
+ for(const suffix of ['','/','.html'])assert.ok(rules.includes('/seoryeong'+suffix+' /seosan#school 301'));
+ assert.match(read('seosan.html'),/id="school"/);
 });

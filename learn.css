@@ -617,3 +617,80 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
 @media(hover:hover){.ox-gloss-row:hover .ox-term,.ox-gloss-all:hover{color:#184c9d;background:#e6f0ff}}
 
 #attempt[aria-busy=true]{pointer-events:none;opacity:.65}
+
+/* Reading mode: a single navigation row followed by the full verse and the prompt.
+   No height caps. Enlarged text and open glosses can always scroll naturally. */
+.quick-head{display:none}
+@media(max-width:940px){
+ body:has(.quick-head) :is(.top,#nav),
+ .ox-reader:has(.quick-head)>:not(#body),
+ .ox-reader:has(.quick-head) :is(.ox-tools,.ox-hop,.ox-text>.row,.ox-choice>.row){display:none}
+ body:has(#content .quick-head) #screen{padding:env(safe-area-inset-top) 0 max(10px,env(safe-area-inset-bottom));width:min(100% - 24px,640px)}
+ .ox-reader:has(.quick-head) #body{gap:4px}
+ .quick-head{display:flex;gap:4px;align-items:center;min-height:48px;margin:0 -8px}
+ .quick-head .i-btn,.quick-head .save-q{width:44px;height:44px;flex:none;color:#244369;padding:0}
+ .quick-head .save-q span{display:none}
+ .quick-head h2{font-size:16px;flex:1;line-height:1.35;letter-spacing:-.035em}
+ .quick-count{white-space:nowrap;font-weight:700;color:#2a59b6;font-size:14px;margin-inline:4px}
+ .quick-head~.ox-spread{gap:10px}
+ .quick-head~.ox-spread .ox-text{padding:15px 13px;border-radius:16px}
+ .quick-head~.ox-spread .ox-source{font-size:clamp(1rem,4.3vw,1.0625rem);line-height:1.62;line-break:strict;word-break:keep-all;white-space:normal}
+ .quick-head~.ox-spread .ox-line{display:block;min-height:1.62em;white-space:pre-wrap;text-wrap:pretty}
+ .quick-head~.ox-spread .ox-line:empty{min-height:.76em}
+ .quick-head~.ox-spread .ox-byline{font-size:.86em}
+ .quick-head~.ox-spread .ox-gloss-bar{margin:0 0 5px;font-size:13px;gap:5px}
+ .quick-head~.ox-spread .ox-gloss-all{font-size:13px;min-height:34px;padding:4px 9px}
+ .quick-head~.ox-spread .ox-side{padding:0;background:transparent;border:0;box-shadow:none}
+ .quick-head~.ox-spread .ox-choice p{font-size:1rem;line-height:1.55;margin:0 4px 13px;word-break:keep-all;letter-spacing:-.016em;color:var(--deep)}
+ .quick-head~.ox-spread .ox-choice p::before{content:'Q';color:var(--blue);font-weight:800;margin-right:7px}
+ .answer-row{display:flex;gap:8px;align-items:stretch}
+ .answer-row .ox-choices{flex:1;gap:8px}
+ .answer-row .ox-choices span{min-height:50px;background:white;border-radius:13px;font-size:22px}
+ .answer-row input:checked+span{background:#2554ad;color:#fff}
+ .answer-row .ox-step{border:0;margin:0;padding:0;gap:6px}
+ .answer-row .ox-step .btn{font-size:15px;white-space:nowrap;padding:0 14px;gap:4px;min-height:50px;border-radius:13px}
+ .answer-row .ox-step .soft{min-width:44px;padding:0 8px}
+ .answer-row .ox-step .soft span{display:none}
+ .answer-row .ox-step .icon{width:18px}
+ body:has(.quick-head) #toast{bottom:auto;top:calc(52px + env(safe-area-inset-top));pointer-events:none}
+}
+@media(max-width:360px),(max-height:665px) and (max-width:940px){
+ .quick-head{gap:0;min-height:44px}
+ .quick-head h2{font-size:15px}
+ .quick-head~.ox-spread .ox-text{padding:11px 10px}
+ .quick-head~.ox-spread .ox-source{font-size:1rem;line-height:1.55}
+ .quick-head~.ox-spread .ox-line{min-height:1.55em}
+ .answer-row .ox-step .btn:not(.soft){padding:0 11px}
+ .answer-row .ox-step .btn:not(.soft) .icon{display:none}
+}
+
+/* Show the verdict and notes first on phones. The complete passage and
+   vocabulary remain available in the reader with text enlargement. */
+@media(max-width:940px){
+ .ox-reader:has(.ox-verdict) .ox-text{display:none}
+ .ox-reader:has(.ox-verdict) .ox-side>.ox-hop{margin:-5px 0 0 auto;min-height:38px}
+ .ox-reader:has(.ox-verdict) :is(.ox-side,.lit-result){padding:12px 15px}
+ .ox-reader:has(.ox-verdict) .ox-choice>p{margin:4px 0 10px;font-size:1rem;line-height:1.58}
+ .ox-reader:has(.ox-verdict) .ox-choice aside{margin-top:12px;padding-top:5px}
+ .ox-reader:has(.ox-verdict) .ox-tools{gap:6px}
+ .ox-reader:has(.ox-verdict) .practice-summary{margin:0}
+ .ox-reader:has(.ox-verdict),.ox-reader:has(.ox-verdict) #body{gap:11px}
+ .ox-reader:has(.ox-verdict) .crumb{margin-bottom:-6px}
+ .ox-reader:has(.ox-verdict) .lit-result .progress-link{margin-top:4px}
+ .ox-reader:has(.ox-verdict) .lit-result .btn{min-height:42px;margin-top:6px}
+}
+@media(min-width:941px){
+ #screen:has(.quick-head){padding-block:16px}
+ .ox-reader:has(.quick-head){gap:12px}
+ .quick-head~.ox-spread .ox-source{font-size:1.0625rem;line-height:1.65;white-space:normal}
+ .quick-head~.ox-spread .ox-line{display:block;white-space:pre-wrap;min-height:1.65em}
+ .quick-head~.ox-spread .ox-line:empty{min-height:.75em}
+ .quick-head~.ox-spread .ox-text{padding:17px 22px}
+ .quick-head~.ox-spread .ox-text>.row{margin-bottom:10px}
+}
+@media(min-width:941px) and (max-height:760px){
+ #screen:has(.quick-head){padding-block:12px 6px}
+ .ox-reader:has(.quick-head){gap:8px}
+ .quick-head~.ox-spread .ox-text{padding-block:12px}
+ .quick-head~.ox-spread .ox-text>.row{margin-bottom:6px}
+}

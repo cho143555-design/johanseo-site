@@ -21,7 +21,6 @@ header nav a[href^="#"] span{margin-left:.24em}
 .courses article>p{text-wrap:pretty}
 .read{display:inline-flex;align-items:center;gap:.48em;min-height:44px;font-weight:620;line-height:1.48;width:fit-content;color:var(--accent)}
 .read:hover,.credential a:hover{text-decoration:underline;text-underline-offset:4px}
-.subject .read{margin-top:5px}
 .credential{display:flex;align-items:center;column-gap:.6em;flex-wrap:wrap;margin:5px 0 0;color:var(--text);font-size:16px;font-weight:500}
 .credential strong{font-weight:750;color:var(--accent)}
 .credential button,.proofbar button{cursor:pointer;appearance:none;padding:0;border:0;font:inherit;letter-spacing:inherit;touch-action:manipulation;background:none}
@@ -63,7 +62,7 @@ footer .back{margin-right:0}
 }
 @media(max-width:930px){
  .subject{display:flex;gap:10px 24px;justify-content:space-between;align-items:center;flex-wrap:wrap}
- .subject .read,.credential{margin-top:0}
+ .credential{margin-top:0}
  .schools{grid-template-columns:25% 1fr}
  .strip{row-gap:22px}
 }

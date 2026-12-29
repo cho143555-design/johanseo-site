@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 
 test('The old preview now routes to real literature practice',()=>{
- for(const name of ['index.html','seoryeong.html','seosan.html','app.html']){
+ for(const name of ['index.html','seosan.html','app.html']){
   const page=read(name);
   assert.match(page,/href="(?:\/app)?#literature"/);
   assert.doesNotMatch(page,/학생 페이지 둘러보기|href="\/app-demo|learn-example/);
