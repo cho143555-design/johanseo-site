@@ -804,3 +804,16 @@ body:has(#content #gradeFrame) #screen{padding:0}
  .work-scores .score-title:has(#scoreClass){align-items:stretch;flex-direction:column;gap:10px}
  .work-scores #scoreClass{max-width:none;width:100%}
 }
+
+/* Preserve authored line breaks. Balance only soft wraps inside short lines. */
+.ox-copy .ox-line.ox-part{text-align:center;text-indent:0;padding-inline-start:0}
+.ox-copy .ox-line.ox-balance,.ox-copy .ox-line.ox-byline,.ox-reader .ox-choice>p{text-wrap:balance}
+.ox-byline .ox-credit,.ox-byline .ox-work{display:inline-block;max-width:100%;vertical-align:top;text-wrap:balance}
+.ox-focus{max-width:43rem;margin:0 auto 4px;min-width:0}
+.ox-focus>.row{gap:10px;margin-bottom:6px;color:#102c54}
+.ox-focus .row .ox-expand{margin:0 0 0 auto;min-height:38px}
+.ox-focus>.ox-copy{line-height:1.7;text-wrap:pretty}
+.ox-focus .ox-extra{margin-top:16px;border-top:1px solid var(--line)}
+.ox-focus .ox-extra>summary{padding:13px 0;color:#435778;font-size:.94rem;cursor:pointer}
+.ox-focus select{display:block;width:100%;max-width:100%;min-width:0;font-size:1rem;font-weight:600;padding:10px;color:#15365d;background-color:#f1f6fc;border:1px solid #cfddee;border-radius:10px}
+.ox-focus .ox-extra .row{margin:3px 0}

@@ -656,3 +656,27 @@ test('Late private submission records are discarded on logout',async()=>{
  await tick();
  assert.equal(a.html(),'');
 });
+
+test('Literature line wrapping preserves the title, part numbers and literal characters',()=>{
+ const window={};
+ vm.runInNewContext(readFileSync(join(__dirname,'..','learn-reader.js'),'utf8'),{window,document:{addEventListener(){}}});
+ const draw=window.TextbookReader.textHTML;
+ assert.match(draw('〈3〉',true),/ox-part">〈3〉/);
+ assert.match(draw('- 가 원작, 나 외 각색, 「제목이 긴 작품」 -',true),/ox-work">「제목이 긴 작품」 -<\/span>/);
+ assert.match(draw('서로 다른 두 행을 한 행으로 이어 쓰지 않도록 한다.\n⟦시어⟧',true),/ox-balance">[^<]+<\/span>\n<span class="ox-line"><u>시어<\/u>/);
+});
+
+test('Concept review leads with a short note, switches topics and zooms just the selected lesson',async()=>{
+ const entry={id:'book1',title:'문학개념어 · 1강 · 단원 · 1회',kind:'literature',count:1,result:{correct:1,total:1,score:100}};
+ const plates={a:{text:'작품'},b:{text:'해설'},c:{text:'핵심 개념 · 갈래\n짧은 설명'},d:{text:'더 알아보기 · 첫째\n첫 번째 자료'},e:{text:'더 알아보기 · 둘째\n두 번째 <자료>'}};
+ const question={sheet:['a'],options:['O','X'],prompt:'Q1\n질문',notes:['b'],picked:1,answer:1,reference:'개념 정리',concept:['c','d','e'],explanation:'해설'};
+ const a=await app('#literature',async action=>action==='lit_open'?{questions:[question],plates}:
+  {items:[],classes:[],feedback:[],gifts:[],xp:1,level:1,thresholds:[0,5,10],literature:[entry]});
+ await a.jump('#literature/book1');
+ assert.match(a.body(),/짧은 설명[\s\S]*<details class="ox-extra">[\s\S]*첫 번째 자료/);
+ assert.doesNotMatch(a.body(),/두 번째/);
+ await a.click('expand-concept');
+ assert.match(a.dialog(),/짧은 설명/);assert.doesNotMatch(a.dialog(),/첫 번째 자료/);
+ a.el('oxTopic').value='2';await a.click('expand-topic');
+ assert.match(a.dialog(),/두 번째 &lt;자료&gt;/);assert.doesNotMatch(a.dialog(),/첫 번째 자료|짧은 설명/);
+});

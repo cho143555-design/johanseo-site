@@ -572,6 +572,29 @@ function oxChoice(q,j,buttons){
   ${review?`<aside><div class="row"><h3>${esc(explanation)}</h3>${zoomButton('notes','해설')}</div>${platesHTML(q.notes,explanation,'ox-note')}</aside>`:''}
  </fieldset>`;
 }
+// Older saved lessons may still have one undivided concept or image.
+function focusedConcept(q){
+ return q.concept?.length>1 && reading.plates[q.concept[0]]?.text?.startsWith('핵심 개념 · ') &&
+  q.concept.slice(1).every(key=>reading.plates[key]?.text?.startsWith('더 알아보기 · '));
+}
+function conceptBody(key){
+ return window.TextbookReader.textHTML(reading.plates[key].text.split('\n').slice(1).join('\n'));
+}
+function conceptPanel(q,reference){
+ const start=`<details class="ox-concept"><summary>${esc(reference)}</summary>`;
+ if(!focusedConcept(q))return start+zoomButton('concept','개념 정리')+platesHTML(q.concept,reference,'ox-theory')+'</details>';
+ const [core,...parts]=q.concept;
+ const title=key=>esc(reading.plates[key].text.split('\n')[0].replace(/^(핵심 개념|더 알아보기) · /,''));
+ const picker=parts.length===1?'':
+   `<select id="oxTopic" aria-label="관련 개념 선택">${parts.map((key,j)=>`<option value="${j+1}">${title(key)}</option>`).join('')}</select>`;
+ return start+`<div class="ox-focus">
+  <div class="row"><strong>${title(core)}</strong>${zoomButton('concept','핵심 개념')}</div>
+  <div class="ox-copy ox-theory">${conceptBody(core)}</div>
+  <details class="ox-extra"><summary>${parts.length===1?'더 알아보기 · '+title(parts[0]):'관련 개념 더 보기 ('+parts.length+')'}</summary>
+   ${picker}<div class="row">${zoomButton('topic','관련 개념')}</div>
+   <div class="ox-copy ox-theory" id="oxSection" aria-live="polite">${conceptBody(parts[0])}</div>
+  </details></div></details>`;
+}
 function showProblem(index,scroll=true){
  const {i,questions,review,bookmark}=reading;
  const q=questions[index];
@@ -581,7 +604,7 @@ function showProblem(index,scroll=true){
  const last=index===questions.length-1;
  const form=review?'div':'form id="attempt" novalidate';
  const reference=bookLabel(q.reference);
- const more=review&&q.concept?.length?`<details class="ox-concept"><summary>${esc(reference)}</summary>${zoomButton('concept','개념 정리')}${platesHTML(q.concept,reference,'ox-theory')}</details>`:'';
+ const more=review&&q.concept?.length?conceptPanel(q,reference):'';
  const buttons=`<div class="ox-step">${index?`<button type="button" class="btn soft" data-click="passage" data-id="${index-1}" aria-label="이전 문제">${icon('back')}<span>이전</span></button>`:''}
  ${!last?`<button type="button" class="btn" data-click="passage" data-id="${index+1}">다음 문제 ${icon('next')}</button>`:bookmark?(review?afterMark(bookmark):`<button class="btn">채점하기 ${icon('check')}</button>`):review?litContinue(i):`<button class="btn">채점하기 ${icon('arrow')}</button>`}</div>`;
  const compact=review?'':`<div class="quick-head">
@@ -1047,6 +1070,11 @@ window.addEventListener('pageshow',e=>{
  else if(practiceRoute()||isQuick())render();
 });
 document.addEventListener('change',e=>{
+ if(e.target.id==='oxTopic' && reading?.review){
+  const q=reading.questions[reading.index],j=Number(e.target.value);
+  if(focusedConcept(q)&&j>0&&q.concept[j])$('oxSection').innerHTML=conceptBody(q.concept[j]);
+  return;
+ }
  if(e.target.id==='scoreClass'){
   history.replaceState(null,'','#scores');scoreGroup=e.target.value;selected=null;
   const current=ordered().filter(i=>i.class_id===scoreGroup);
@@ -1093,7 +1121,11 @@ document.addEventListener('click',e=>{
   const q=reading.questions[reading.index];
   if(click==='expand-page')return zoomPlates(q.sheet,'작품','ox-source');
   if(click==='expand-notes'&&reading.review)return zoomPlates(q.notes,'해설','ox-note');
-  if(click==='expand-concept'&&reading.review)return zoomPlates(q.concept,'개념 정리','ox-theory');
+  if(click==='expand-concept'&&reading.review)return zoomPlates(focusedConcept(q)?q.concept.slice(0,1):q.concept,'개념 정리','ox-theory');
+  if(click==='expand-topic'&&reading.review&&focusedConcept(q)){
+   const j=Number($('oxTopic')?.value)||1;
+   if(q.concept[j])return zoomPlates([q.concept[j]],'관련 개념','ox-theory');
+  }
   if(click==='enlarge')return zoomPlates([id],'교재','ox-source');
   if(click==='zoom'&&$('zoomPaper'))return window.TextbookReader.zoom($('zoomPaper'),Number(id));
  }

@@ -12,7 +12,12 @@
   // inside it. Literal newlines between blocks also preserve textContent.
   return html.split('\n').map(line=>{
    const byline=/^\s*[-―—]\s*[^-―—\s]/.test(line);
-   return `<span class="ox-line${byline?' ox-byline':''}">${line}</span>`;
+   const part=/^\s*〈\d+〉\s*$/.test(line);
+   const balance=!byline && !part && !line.startsWith('  ') && line.length>=20 && line.length<=62;
+   if(byline && line.length>20 && !line.includes('<u>')){
+    line=line.replace(/^(.*?)(「[^」]+」\s*[-―—]?\s*)$/,'<span class="ox-credit">$1</span><span class="ox-work">$2</span>');
+   }
+   return `<span class="ox-line${part?' ox-part':balance?' ox-balance':''}${byline?' ox-byline':''}">${line}</span>`;
   }).join('\n');
  }
  function zoom(paper,step){
@@ -48,7 +53,7 @@
    const tag=row.indexOf('>')+1;
    const defs=list.map(({word,info})=>'<span><b>'+textHTML(word)+'</b> '+textHTML(info)+'</span>').join('');
    // Match only literal text runs, never the tags generated for underlines.
-   const parts=row.slice(tag,-7).split(/(<\/?u>)/);
+   const parts=row.slice(tag,-7).split(/(<[^>]+>)/);
    const marked=parts.map((run,j)=>{
     if(j%2)return run;
     let start=0,out='';
