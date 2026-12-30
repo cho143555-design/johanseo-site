@@ -43,7 +43,7 @@ function literatureAPI(){
   return {...dashboard(),retry_result:{questions,correct:questions.length-remaining.length,total:questions.length}};
  };
 }
-async function app(hash,call=literatureAPI(),{search='',practice,account={id:'account',name:'연습'}}={}){
+async function app(hash,call=literatureAPI(),{search='',practice,QuickStudy,account={id:'account',name:'연습'}}={}){
  const nodes=new Map(), events={};
  function el(id){
   if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',close(){this.open=false},showModal(){this.open=true},querySelectorAll(){return []},focus(){},setAttribute(){},removeAttribute(){},addEventListener(){},insertAdjacentHTML(){}});
@@ -56,7 +56,7 @@ async function app(hash,call=literatureAPI(),{search='',practice,account={id:'ac
  }};
  const document={getElementById:el,addEventListener:listen,body:{classList:{add(){}}}};
  let session;
- vm.runInNewContext(js,{window:{addEventListener:listen,scrollTo(){},history},document,location,history,URLSearchParams,Intl,
+ vm.runInNewContext(js,{window:{addEventListener:listen,scrollTo(){},history,QuickStudy},document,location,history,URLSearchParams,Intl,
    LearnAPI:{call,practice},StudentSession:{mount(opts){session=opts;opts.onChange(account)},logout:()=>session.onChange(null)},setTimeout:()=>0,clearTimeout(){}});
  await tick();
  return {
@@ -570,17 +570,34 @@ test('Compact practice keeps previous answers and permits enlarging the text aft
  assert.match(a.dialog(),/지문/);
 });
 
-test('Level costs increase at every step and completing the 124 literature questions stays at level 4',()=>{
- const source=readFileSync(join(__dirname,'../server/compact-literature.sql'),'utf8');
+test('Every level costs more and the three first passes reach level 6 exactly',()=>{
+ const source=readFileSync(join(__dirname,'../server/study-growth.sql'),'utf8');
  const levels=source.match(/select array\[([\d,]+)\]/)[1].split(',').map(Number);
  assert.equal(levels.length,10);assert.equal(levels[0],0);
  const costs=levels.slice(1).map((n,i)=>n-levels[i]);
  assert.ok(costs.every((n,i)=>n>0&&(!i||n>costs[i-1])));
- assert.equal(levels.filter(x=>x<=50).length,3);
- assert.equal(levels.filter(x=>x<=124).length,4);
- assert.equal(levels.filter(x=>x<=125).length,5);
- assert.equal(levels.filter(x=>x<=30).length,2);
- assert.match(source,/where t\.active\)/);
+ const level=xp=>levels.filter(x=>x<=xp).length;
+ assert.equal(levels[5],258+36+36);
+ assert.equal(level(258),5);
+ assert.equal(level(329),5);
+ assert.equal(level(330),6);
+ assert.equal(level(30),2);
+ assert.equal(level(1200),10);
+ assert.match(readFileSync(join(__dirname,'../server/compact-literature.sql'),'utf8'),/where t\.active\)/);
+});
+test('Drill progress updates the growth meter and gifts on return, including a retry',async()=>{
+ let study;
+ const thresholds=[0,20,60,120,210,330,480,660,900,1200];
+ const QuickStudy={mount(_root,opts){study=opts}};
+ const a=await app('#sound',async action=>action==='dashboard'
+   ? {items:[],classes:[],feedback:[],gifts:[],xp:329,level:5,thresholds,literature:[]}
+   : {ok:true,correct:true,growth:{xp:330,level:6,thresholds,gifts:[{level:6,earned_at:'2026-12-30'}]}},{QuickStudy});
+ await study.call('quick_answer',{});
+ await study.call('quick_answer',{});
+ await a.jump('#me');
+ assert.match(a.html(),/누적 330P/);
+ assert.match(a.html(),/다음 레벨까지 150P/);
+ assert.match(a.html(),/수령 대기 1개/);
 });
 
 test('Assigned work opens the right retry while first scores and KST dates remain independent',async()=>{

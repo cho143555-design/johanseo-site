@@ -292,7 +292,19 @@ function openQuick(){
   content.innerHTML='<div class="panel narrow">문제를 불러오지 못했어요. 새로고침해 주세요.</div>';
   return;
  }
- cleanupStudy=window.QuickStudy.mount(content,{kind,signed:!!user,call});
+ const account=user;
+ async function studyCall(action,body){
+  const reply=await call(action,body);
+  const g=reply.growth;
+  if(action==='quick_answer'&&g&&account&&account===user&&data&&g.xp>=data.xp){
+   const gained=g.level>lv();
+   data={...data,xp:g.xp,level:g.level,thresholds:g.thresholds,gifts:g.gifts};
+   if(gained&&isQuick())flash('Lv. '+g.level+' 달성 · 레벨업 선물을 확인하세요.');
+   if(!isQuick()&&['','home','me','gifts','shop'].includes(route()[0]))await render(false);
+  }
+  return reply;
+ }
+ cleanupStudy=window.QuickStudy.mount(content,{kind,signed:!!user,call:studyCall});
 }
 function me(){
  const n=lv();
