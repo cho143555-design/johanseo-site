@@ -65,11 +65,13 @@ test('Course rows stay informational, removing the preview also removes its hand
  for(const file of ['index.html','home.js','home.css']) assert.doesNotMatch(read(file),/시험\s*범위로\s*상담하기|문학\s*수업\s*미리보기|sampleJump|sampleTitle|id="sample"|#sample\b|\.sample\b|negativeText|positiveText/);
  assert.ok(read('columns.html').includes('문학 시간 단축'));
 });
-test('Direct student links precede the public course overview',()=>{
- const top=html.split('<section id="curriculum"')[0];
- const quick=top.split('aria-label="학생 바로가기">')[1].split('</nav>')[0];
- const links=Array.from(quick.matchAll(/<a href="([^"]+)" data-event="student_open">.*?<\/svg>([^<]+)<\/a>/g),m=>m.slice(1));
- assert.deepEqual(links,[['/app#grading','과제 채점'],['/app#ask','질문하기'],['/app#scores','성적 확인']]);
+test('Home has one student entry in the header and keeps task shortcuts in the app',()=>{
+ const menu=html.split('<header>')[1].split('</header>')[0];
+ assert.equal((menu.match(/<a /g)||[]).length,2); // Logo and student app.
+ assert.match(menu,/href="\/app" data-event="student_open">학생 앱/);
+ assert.doesNotMatch(menu,/수업 안내/);
+ assert.doesNotMatch(html,/quick-study|학생 바로가기|href="\/app#(?:grading|ask|scores)"/);
+ assert.doesNotMatch(html.split('<body')[1],/네이버 블로그|blog\.naver\.com|guide-links/);
 });
 test('Column introduction is optional and the article list stays outside the disclosure',()=>{
  const archive=read('columns.html');
@@ -85,18 +87,18 @@ test('The full portrait and wordmark stay on the page without a separate results
  assert.equal((html.match(/<span>조한서<\/span> <b>국어<\/b>/g)||[]).length,2);
  for (const file of ['index.html','home.css','home.js']) assert.doesNotMatch(file==='index.html'?page:read(file),/monogram|korean-awards|교과우수상|awardDialog|awardOpen|id="records"|record-grid|백분위|표준점수/);
 });
-test('The home hero opens real literature practice and explains when records are saved',()=>{
+test('Home actions open the student page and contact channel',()=>{
  const hero=html.split('<section class="hero"')[1].split('</section>')[0];
- assert.match(hero,/href="\/app#literature"><span>문학 문제 풀기<\/span>/);
- assert.doesNotMatch(html,/\/app-demo|학생 페이지 둘러보기|학생 앱은 이름과 확인번호로 로그인해야/);
+ assert.match(hero,/href="\/app" data-event="student_open"><span>학생 페이지 둘러보기<\/span>/);
+ assert.doesNotMatch(hero,/문학 문제 풀기|#literature/);
+ assert.doesNotMatch(html,/\/app-demo|학생 앱은 이름과 확인번호로 로그인해야/);
  assert.match(html,/문학 문제는 로그인 없이 풀 수 있습니다\. 풀이 기록과 포인트는 로그인한 학생에게만 저장됩니다\./);
 });
-test('Study links go straight to the student tools without another help panel',async()=>{
+test('Study describes support without duplicate action buttons',async()=>{
  assert.doesNotMatch(html,/평가원 기출을 풀고|모의고사를 복기할 때는|학교 수업에서 강조한 내용을|헷갈리는 개념은 변형 문제로|주간 테스트로 이해도를 확인하고|답을 입력하고 바로 채점해요|배정된 과제를 열거나|비어 있는 답을 확인한 뒤/);
  assert.match(html,/매주 복습 테스트로 이해도를 점검하고,<br>막히는 부분은 수시로 질문</);
  const study=html.slice(html.indexOf('id="study"'),html.indexOf('id="evidence"'));
- const targets=Array.from(study.matchAll(/href="([^"]+)" data-event="student_open">([^<]+)/g),m=>[m[1],m[2]]);
- assert.deepEqual(targets,[['/app#grading','과제 채점'],['/app#ask','질문하기']]);
+ assert.doesNotMatch(study,/<a |student-links|과제 채점|질문하기|성적 확인/);
  assert.doesNotMatch(study,/id="steps"|채점 결과|<button/);
  assert.match(read('columns.html'),/href="\/app#grading">과제 채점</);
  for (const page of [html,read('columns.html')]) assert.doesNotMatch(page,/href="\/?(?:homework|grade|notebox)\b|오답 복습/);
@@ -131,7 +133,7 @@ test('Home keeps a plain wordmark, a single eyebrow and the original contact des
  assert.match(html,/<p class="byline" id="eyebrow">수능 · 내신 국어<\/p>/);
  assert.match(html,/href="https:\/\/pf\.kakao\.com\/_xfxbxgfX\/chat" data-event="consult_hero"[^>]*>상담 문의<svg/);
  const subjects=[...html.matchAll(/<p><b>(문학|문법|독서)<\/b><span>(.*?)<\/span><\/p>/g)].map(m=>[m[1],m[2]]);
- assert.deepEqual(subjects,[['문학','더 이상 헷갈리지 않는 문학.'],['문법','단순 암기가 아닌 이해로.'],['독서','본질적 피지컬 훈련을 중심으로.']]);
+ assert.deepEqual(subjects,[['문학','더 이상 헷갈리지 않는 문학.'],['문법','단순 암기가 아닌 이해로.'],['독서','본질적 피지컬 훈련 중심.']]);
 });
 
 test('Columns and FAQs are closed by default with working native summaries and an archive link inside',()=>{
