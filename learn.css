@@ -654,12 +654,15 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
  .answer-row .ox-step .icon{width:18px}
  body:has(.quick-head) #toast{bottom:auto;top:calc(52px + env(safe-area-inset-top));pointer-events:none}
 }
-@media(max-width:360px),(max-height:665px) and (max-width:940px){
+@media(max-width:360px),(max-height:760px) and (max-width:940px){
  .quick-head{gap:0;min-height:44px}
  .quick-head h2{font-size:15px}
- .quick-head~.ox-spread .ox-text{padding:11px 10px}
- .quick-head~.ox-spread .ox-source{font-size:1rem;line-height:1.55}
- .quick-head~.ox-spread .ox-line{min-height:1.55em}
+ .quick-head~.ox-spread{gap:8px}
+ .quick-head~.ox-spread .ox-text{padding:9px 10px}
+ .quick-head~.ox-spread .ox-choice p{margin-bottom:9px}
+ .quick-head~.ox-spread .ox-source{font-size:1rem;line-height:1.5;letter-spacing:-.02em}
+ .quick-head~.ox-spread .ox-line{min-height:1.5em}
+ .quick-head~.ox-spread .ox-line:empty{min-height:.6em}
  .answer-row .ox-step .btn:not(.soft){padding:0 11px}
  .answer-row .ox-step .btn:not(.soft) .icon{display:none}
 }

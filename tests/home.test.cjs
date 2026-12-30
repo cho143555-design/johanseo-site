@@ -92,7 +92,16 @@ test('Home actions open the student page and contact channel',()=>{
  assert.match(hero,/href="\/app" data-event="student_open"><span>학생 페이지 둘러보기<\/span>/);
  assert.doesNotMatch(hero,/문학 문제 풀기|#literature/);
  assert.doesNotMatch(html,/\/app-demo|학생 앱은 이름과 확인번호로 로그인해야/);
- assert.match(html,/문학 문제는 로그인 없이 풀 수 있습니다\. 풀이 기록과 포인트는 로그인한 학생에게만 저장됩니다\./);
+});
+test('Compact footer distinguishes student records from anonymous usage counts',()=>{
+ const notice=html.match(/<details id="privacy">([\s\S]*?)<\/details>/)?.[1];
+ assert.ok(notice);
+ const copy=Array.from(notice.matchAll(/<p>(.*?)<\/p>/g),match=>match[1]).join(' ');
+ assert.match(copy,/채점과 피드백.*저장/);
+ assert.match(copy,/로그인 없이 풀면 기록이 남지 않습니다/);
+ assert.match(copy,/조회 수와 클릭 수만.*이름과 답안은 제외/);
+ assert.match(copy,/기록 확인·수정·삭제.*카카오톡/);
+ assert.ok(copy.length<=160);
 });
 test('Study describes support without duplicate action buttons',async()=>{
  assert.doesNotMatch(html,/평가원 기출을 풀고|모의고사를 복기할 때는|학교 수업에서 강조한 내용을|헷갈리는 개념은 변형 문제로|주간 테스트로 이해도를 확인하고|답을 입력하고 바로 채점해요|배정된 과제를 열거나|비어 있는 답을 확인한 뒤/);
