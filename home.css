@@ -180,19 +180,16 @@ summary::-webkit-details-marker{display:none}
 .story svg{color:var(--muted)}
 .story+.story,.faq-body details+details,#install{border-top:1px solid var(--line)}
 .all-columns{margin-top:8px;font-weight:620;color:var(--accent);width:fit-content;gap:10px}
-.faq-body summary:after,#privacy summary:after{content:"+";color:var(--muted);font-weight:380;font-size:1.25em;line-height:1}
-.faq-body details[open]>summary:after,#privacy[open]>summary:after{content:"−"}
+.faq-body summary:after{content:"+";color:var(--muted);font-weight:380;font-size:1.25em;line-height:1}
+.faq-body details[open]>summary:after{content:"−"}
 details p{color:var(--text);font-size:17px;line-height:1.87;margin-bottom:20px}
 .faq-body a{text-decoration:underline;text-underline-offset:4px}
-footer{padding-block:24px 34px;--text:#d8e1ed;--muted:#bbc5d6}
+footer{padding-block:14px}
 footer :focus-visible{outline-color:var(--ice)}
 footer .brand{font-size:21px}
 .inquiry{margin-left:auto;font-weight:600}
 .back{width:44px;justify-content:center;margin-right:-10px}
 .back svg{width:20px;height:20px;transform:rotate(-90deg)}
-#privacy{font-size:14px;color:var(--muted)}
-#privacy summary{display:flex;align-items:center;gap:10px;min-height:44px;width:fit-content}
-#privacy p{font-size:15px;max-width:50em;margin-top:12px}
 @media(max-width:1080px){
  :root{--inset:29%;--edge:6%}
  .hero{--frame:100%}
@@ -241,7 +238,7 @@ footer .brand{font-size:21px}
  .column-body,.faq-body{padding-bottom:21px}
  .story,.faq-body summary{font-size:17px}
  details p{font-size:16px}
- footer{padding-block:15px 24px}
+ footer{padding-block:8px}
 }
 @media(max-width:695px){
  /* On phones the proof and CTA move together onto the white reading surface. */

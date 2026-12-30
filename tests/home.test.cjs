@@ -93,15 +93,13 @@ test('Home actions open the student page and contact channel',()=>{
  assert.doesNotMatch(hero,/문학 문제 풀기|#literature/);
  assert.doesNotMatch(html,/\/app-demo|학생 앱은 이름과 확인번호로 로그인해야/);
 });
-test('Compact footer distinguishes student records from anonymous usage counts',()=>{
- const notice=html.match(/<details id="privacy">([\s\S]*?)<\/details>/)?.[1];
- assert.ok(notice);
- const copy=Array.from(notice.matchAll(/<p>(.*?)<\/p>/g),match=>match[1]).join(' ');
- assert.match(copy,/채점과 피드백.*저장/);
- assert.match(copy,/로그인 없이 풀면 기록이 남지 않습니다/);
- assert.match(copy,/조회 수와 클릭 수만.*이름과 답안은 제외/);
- assert.match(copy,/기록 확인·수정·삭제.*카카오톡/);
- assert.ok(copy.length<=160);
+test('Footer keeps the contact and back-to-top links without a records disclosure',()=>{
+ const footer=html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0];
+ assert.ok(footer);
+ assert.match(footer,/data-event="consult_footer"/);
+ assert.match(footer,/class="back" href="#top"/);
+ assert.doesNotMatch(footer,/id="privacy"|학습 기록|이용 통계/);
+ assert.doesNotMatch(read('home.css'),/#privacy\b/);
 });
 test('Study describes support without duplicate action buttons',async()=>{
  assert.doesNotMatch(html,/평가원 기출을 풀고|모의고사를 복기할 때는|학교 수업에서 강조한 내용을|헷갈리는 개념은 변형 문제로|주간 테스트로 이해도를 확인하고|답을 입력하고 바로 채점해요|배정된 과제를 열거나|비어 있는 답을 확인한 뒤/);
