@@ -4,6 +4,62 @@
   const odds = [25,15,7,2.5,1,2.5,7,15,25];
   const totalOdds = points.slice(0,5).map((value,i) =>
     '<span><b>'+value+'P</b>'+(i===4 ? odds[i] : odds[i]*2)+'%</span>').join('');
+  const labels = ['공 +1','×5','×10'];
+  const jellyNames = ['한 번 더', '같은 공 5배', '같은 공 10배'];
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let clearCelebration;
+
+  // One transient, non-interactive layer for both the game and the grading page.
+  function celebrate(level) {
+    clearCelebration?.();
+    if (!Number.isInteger(level) || level < 2 || level > 10 || typeof document==='undefined') return;
+    const still = reduced();
+    const layer = document.createElement('div');
+    layer.className = 'pg-levelup';
+    layer.setAttribute('role','status');
+    layer.setAttribute('aria-label','레벨 '+level+' 달성');
+    layer.innerHTML = `
+      <div class="pg-orbit" aria-hidden="true">
+        <div class="pg-ripple"></div>
+        <div class="pg-medal">
+          <div class="pg-rise"><i></i><i></i></div>
+          <span>LEVEL UP</span>
+          <strong><small>Lv.</small>${level}</strong>
+          <b>${level===10?'최고 레벨 달성':'레벨업 선물 획득'}</b>
+        </div>
+      </div>`;
+    const orbit = layer.firstElementChild;
+    if (!still) {
+      // Rotate each launch vector before animating the independent gold flecks.
+      for (let i=0;i<60;i++) {
+        const star = document.createElement('i');
+        const type = i%5;
+        star.className = 'pg-fleck '+(type===0?'pg-glint':type===1?'pg-streak':'pg-chip');
+        const angle = (i*137.508 + Math.random()*10)*Math.PI/180;
+        const distance = 56 + Math.random()*68;
+        star.style.setProperty('--dx',(distance*Math.cos(angle)).toFixed(1)+'%');
+        star.style.setProperty('--dy',(distance*Math.sin(angle)).toFixed(1)+'%');
+        star.style.setProperty('--spin',Math.round(100+Math.random()*420)+'deg');
+        star.style.setProperty('--delay',Math.round(70+Math.random()*370)+'ms');
+        star.style.setProperty('--time',Math.round(1000+Math.random()*940)+'ms');
+        orbit.append(star);
+      }
+    }
+    document.body.append(layer);
+    function clear() {
+      clearTimeout(timer);
+      layer.remove();
+      window.removeEventListener('hashchange',clear);
+      window.removeEventListener('pagehide',clear);
+      if (clearCelebration===clear) clearCelebration = null;
+    }
+    const timer = setTimeout(clear,2500);
+    window.addEventListener('hashchange',clear);
+    window.addEventListener('pagehide',clear);
+    clearCelebration = clear;
+    return clear;
+  }
+
   function mount(content,{data,play,refresh}) {
     if (!window.PinballBoard || !Number.isInteger(data.pinball_balls)) {
       throw new Error('핀볼을 열려면 앱을 새로고침해 주세요.');
@@ -11,7 +67,7 @@
     content.innerHTML = `
       <section class="pin-game" aria-label="국어 핀볼">
         <header class="pg-head">
-          <a href="#home" aria-label="학습 홈으로"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>홈</a>
+          <div class="pg-tools"><a href="#home" aria-label="학습 홈으로"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>홈</a><span class="pg-sound"></span></div>
           <h1>국어 핀볼</h1>
           <strong class="pg-bank"><i aria-hidden="true"></i><span></span></strong>
         </header>
@@ -21,18 +77,32 @@
             <progress aria-label="레벨 진행률" max="1"></progress>
             <div class="pg-condition" hidden></div>
           </div>
-          <div class="pg-reward"><span></span><b></b></div>
+          <div class="pg-reward"><span>획득 포인트</span><b></b></div>
         </div>
         <canvas width="360" height="350" role="img" aria-label="핀볼 게임판. 왼쪽부터 1, 2, 3, 5, 10, 5, 3, 2, 1점"></canvas>
-        <p role="status" class="pg-notice" aria-atomic="true"></p>
+        <div class="pg-jellies" role="group" aria-label="젤리 보너스" hidden>
+          ${labels.map((label,i)=>`<div class="pg-jelly pg-j${i}">
+            <i aria-hidden="true"></i><b>${label}</b><span></span>
+            <progress aria-label="${jellyNames[i]}"></progress>
+            <em aria-hidden="true">${i===0?'한 번 더!':label+' 달성!'}</em>
+          </div>`).join('')}
+        </div>
+        <div class="pg-feedback">
+          <p role="status" class="pg-notice" aria-atomic="true"></p>
+        </div>
         <div class="pg-controls">
           <a class="pg-homework" href="#book" hidden>과제 보러 가기</a>
           <button type="button" class="pg-launch" hidden disabled></button>
           <button type="button" class="pg-batch" hidden disabled></button>
           <button type="button" class="pg-skip" hidden>결과 바로 보기</button>
         </div>
+        <p class="pg-recap" role="status" aria-atomic="true" hidden></p>
         <details>
-          <summary>점수별 확률과 공 받는 법<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <summary>젤리 보너스와 점수별 확률<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="pg-rules">
+            <p>젤리마다 표시된 횟수를 채우면 보너스를 받아요. 한 공이 같은 젤리를 여러 번 맞혀도 한 번만 세요.</p>
+            <p><b>공 +1</b>은 공을 한 개 더 줘요. <b>×5</b>와 <b>×10</b>은 횟수를 채운 바로 그 공의 점수에 적용돼요. 한 공이 두 배수를 모두 얻으면 더 큰 배수인 ×10만 적용돼요.</p>
+          </div>
           <div class="pg-odds">${totalOdds}</div>
           <p>같은 점수는 양쪽 칸의 확률을 합쳐 표시했어요.</p>
           <p>배정 과제, 문학 퀴즈, 사자성어, 음운 변동은 처음 푼 문항마다 공 1개를 받아요. 북마크 복습은 문항마다 하루 1개씩 받아요.</p>
@@ -41,10 +111,11 @@
     const game = content.firstElementChild;
     const el = selector => game.querySelector(selector);
     const board = window.PinballBoard.create(el('canvas'));
+    const fx = window.PinballFX?.create(game);
     const launch = el('.pg-launch'), batch = el('.pg-batch'), skip = el('.pg-skip');
-    const notice = el('.pg-notice'), tally = el('.pg-reward b'), label = el('.pg-reward span');
-    const bank = el('.pg-bank span'), meter = el('progress');
-    let closed = false, busy = false, pending = null;
+    const notice = el('.pg-notice'), tally = el('.pg-reward b'), recap = el('.pg-recap');
+    const bank = el('.pg-bank span'), meter = el('.pg-score progress');
+    let closed = false, busy = false, pending = null, endLevel = null;
     const balls = () => data.pinball_balls;
     function showScore() {
       const {level,xp,thresholds} = data;
@@ -58,6 +129,18 @@
       condition.textContent = needsHomework ? 'Lv. 2 조건 · 과제 제출 '+(data.level2_homeworks || 0)+' / '+data.level2_required+'개' : '';
       meter.setAttribute('aria-valuetext', goal ? xp+'P / '+goal+'P' : '최고 레벨');
       bank.textContent = '공 '+balls()+'개';
+      const state = data.pinball_state;
+      el('.pg-rules').hidden = el('.pg-jellies').hidden = !state;
+      if (state) state.hits.forEach((count,i)=>counter(i,count,state.goals[i]));
+    }
+    function counter(i,value,goal) {
+      const prefix = '.pg-j'+i;
+      el(prefix+' span').textContent = value+'/'+goal;
+      el(prefix).classList.toggle('pg-charged',value===goal-1);
+      const progress = el(prefix+' progress');
+      progress.max = goal;
+      progress.value = value;
+      progress.setAttribute('aria-valuetext',goal+'번 중 '+value+'번');
     }
     function ready() {
       busy = false;
@@ -69,18 +152,27 @@
       batch.disabled = batch.hidden = balls() < 2 || !!pending;
       batch.textContent = Math.min(50,balls())+'개 한 번에';
     }
+    function prompt() {
+      if (!balls()) return '처음 푼 문항마다 공 1개를 받아요.';
+      const s = data.pinball_state;
+      if (!s) return '공이 들어간 칸의 점수만큼 포인트를 받아요.';
+      const near = labels.filter((_,i)=>s.hits[i]===s.goals[i]-1);
+      return near.length ? near.join(' · ')+' 젤리, 한 번만 더!' : '젤리를 맞혀 보너스를 모아 보세요.';
+    }
     function reset() {
       showScore();
       tally.textContent = '+0P';
-      label.textContent = '획득 포인트';
-      notice.textContent = balls() ? '공이 들어간 칸의 점수만큼 포인트를 받아요.' : '처음 푼 문항마다 공 1개를 받아요.';
+      notice.textContent = prompt();
       ready();
     }
     async function drop(count) {
       if (busy || closed || count < 1 || count > balls()) return;
+      fx?.arm();
+      endLevel?.();
       busy = true;
       launch.disabled = batch.disabled = true;
       notice.classList.remove('pg-up');
+      recap.hidden = true;
       const level = data.level;
       let result;
       notice.textContent = '공을 준비하고 있어요…';
@@ -113,19 +205,68 @@
       }
       let earned = 0, landed = 0;
       const total = result.slots.length;
-      bank.textContent = '공 '+result.growth.pinball_balls+'개';
+      const events = result.events || [];
+      const extra = events.filter(e=>e.awards?.includes(0)).length;
+      const hits = data.pinball_state?.hits.slice();
+      const goals = data.pinball_state?.goals;
+      let balance = result.growth.pinball_balls - extra;
+      bank.textContent = '공 '+balance+'개';
       tally.textContent = '+0P';
       notice.textContent = '공 '+total+'개 발사!';
       if (total > 1) {
         launch.hidden = batch.hidden = true;
         skip.hidden = false;
       }
+      const still = reduced();
       try {
         await board.play(result.slots,{
-          reducedMotion:window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-          onLand(slot) {
+          events, reducedMotion:still,
+          onLaunch:()=>{if(!closed && !still && !skip.disabled)fx?.launch()},
+          onBounce:()=>{if(!closed && !still && !skip.disabled)fx?.bounce()},
+          // Animate the server's recorded awards at each point of contact.
+          onHit(id,index) {
+            if (closed || !hits || !goals[id] || !events[index]) return;
+            const awarded = events[index].awards?.includes(id);
+            hits[id] = (hits[id]+1)%goals[id];
+            counter(id,hits[id],goals[id]);
+            if (awarded && id===0) bank.textContent = '공 '+(++balance)+'개';
+            if (awarded && total===1 && id>0 && events[index].boost===(id===1?5:10)) {
+              notice.textContent = '이번 공 ×'+events[index].boost+' 적용!';
+            }
+            if (still || skip.disabled) return;
+            fx?.hit(id,!!awarded);
+            const cell = el('.pg-j'+id);
+            cell.animate?.([{backgroundColor:awarded?'#ffffffa1':'#ffffff54',transform:'scale(1.04)'},{}],{duration:270});
+            if (awarded) {
+              const badge = el('.pg-j'+id+' em');
+              badge.getAnimations?.().forEach(a=>a.cancel());
+              badge.animate?.([
+                {opacity:0,transform:'translate(-50%,20%) scale(.65)'},
+                {opacity:1,transform:'translate(-50%,-15%) scale(1.1)',offset:.2},
+                {opacity:1,transform:'translate(-50%,-20%)',offset:.76},
+                {opacity:0,transform:'translate(-50%,-55%)'}
+              ],{duration:1150,easing:'ease-out'});
+            }
+          },
+          onLand(slot,index) {
             if (closed) return;
-            earned += points[slot];
+            const boost = events[index]?.boost || 1;
+            earned += points[slot]*boost;
+            if (!still && !skip.disabled) {
+              fx?.land(slot,boost);
+              if (slot===4 || boost>1) {
+                const color = boost===10 ? '#ff72b2' : boost===5 ? '#bb94ff' : '#ffcd42';
+                tally.animate?.([
+                  {transform:'scale(1)',color:'#fff'},
+                  {transform:'scale(1.22)',textShadow:'0 0 17px '+color,color:'#fff',offset:.22},
+                  {transform:'scale(1)',textShadow:'0 0 0 transparent'}
+                ],{duration:540,easing:'ease-out'});
+                el('canvas').animate?.([
+                  {boxShadow:'inset 0 0 0 2px '+color+',0 0 24px '+color},
+                  {boxShadow:'0 18px 42px -8px #01091f99'}
+                ],{duration:540,easing:'ease-out'});
+              }
+            }
             landed++;
             tally.textContent = '+'+earned+'P';
             if (total>1) skip.textContent = '결과 바로 보기  ·  '+landed+' / '+total;
@@ -137,23 +278,35 @@
       }
       if (closed) return;
       skip.textContent = '결과 바로 보기';
+      skip.disabled = false;
       data = result.growth;
       showScore();
       tally.textContent = '+'+result.points+'P';
       const up = data.level > level;
       notice.classList.toggle('pg-up',up);
-      notice.textContent = (up ? 'Lv. '+data.level+' 달성!  ·  ' : '공 '+total+'개로 ')+result.points+'P 획득';
+      notice.textContent = (up ? 'Lv. '+data.level+' 달성! · ' : '공 '+total+'개로 ')+result.points+'P 획득';
+      const parts = [];
+      if (extra) parts.push(extra===1?'한 번 더! 공 +1':'공 +'+extra+'개');
+      for (const boost of [5,10]) {
+        const times = events.filter(e=>e.boost===boost).length;
+        if (times) parts.push(total===1 ? points[result.slots[0]]+'P ×'+boost+' = '+result.points+'P' : '×'+boost+' 적용 '+times+'회');
+      }
+      recap.textContent = parts.join(' · ');
+      recap.hidden = !parts.length;
       ready();
+      if (up) {endLevel = celebrate(data.level);fx?.level()}
     }
     launch.onclick = () => drop(1);
     batch.onclick = () => drop(Math.min(50,balls()));
-    skip.onclick = () => board.finish();
+    skip.onclick = () => {skip.disabled = true;board.finish()};
     reset();
     return () => {
       closed = true;
+      endLevel?.();
       launch.onclick = batch.onclick = skip.onclick = null;
+      fx?.destroy();
       board.destroy();
     };
   }
-  window.Pinball = Object.freeze({mount});
+  window.Pinball = Object.freeze({mount,celebrate});
 })();

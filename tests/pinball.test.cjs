@@ -4,11 +4,16 @@ const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
 const read=name=>readFileSync(join(__dirname,'..',name),'utf8');
+function inspectModule(name,fields){
+ const ctx={window:{}};
+ // Expose internals only inside this VM and run the real public export too.
+ const source=read(name).replace(/\}\)\(\);\s*$/, 'globalThis.test={'+fields+'};})();');
+ vm.runInNewContext(source,ctx);
+ return ctx;
+}
 function boardState(){
- const ctx={};
- vm.runInNewContext(read('pinball-board.js').replace('window.PinballBoard={create};',
-    'globalThis.test={simulate,seeds,payouts};'),ctx);
- return ctx.test;
+ const {window,test}=inspectModule('pinball-board.js','simulate,seeds,payouts');
+ return {...test,plans:window.PinballBoard.plans};
 }
 test('Every release on the board physically lands in the awarded slot',()=>{
  const {payouts,seeds,simulate}=boardState();
@@ -23,10 +28,30 @@ test('Every release on the board physically lands in the awarded slot',()=>{
   }
  }
 });
+test('All 288 two-sided launches hit exactly the jellies in the browser and SQL plans',()=>{
+ const {seeds,plans,simulate}=boardState();
+ const sql=read('server/pinball-jellies.sql');
+ const match=sql.match(/function\s+learning\.jelly_paths\(\)[^$]*\$\$\s*select\s*'([^']+)'\s*::jsonb/i);
+ assert.ok(match,'Missing learning.jelly_paths() JSON');
+ const server=JSON.parse(match[1]);
+ assert.deepEqual(JSON.parse(JSON.stringify(plans)),server);
+ assert.equal(server.length,9);
+ for(const [slot,group] of seeds.entries()){
+  assert.equal(group.length,32);
+  assert.equal(new Set(group).size,32);
+  assert.equal(server[slot].length,32);
+  for(const [index,seed] of group.entries()){
+   const result=simulate(seed),name='slot '+slot+', path '+index;
+   assert.equal(result.points[0],index%2===0?20:340,name+' launch side');
+   assert.ok(result.points[3]<result.points[1],name+' upward launch');
+   const contacts=result.hits.filter(h=>h.jelly!=null).map(h=>h.jelly);
+   assert.deepEqual([...new Set(contacts)],server[slot][index],name+' physical contacts');
+   assert.deepEqual(Array.from(result.jellyHits,h=>h.id),server[slot][index],name+' credited contacts');
+  }
+ }
+});
 test('Visible payouts and odds match the 200-ticket server distribution',()=>{
- const ctx={window:{}};
- vm.runInNewContext(read('pinball.js').replace('window.Pinball = Object.freeze({mount});',
-   'globalThis.test={points,odds,totalOdds};'),ctx);
+ const ctx=inspectModule('pinball.js','points,odds,totalOdds');
  const {points,odds,totalOdds}=ctx.test;
  assert.deepEqual([...points],[...boardState().payouts]);
  const tickets=[50,30,14,5,2,5,14,30,50];

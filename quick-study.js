@@ -118,6 +118,7 @@ function build(kind){
 function mount(container,{kind,signed=false,call,rewardLink}){
  if(!Object.hasOwn(courses,kind))throw new Error('Unknown practice topic');
  const course=courses[kind],levels=build(kind),all=levels.flat(),ids=new Set(all.map(q=>q.id));
+ window.StudentPreview?.registerQuick?.(all);
  const seen=new Map(),root=document.createElement('div');
  let active=true,run=[],position=0,passed=0,mode='',selected=null,status='',revision=0;
  root.className='qs';

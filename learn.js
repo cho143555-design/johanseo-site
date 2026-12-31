@@ -809,6 +809,22 @@ function canLeave(){
  return $('gradeFrame')?.contentWindow?.canLeaveGrading?.()!==false;
 }
 function grading(code,ask,mode){
+ // The sandbox has no live API or student session. Never embed /homework
+ // there, even when the user follows a link deep into the simulator.
+ if(window.StudentPreview){
+  const account=user,stamp=version;
+  return window.StudentPreview.grade(content,code,ask,mode,(reply,hash)=>{
+   if(account!==user||stamp!==version)return;
+   const prev=lv(),earned=reply.pinball_balls-data.pinball_balls;
+   data=dashboard(reply);
+   history.replaceState(null,'',hash);
+   render().then(()=>{
+    if(account!==user||version!==stamp+1)return;
+    if(lv()>prev)window.Pinball?.celebrate?.(lv());
+    if(earned>0)awardBalls(earned);
+   });
+  });
+ }
  const ref=decodeURIComponentSafe(route()[3]||'');
  const related=ask&&code&&/^\d+$/.test(mode)?'&submission='+encodeURIComponent(code)+'&question='+encodeURIComponent(mode)+(ref&&byCode(ref)?'&set='+encodeURIComponent(ref):''):'';
  const target='/homework?embedded=1'+(ask?related+'#askFold':code?'&set='+encodeURIComponent(code)+(mode==='retry'?'&retry=1':''):'');
@@ -854,7 +870,10 @@ window.addEventListener('message',async e=>{
    refreshAfterGrade=false;
    const earned=data.pinball_balls-previous;
    if(graded&&earned>0){
-    if(lv()>previousLevel)flash('Lv. '+lv()+' 달성 · 핀볼 공 '+earned+'개 획득');
+    if(lv()>previousLevel){
+     window.Pinball?.celebrate?.(lv());
+     flash('Lv. '+lv()+' 달성 · 핀볼 공 '+earned+'개 획득');
+    }
     else awardBalls(earned);
     const link=$('gradePinball');
     link.innerHTML='공 '+data.pinball_balls+'개로 국어 핀볼 하기 '+icon('next');
