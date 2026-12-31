@@ -137,11 +137,29 @@ function pinballLink(){
  if(!Number.isInteger(data?.pinball_balls))return '';
  const balls=data.pinball_balls;
  return `<a href="#plinko" class="pin-entry"><span aria-hidden="true" class="pin-orb"></span>
- <strong>플링코</strong><span class="pin-hint">과제당 30개 · 퀴즈 문항당 1개</span>
+ <strong>플링코</strong><span class="pin-hint">${data.personal?'기본 개념 첫 정답마다 공 '+data.personal.balls+'개':'과제당 30개 · 퀴즈 문항당 1개'}</span>
  <b>공 ${balls}개</b>${icon('next')}</a>`;
 }
 function awardBalls(n){flash('플링코 공 '+n+'개 획득')}
+function personalHome(){
+ const p=data.personal;
+ const title=esc(p.title);
+ return `<h1 class="sr">학습 홈</h1><div class="narrow ps-home">
+  <section class="hero scenic">${land}${person(lv(),true)}
+   <a class="level" href="#me">${icon('star')} Lv. ${lv()} ${icon('next')}</a>
+   <h2>${esc(user.name)}의<br><span>${title}</span></h2>
+   <a class="btn" href="#personal">${p.attempted?'이어서 공부하기':'공부 시작하기'} ${icon('arrow')}</a>
+  </section>
+  <a href="#personal" class="panel ps-home-link"><div class="row"><h2>기본 개념</h2><strong>${p.solved} / ${p.total}문제 ${icon('next')}</strong></div>
+    <progress aria-label="맞힌 문제" value="${p.solved}" max="${p.total}"></progress>
+    <small>첫 정답마다 +${p.points}P · 플링코 공 +${p.balls}개</small></a>
+  ${pinballLink()}
+  <section class="panel level-link"><a class="progress-link" href="#me">${progress()}</a>${giftLink()}</section>
+  ${feedback()}<section class="panel study-entry">${panelTitle('다른 연습')}${studyLinks(true)}</section>
+ </div>`;
+}
 function home(){
+ if(data.personal)return personalHome();
  const todo=workQueue(),last=ordered()[0],n=lv(),first=todo[0],retry=todo.filter(remaining).length;
  const shortcuts=[['grade','과제 채점','#grading'],['refresh','오답 복습','#book/retry'],['pen','질문하기','#ask'],['test','제출 기록','#history']];
  return `<h1 class="sr">학습 홈</h1><div class="home-grid">
@@ -975,6 +993,24 @@ const call=(action,body={})=>LearnAPI.call(action,body);
 function problem(err){
  content.innerHTML=`<section class="panel narrow"><h2>불러오지 못했어요</h2><p class="subtitle">${esc(err.message||'잠시 후 다시 시도해 주세요.')}</p><div class="line"><button class="btn" data-click="refresh">다시 시도</button><button class="btn soft" data-click="logout">로그아웃</button></div></section>`;
 }
+function openPersonal(stamp){
+ const account=user;
+ document.title=data.personal.title;
+ async function request(action,body){
+  const result=await call(action,body);
+  if(user!==account||!data?.personal)return;
+  const g=result.growth, oldLevel=lv();
+  if(g&&g.xp>=data.xp)data={...data,...g};
+  if(result.personal&&result.personal.solved>=data.personal.solved)data.personal=result.personal;
+  if(stamp!==version){
+   if(g&&['','home','me','gifts'].includes(route()[0]))await render(false);
+   return;
+  }
+  if(lv()>oldLevel)window.Pinball?.celebrate?.(lv());
+  return result;
+ }
+ cleanupStudy=window.PersonalStudy.mount(content,{request});
+}
 function openPinball(stamp){
  if(!window.Pinball)throw new Error('플링코를 불러오지 못했어요. 앱을 새로고침해 주세요.');
  document.title='플링코';
@@ -1016,7 +1052,7 @@ async function render(scroll=true){
  gradingHash='';
  task=null;
  const item=page==='literature'?data.literature.find(v=>v.id===arg):page==='item'&&getItem(decodeURIComponentSafe(arg));
- const tab=page==='literature'||isQuick()?'home':item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({plinko:'home',pinball:'home',history:'book',record:'book',grading:'book',ask:'book',quiz:'test',shop:'me',gifts:'me',all:'home'})[page]||page||'home';
+ const tab=page==='literature'||isQuick()?'home':item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({personal:'home',plinko:'home',pinball:'home',history:'book',record:'book',grading:'book',ask:'book',quiz:'test',shop:'me',gifts:'me',all:'home'})[page]||page||'home';
  shell(tab);
  if(scroll){window.scrollTo(0,0);$('screen').focus({preventScroll:true})}
  if(item?.result&&page!=='literature')followScore(item);
@@ -1025,6 +1061,7 @@ async function render(scroll=true){
  document.title=(pages[tab]||'홈')+' · 조한서 국어';
  try{
   if(page==='grading'||page==='ask')grading(decodeURIComponentSafe(arg||''),page==='ask',mode);
+  else if(page==='personal'&&data.personal)openPersonal(stamp);
   else if(page==='plinko'||page==='pinball')openPinball(stamp);
   else if(page==='history')await historyView(decodeURIComponentSafe(arg||''),mode,stamp);
   else if(page==='record')await recordView(arg,mode,stamp);
@@ -1129,7 +1166,7 @@ window.addEventListener('hashchange',()=>{
 });
 // Back/forward cache must not restore another visitor's answers.
 window.addEventListener('pagehide',()=>{
- if(!guest&&!cleanupStudy)return;
+ if(!guest&&!cleanupStudy&&!data?.personal)return;
  cleanupStudy?.();cleanupStudy=null;
  version++;modal.close();modal.innerHTML='';$('toast').hidden=true;showLogin();
 });

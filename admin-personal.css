@@ -1,0 +1,105 @@
+#admin-personal {
+  color:var(--adm-navy); font:400 1rem/1.55 var(--sans);
+  overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+}
+#admin-personal :is(.pr-heading,.pr-info,.pr-filters,.pr-history) {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:.5rem 1rem; flex-wrap:wrap;
+}
+#admin-personal .pr-heading { margin-bottom:1rem; }
+#admin-personal .pr-heading h2 { font:700 1.375rem/1.35 var(--sans); letter-spacing:-.035em; }
+#admin-personal :is(.pr-card,.pr-list) {
+  background:white; border:1px solid var(--line); border-radius:13px;
+}
+#admin-personal .pr-card { padding:1.15rem 1.3rem; }
+#admin-personal .pr-info { font-size:.9rem; color:var(--ink-soft); }
+#admin-personal .pr-info + .pr-info { margin-top:.7rem; }
+#admin-personal .pr-info strong { color:var(--ink); font-size:1.14rem; }
+#admin-personal .pr-info small { margin-left:.25rem; font-size:.86rem; color:var(--adm-blue); }
+#admin-personal .pr-info b { color:var(--adm-navy); }
+#admin-personal progress {
+  display:block; width:100%; height:.52rem; border:none; appearance:none;
+  border-radius:1rem; margin:.55rem 0 0; background:#eaf0f6; overflow:hidden;
+}
+#admin-personal progress::-webkit-progress-bar { background:#eaf0f6; }
+#admin-personal progress::-webkit-progress-value { background:#3d68bf; border-radius:1rem; }
+#admin-personal progress::-moz-progress-bar { background:#3d68bf; border-radius:1rem; }
+#admin-personal .pr-filters { margin:1.25rem 0 .85rem; }
+#admin-personal .pr-status { display:flex; gap:.28rem; }
+#admin-personal :is(select,.pr-status button) {
+  background:#fff; border:1px solid var(--line); color:var(--adm-navy);
+  font:600 .9rem/1.4 var(--sans); border-radius:8px;
+  padding:.4rem .8rem; cursor:pointer; min-height:44px; width:auto;
+}
+#admin-personal select { min-width:10rem; max-width:100%; font-size:1rem; }
+#admin-personal .pr-status span { margin-left:.15rem; }
+#admin-personal .pr-status button[aria-pressed=true] {
+  color:white; background:var(--adm-blue); border-color:var(--adm-blue);
+}
+#admin-personal :is(button,select,summary):focus-visible { outline:3px solid #759ae1; outline-offset:1px; }
+#admin-personal details+details { border-top:1px solid #e5eaf1; }
+#admin-personal details { margin:0; scroll-margin-top:8rem; }
+#admin-personal summary {
+  display:grid; gap:.15rem 1rem;
+  grid-template-columns:2rem minmax(0,1fr) 5.6rem 10rem .95rem;
+  align-items:center; padding:.88rem 1.2rem; cursor:pointer; list-style:none;
+}
+#admin-personal details:first-child summary { border-radius:12px 12px 0 0; }
+#admin-personal details:last-child:not([open]) summary { border-radius:0 0 12px 12px; }
+#admin-personal summary::-webkit-details-marker { display:none; }
+#admin-personal summary:hover,#admin-personal details[open] summary { background:#f6f9fc; }
+#admin-personal summary::after {
+  content:""; width:.48rem; height:.48rem; transform:rotate(45deg);
+  border-bottom:1.7px solid #576c86; border-right:1.7px solid #576c86;
+  justify-self:center; margin-bottom:.25rem;
+}
+#admin-personal details[open] summary::after { transform:rotate(225deg); margin:.24rem 0 0; }
+#admin-personal .pr-id { font-size:.98rem; font-weight:700; text-align:center; color:var(--adm-blue); }
+#admin-personal .pr-topic { display:grid; line-height:1.45; gap:.1rem; }
+#admin-personal .pr-topic small { color:var(--ink-soft); font-size:.79rem; }
+#admin-personal .pr-response { color:#405570; font-size:.89rem; text-align:center; }
+#admin-personal .pr-result {
+  font-size:.8rem; font-weight:650; background:#eef2f6; color:#516179;
+  justify-self:center; padding:.22rem .62rem; border-radius:1rem;
+}
+#admin-personal [data-result=correct] .pr-result { color:var(--adm-green); background:#e4f5ed; }
+#admin-personal [data-result=wrong] .pr-result { color:var(--adm-red); background:#ffe8e8; }
+#admin-personal .pr-note { padding:1.75rem 1rem; text-align:center; color:var(--ink-soft); }
+#admin-personal .pr-body { padding:.95rem 1.4rem 1.45rem; line-height:1.7; color:var(--ink); }
+#admin-personal .pr-history { justify-content:flex-start; color:var(--ink-soft); font-size:.88rem; }
+#admin-personal .pr-history b { color:var(--ink); }
+#admin-personal time { margin-left:auto; font-size:.82rem; }
+#admin-personal .pr-body h3 { margin:1.15rem 0 .65rem; font:700 1.08rem/1.55 var(--sans); }
+#admin-personal .pr-body :is(p,h3,li) { white-space:pre-line; word-break:keep-all; }
+#admin-personal .pr-lesson { margin-top:.85rem; padding-left:.8rem; border-left:3px solid #a9c4ee; color:#405570; }
+#admin-personal .pr-passage { padding:1rem; border-radius:.55rem; background:#f5f7fa; }
+#admin-personal ol { margin:.7rem 0; padding:0; list-style:none; }
+#admin-personal li {
+  display:grid; grid-template-columns:1.2rem 1fr auto; gap:.55rem;
+  padding:.46rem .68rem; border-radius:.5rem;
+}
+#admin-personal li strong { font-size:.86rem; align-self:center; white-space:nowrap; }
+#admin-personal .pr-miss { color:var(--adm-red); background:#fff1f1; }
+#admin-personal .pr-key { color:var(--adm-green); background:#eaf7f1; font-weight:600; }
+#admin-personal .pr-explanation { padding:1rem 1.1rem; border-radius:.6rem; background:#eff5ff; }
+#admin-personal .pr-explanation strong { color:var(--adm-blue); margin-right:.24rem; }
+@media (max-width:42rem) {
+  #admin-personal .pr-heading h2 { font-size:1.2rem; }
+  #admin-personal .pr-heading { gap:.4rem; }
+  #admin-personal .pr-card { padding:1rem; }
+  #admin-personal .pr-info { gap:.35rem .7rem; font-size:.84rem; }
+  #admin-personal .pr-status { width:100%; }
+  #admin-personal select { width:100%; }
+  #admin-personal .pr-status button { flex:1; padding:.3rem .1rem; font-size:.83rem; }
+  #admin-personal summary {
+    grid-template-columns:1.5rem minmax(0,1fr) auto .8rem;
+    gap:.18rem .52rem; padding:.82rem .68rem;
+  }
+  #admin-personal .pr-topic { font-size:.96rem; }
+  #admin-personal .pr-response { grid-row:2; grid-column:2/-1; font-size:.81rem; text-align:left; }
+  #admin-personal .pr-body { padding:.85rem .9rem 1rem; font-size:.95rem; }
+  #admin-personal .pr-body h3 { font-size:1rem; }
+  #admin-personal .pr-history { display:grid; grid-template-columns:1fr 1fr; gap:.25rem .58rem; }
+  #admin-personal time { grid-column:1/-1; margin-left:0; }
+  #admin-personal li { padding:.48rem .3rem; gap:.36rem; }
+}

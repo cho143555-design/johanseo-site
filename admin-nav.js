@@ -19,6 +19,7 @@
   const navigation = [{ id: 'studyDashboard', name: '학생별 현황' }];
   if (document.getElementById('admin-compare')) navigation.push({ id: 'admin-compare', name: '반별 과제 비교' });
   if (document.getElementById('admin-simulator')) navigation.push({ id: 'admin-simulator', name: '학생 시뮬레이터' });
+  if (document.getElementById('admin-personal')) navigation.push({ id: 'admin-personal', name: '개인 학습' });
   if (document.getElementById('admin-learn')) navigation.push({ id: 'admin-learn', name: '수업 앱' });
 
   groups.forEach(group => {
