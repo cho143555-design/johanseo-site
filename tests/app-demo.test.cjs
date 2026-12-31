@@ -11,9 +11,9 @@ test('The old preview now routes to real literature practice',()=>{
  assert.doesNotMatch(home,/href="\/app-demo|learn-example|href="\/app#literature"/);
  for(const name of ['seosan.html','app.html']){
   const page=read(name);
-  assert.match(page,/href="(?:\/app)?#literature"/);
-  assert.doesNotMatch(page,/학생 페이지 둘러보기|href="\/app-demo|learn-example/);
+  assert.doesNotMatch(page,/학생 페이지 둘러보기|href="\/app-demo|learn-example|href="(?:\/app)?#literature"/);
  }
+ assert.match(read('learn.js'),/href="#literature"/);
  const legacy=read('app-demo.html');
  assert.match(legacy,/http-equiv="refresh" content="0; url=\/app#literature"/);
  assert.doesNotMatch(legacy,/script|form|iframe/);

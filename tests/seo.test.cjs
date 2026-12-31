@@ -18,8 +18,11 @@ test('Home remains region-neutral and links to the Seosan course guide', () => {
   assert.doesNotMatch(page, /출강 예정|21:00|24:00|21시부터/);
   assert.match(page, /<h1[^>]*>.*중·고등.*내신·수능 국어/);
   const band = page.split('class="school-band"')[1].split('</section>')[0];
-  for (const name of ['서산여고','서령고','서일고','부석고','대산고','중앙고']) assert.ok(band.includes(name));
-  assert.doesNotMatch(page, /서산중앙고|교과우수상|korean-awards|popovertarget="awards"/);
+  assert.match(band, /고등 내신 전문[\s\S]*?서산여고\s*·\s*서령고/);
+  assert.doesNotMatch(page, /서일고|부석고|대산고|중앙고|교과우수상|korean-awards|popovertarget="awards"/);
+  assert.match(band, /학교별 프린트·내신 정밀 분석/);
+  assert.match(band, /매주 꼼꼼한 클리닉과 복습 테스트로/);
+  assert.match(band, /학교 기출에 기반한 실전 모의고사/);
   assert.match(page, /popovertarget="scorecard"/);
   const [intro, csat] = page.split('<section id="course"');
   assert.doesNotMatch(intro, /EBS 연계|2026학년도 수능 국어/);
@@ -35,19 +38,24 @@ test('Removed school-specific guide has no linked assets, navigation or sitemap 
   assert.match(home, /<strong>서령고 내신<\/strong>/);
 });
 
-test('Seosan uses the home portrait and provides both actions above the courses', () => {
+test('Seosan keeps just the student app in navigation and the phone number in the banner and footer', () => {
   const page = htmlFor('/seosan');
   const hero = page.split('<section class="hero"')[1].split('</section>')[0];
   assert.match(page, /href="\/home\.css[?"]/);
   assert.match(hero, /class="fold-edge"/);
   assert.match(hero, /<h1[^>]*>중·고등<br>내신·수능 국어<\/h1>/);
-  assert.match(hero, /href="\/app#literature"><span>문학 문제 풀기<\/span>/);
-  assert.match(hero, /href="https:\/\/pf\.kakao\.com\/[^"]+\/chat"/);
-  assert.match(page, /<nav[^>]*>[\s\S]*?href="\/app"/);
+  const nav = page.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/)[1];
+  assert.equal((nav.match(/<a\b/g) || []).length, 1);
+  assert.match(nav, /href="\/app">학생 앱/);
+  assert.doesNotMatch(page, /kakao|문학 문제 풀기|\/app#|상담 문의/);
+  assert.equal((hero.match(/<a\b/g) || []).length, 1);
+  for (const area of [hero, page.split('<footer>')[1]]) {
+    assert.match(area, /href="tel:01098099279"[^>]*>010-9809-9279<\/a>/);
+  }
   assert.match(page, /<section id="school"[\s\S]*?id="school-title">내신 국어/);
 });
 
-test('Seosan links to the venue near the top and to the correct tools after class', () => {
+test('Seosan links to the venue and describes study support without student shortcuts', () => {
   const page = htmlFor('/seosan');
   const map = 'https://map.naver.com/p/search/' + encodeURIComponent('충청남도 서산시 동서1로 197');
   for (const area of [page.split('<section id="school"')[0], page.split('<footer>')[1]]) {
@@ -55,9 +63,8 @@ test('Seosan links to the venue near the top and to the correct tools after clas
     assert.match(area, /서산시 동서1로 197, 2층/);
   }
   const manage = page.split('id="manage"')[1].split('</section>')[0];
-  assert.deepEqual(Array.from(manage.matchAll(/<a href="([^"]+)">([^<]+)/g), m => m.slice(1)),
-    [['/app#grading','과제 채점'], ['/app#ask','질문하기'], ['/app#scores','성적 확인']]);
-  assert.doesNotMatch(manage, /app#literature/);
+  assert.match(manage, /복습 테스트[\s\S]+과제 관리[\s\S]+틀린 문제/);
+  assert.doesNotMatch(manage, /<a\b|과제 채점|질문하기|성적 확인/);
 });
 
 test('Canonical URLs, sharing tags and JSON-LD point at each public page', () => {
@@ -78,9 +85,9 @@ test('Canonical URLs, sharing tags and JSON-LD point at each public page', () =>
     assert.equal(ids.length, new Set(ids).size);
     for (const [,id] of page.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
     if (slug==='/') continue;
-    assert.match(page, /href="\/app#literature">(?:<span>)?문학 문제 풀기/);
+    assert.match(page, /<meta name="description" content="서산여고·서령고 내신 국어 전문/);
     assert.doesNotMatch(page, /\/app-demo|학생 페이지 둘러보기|수업 예시|승객의 대기 시간|type="radio"/);
-    assert.match(page, /href="\/columns\?read=/);
+    assert.match(page, /href="\/columns">수능 국어 칼럼<svg/);
     assert.doesNotMatch(page, /<form\b|<script src=|과외 모집|수강 신청/);
     assert.ok(page.includes('href="/"'));
   }

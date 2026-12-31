@@ -1,7 +1,5 @@
 /* Shared header, portrait, title, actions, and course grid come from home.css. */
-.intro :focus-visible{outline-color:var(--ice)}
-header nav a[href^="#"]{gap:0}
-header nav a[href^="#"] span{margin-left:.24em}
+.phone{justify-content:center;font-size:clamp(18px,1.6vw,21px);letter-spacing:.015em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .byline{letter-spacing:-.018em}
 .byline time{color:var(--light);font-weight:650;white-space:nowrap}
 .byline time::before{content:"";display:inline-block;vertical-align:-.04em;height:.85em;background:#ffffff50;width:1px;margin:0 .8em 0 .55em}
@@ -20,11 +18,14 @@ header nav a[href^="#"] span{margin-left:.24em}
 .schools{display:grid;grid-template-columns:var(--inset) 1fr;align-items:center;padding-block:clamp(26px,2.75vw,38px)}
 .schools h2{color:var(--accent);font-size:clamp(16px,1.45vw,19px);letter-spacing:-.025em;font-weight:700}
 .schools p{font-size:clamp(19px,1.85vw,25px);line-height:1.5;letter-spacing:-.035em;font-weight:650}
-.schools span{white-space:nowrap}
-.schools span+span::before{content:"· "}
 #course{border-top:1px solid var(--line)}
 .courses h3{margin:3px 0 12px}
 .courses article>p{text-wrap:pretty}
+.points{padding-left:1em;color:var(--text);font-size:clamp(16px,1.33vw,18px);line-height:1.65}
+.points li{padding-left:.12em;text-wrap:pretty}
+.points li::marker{color:var(--accent);font-size:.8em}
+.points li+li{margin-top:6px}
+.points span{display:inline-block}
 .read{display:inline-flex;align-items:center;gap:.48em;min-height:44px;font-weight:620;line-height:1.48;width:fit-content;color:var(--accent)}
 .read:hover,.credential a:hover{text-decoration:underline;text-underline-offset:4px}
 .credential{display:flex;align-items:center;column-gap:.6em;flex-wrap:wrap;margin:5px 0 0;color:var(--text);font-size:16px;font-weight:500}
@@ -50,19 +51,17 @@ header nav a[href^="#"] span{margin-left:.24em}
 
 #course .courses+.read{margin-top:12px}
 
-#manage .sub span{white-space:nowrap}
-#manage .sub{max-width:34em;text-wrap:pretty}
-#manage .student-links{margin-top:12px}
+#manage .points{margin-top:5px}
 
 footer{padding-block:0 12px}
 footer .back{margin-right:0}
 .location{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-block:clamp(34px,4vw,54px);border-bottom:1px solid #ffffff30}
 .location h2{font-size:24px;letter-spacing:-.04em}
-.location address{color:var(--text);font-style:normal;font-size:17px}
+.location address{color:#dce4ef;font-style:normal;font-size:17px}
 .location address a{min-height:44px;width:fit-content}
-.location p{font-size:14px;color:var(--muted)}
-.location .contact{background:transparent;border:1px solid #8699b9;color:white;gap:22px}
-.location .contact:hover{background:#2c405e}
+.location p{font-size:14px;color:var(--accent)}
+.location .phone{background:transparent;border:1px solid #8699b9;color:white}
+.location .phone:hover{background:#2c405e}
 
 @media(max-width:1000px){
  .credential{font-size:15px}
@@ -72,6 +71,7 @@ footer .back{margin-right:0}
  .credential{margin-top:0}
  .schools{grid-template-columns:25% 1fr}
  .strip{row-gap:22px}
+ #manage .points{margin-top:0}
 }
 @media(max-width:760px){
  .schools{grid-template-columns:23% 1fr}
@@ -89,9 +89,10 @@ footer .back{margin-right:0}
  #credentials li:first-child{width:100%;font-size:18px;margin-bottom:3px}
  #credentials li:last-child::before{content:"";display:inline-block;height:.8em;margin-right:.65em;width:1px;background:var(--line);vertical-align:-.03em}
  .proof{padding-bottom:20px}
+ .proof .phone{width:100%}
  .venue{font-size:clamp(13px,3.7vw,16px);gap:0 6px;min-height:56px}
  .venue span{gap:4px}
- .schools{grid-template-columns:1fr;gap:7px;padding-block:24px}
+ .schools{grid-template-columns:auto 1fr;gap:clamp(18px,6vw,36px);padding-block:22px}
  .schools p{font-size:clamp(18px,3.4vw,20px)}
  .schools h2{font-size:15px}
  .subject{display:block}
@@ -104,11 +105,6 @@ footer .back{margin-right:0}
  .location address{font-size:16px}
 }
 @media(max-width:540px){
- .schools span{display:block}
- .schools span+span::before{display:none}
  .location{align-items:start;flex-direction:column}
- .location .contact{width:fit-content;gap:24px}
-}
-@media(max-width:480px){
- header nav a[href^="#"] span{display:none}
+ .location .phone{width:100%}
 }
