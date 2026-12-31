@@ -17,8 +17,8 @@ function literatureAPI(){
  function dashboard(){
   const correct=first?.filter(q=>q.answer===q.picked).length;
   const result=first?{correct,total:key.length,score:Math.round(correct/key.length*100)}:null;
-  return {items:[],classes:[],feedback:[],xp:first?20:19,level:first?5:4,thresholds:[0,5,10,15,20,25,30,35,40,45],
-   gifts:first?[{level:5,earned_at:'2026-12-28'}]:[],
+  return {items:[],classes:[],feedback:[],xp:19,level:4,thresholds:[0,5,10,15,20,25,30,35,40,45],
+   gifts:[],pinball_balls:first?key.length:0,
    literature:[{id:'warmup',kind:'literature',title:'비유와 감각적 심상',count:key.length,basic:true,result,remaining:remaining.length,revision}]};
  }
  return async (action,body)=>{
@@ -43,20 +43,20 @@ function literatureAPI(){
   return {...dashboard(),retry_result:{questions,correct:questions.length-remaining.length,total:questions.length}};
  };
 }
-async function app(hash,call=literatureAPI(),{search='',practice,QuickStudy,account={id:'account',name:'연습'}}={}){
+async function app(hash,call=literatureAPI(),{search='',practice,QuickStudy,Pinball,account={id:'account',name:'연습'}}={}){
  const nodes=new Map(), events={};
  function el(id){
   if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',close(){this.open=false},showModal(){this.open=true},querySelectorAll(){return []},focus(){},setAttribute(){},removeAttribute(){},addEventListener(){},insertAdjacentHTML(){}});
   return nodes.get(id);
  }
- const location={hash,search,pathname:'/app'},listen=(name,f)=>events[name]=f;
+ const location={hash,search,pathname:'/app',origin:'https://example.test'},listen=(name,f)=>events[name]=f;
  const history={replaceState(_state,_title,url){
   const next=new URL(url,'https://example.test/app'+location.search);
   location.hash=next.hash;location.search=next.search;
  }};
  const document={getElementById:el,addEventListener:listen,body:{classList:{add(){}}}};
  let session;
- vm.runInNewContext(js,{window:{addEventListener:listen,scrollTo(){},history,QuickStudy},document,location,history,URLSearchParams,Intl,
+ vm.runInNewContext(js,{window:{addEventListener:listen,scrollTo(){},history,QuickStudy,Pinball},document,location,history,URLSearchParams,Intl,
    LearnAPI:{call,practice},StudentSession:{mount(opts){session=opts;opts.onChange(account)},logout:()=>session.onChange(null)},setTimeout:()=>0,clearTimeout(){}});
  await tick();
  return {
@@ -64,20 +64,21 @@ async function app(hash,call=literatureAPI(),{search='',practice,QuickStudy,acco
   async signIn(student){session.onChange(student);await tick()},
   html:()=>el('content').innerHTML,body:()=>el('body').innerHTML,dialog:()=>el('modal').innerHTML,
   async jump(hash){location.hash=hash;events.hashchange();await tick()},
+  graded:data=>events.message({origin:location.origin,source:el('gradeFrame').contentWindow,data:{type:'grading-refresh',...data}}),
   click:(click,id='')=>events.click({target:{closest:()=>({dataset:{click,id}})}}),
   answer:(answers,start=0)=>answers.forEach((v,j)=>events.change({target:{name:'answer'+(j+start),form:{id:'attempt'},value:String(v)}})),
   send:()=>events.submit({preventDefault(){},target:{id:'attempt'}})
  };
 }
 test('Private student routes remain protected, regardless of preview query parameters',async()=>{
- for(const [search,hash] of [['','#literature/bookmarks'],['?demo=1','#grading'],['?demo=1&preview=1','#me'],['?demo=1','#literature/warmup/retry']]){
+ for(const [search,hash] of [['','#literature/bookmarks'],['?demo=1','#grading'],['?demo=1&preview=1','#me'],['?demo=1','#literature/warmup/retry'],['?demo=1','#pinball']]){
   const calls=[],api=literatureAPI();
   const a=await app(hash,(action,body)=>{calls.push(action);return api(action,body)},{search,account:null});
   assert.equal(a.session?.required,true);
   assert.equal(a.el('login').hidden,false);
   assert.equal(a.el('content').hidden,true);
   assert.equal(a.el('nav').hidden,true);
-  for(const dest of ['#home','#me','#literature/warmup','#ask','#scores','#book','#literature/bookmarks']){
+  for(const dest of ['#home','#me','#literature/warmup','#ask','#scores','#book','#literature/bookmarks','#pinball']){
    await a.jump(dest);
    assert.equal(a.html(),'');
   }
@@ -169,9 +170,20 @@ test('Album and stage details hide locked images and names until unlocked',async
  assert.match(a.html(),/다음 선물은 Lv. 5/);
  assert.doesNotMatch(a.html(),/상점|상품|신청|차감|교환|수령 대기/);
 });
-test('Signed-in literature practice supports review, gifts and class-score isolation',async()=>{
- const a=await app('#home');
+test('Signed-in literature pays balls, then only a server-confirmed pinball play changes levels and gifts',async()=>{
+ let game,closed=0,played;
+ const Pinball={mount(_root,opts){game=opts;return ()=>closed++}};
+ const api=literatureAPI(),request={request_id:'12345678-1234-4123-8123-123456789012',count:1};
+ const a=await app('#home',async(action,body)=>{
+  if(action==='pinball_play'){
+   played=JSON.parse(JSON.stringify(body));
+   return {slots:[8],points:1,growth:{xp:20,level:5,pinball_balls:2,thresholds:game.data.thresholds,
+     gifts:[{level:5,earned_at:'2026-12-28'}]}};
+  }
+  return api(action,body);
+ },{Pinball});
  assert.match(a.html(),/문학 퀴즈/);
+ assert.match(a.html(),/href="#pinball"/);
  await a.jump('#literature');
  assert.match(a.html(),/비유와 감각적 심상/);
  await a.jump('#literature/warmup');
@@ -180,14 +192,54 @@ test('Signed-in literature practice supports review, gifts and class-score isola
  a.answer([2,1,3]);a.send();
  assert.match(a.dialog(),/제출할까요/);
  await a.click('submit','warmup');
- assert.match(a.dialog(),/레벨 업!/);assert.match(a.dialog(),/갓을 쓴 백호/);
+ assert.equal(a.el('modal').open,false);
+ assert.equal(a.el('toast').textContent,'핀볼 공 3개 획득');
  assert.match(a.html(),/3문항 중 3개 정답/);
  assert.match(a.body(),/청각의 시각화/);
  assert.doesNotMatch(a.html(),/반 등수|반 평균/);
+ await a.jump('#me');
+ assert.match(a.html(),/누적 19P/);
+ assert.doesNotMatch(a.html(),/갓을 쓴 백호/);
+ await a.jump('#pinball');
+ assert.equal(game.data.pinball_balls,3);
+ assert.equal(game.data.level,4);
+ assert.equal(played,undefined);
+ const result=await game.play(request);
+ assert.deepEqual(played,request);
+ assert.equal(result.slots[0],8);
+ assert.equal(result.points,1);
+ assert.equal(a.el('modal').open,false);
+ assert.doesNotMatch(a.dialog(),/레벨 업!|백호/);
  await a.jump('#gifts');assert.match(a.html(),/받을 선물 1개/);
+ assert.equal(closed,1);
  await a.jump('#literature/warmup');assert.doesNotMatch(a.body(),/제출하고/);
  await a.jump('#scores');assert.doesNotMatch(a.html(),/비유와 감각적 심상/);
  await a.jump('#me');assert.match(a.html(),/누적 20P/);
+ a.click('stage','5');assert.match(a.dialog(),/갓을 쓴 백호/);
+});
+test('An in-flight pinball result cannot change the next student’s balance or open a dialog',async()=>{
+ let game,release,closed=0;
+ const Pinball={mount(_root,opts){game=opts;return ()=>closed++}};
+ const start=await literatureAPI()('dashboard');
+ const a=await app('#pinball',action=>{
+  if(action==='dashboard')return {...start,pinball_balls:1};
+  assert.equal(action,'pinball_play');
+  return new Promise(resolve=>{release=resolve});
+ },{Pinball});
+ const play=game.play({request_id:'22345678-1234-4123-8123-123456789012',count:1});
+ await tick();
+ await a.click('logout');
+ assert.equal(closed,1);
+ assert.equal(a.html(),'');
+ await a.jump('#me');await a.signIn({id:'second',name:'학생 둘'});
+ release({slots:[4],points:10,growth:{level:6,xp:29,thresholds:start.thresholds,pinball_balls:0,gifts:[]}});
+ await Promise.allSettled([play]);
+ await a.jump('#me');
+ assert.match(a.html(),/학생 둘/);
+ assert.match(a.html(),/누적 19P/);
+ assert.equal(a.el('modal').open,false);
+ await a.jump('#pinball');
+ assert.equal(game.data.pinball_balls,1);
 });
 test('Literature retries present only unresolved mistakes, preserve first results and pay just once',async()=>{
  const a=await app('#literature/warmup');
@@ -204,6 +256,7 @@ test('Literature retries present only unresolved mistakes, preserve first result
   assert.match(a.body(),/노란 피아노 소리/);
  };
  await submit([2,2,4]);
+ assert.equal(a.el('toast').textContent,'핀볼 공 3개 획득');
  a.click('close');
  assert.match(a.html(),/3문항 중 1개 정답/);
  assert.match(page(),/오답 다시 풀기/);
@@ -223,6 +276,7 @@ test('Literature retries present only unresolved mistakes, preserve first result
  checkRetryForm(1);
  assert.doesNotMatch(a.body(),/창문이 하품/);
  await submit([3]);
+ assert.equal(a.el('toast').textContent,'복습 결과를 저장했어요.');
  assert.doesNotMatch(page(),/오답 다시 풀기|warmup\/retry/);
  await a.jump('#literature');
  assert.doesNotMatch(a.html(),/warmup\/retry/);
@@ -233,9 +287,9 @@ test('Literature retries present only unresolved mistakes, preserve first result
  await a.jump(retry);
  assert.doesNotMatch(page(),/<form id="attempt"|제출하고 채점하기/);
  await a.jump('#me');
- assert.match(a.html(),/누적 20P/);
+ assert.match(a.html(),/누적 19P/);
  await a.jump('#gifts');
- assert.match(a.html(),/받을 선물 1개/);
+ assert.match(a.html(),/다음 선물은 Lv. 5/);
 });
 test('A perfect first submission stays complete even when the retry URL is opened directly',async()=>{
  const a=await app('#literature/warmup');
@@ -289,13 +343,35 @@ test('Real study uses server credit totals, sends only attempted choices, keeps 
  assert.match(a.body(),/value="2" checked/);
  a.send();await a.click('submit','abc');
  assert.deepEqual(calls.find(c=>c[0]==='lit_submit'),['lit_submit',{id:'abc',answers:[2]}]);
- assert.match(a.dialog(),/청룡과 백호/);assert.match(a.body(),/근거/);
+ assert.equal(a.el('modal').open,false);assert.doesNotMatch(a.dialog(),/백호|레벨 업!/);
+ assert.match(a.body(),/근거/);
  await a.jump('#me');
  assert.match(a.html(),/최고 레벨/);assert.match(a.html(),/누적 105P/);
  assert.doesNotMatch(a.html(),/undefined|NaN|Lv. 11/);
  await a.jump('#gifts');assert.match(a.html(),/수령 대기/);assert.doesNotMatch(a.html(),/Lv. 11/);
 });
 
+test('Assigned homework grants a ball per question while leaving the answer sheet and level alone',async()=>{
+ let graded=false,game;
+ const Pinball={mount(_root,opts){game=opts}};
+ const initial=await literatureAPI()('dashboard');
+ const hw={id:'hw',kind:'homework',title:'과제',set_code:'hw',date:'2026-12-29',count:45};
+ const a=await app('#grading/hw',async action=>{
+  assert.equal(action,'dashboard');
+  return {...initial,pinball_balls:graded?45:0,items:[{...hw,result:graded?
+   {score:80,total:45,correct:36,submitted_at:hw.date}:null}]};
+ },{Pinball});
+ a.el('gradeFrame').contentWindow={canLeaveGrading:()=>true};
+ graded=true;
+ await a.graded({set_code:'hw'});
+ assert.equal(a.el('modal').open,false);
+ assert.match(a.html(),/id="gradeFrame"/);
+ assert.equal(a.el('toast').textContent,'핀볼 공 45개 획득');
+ await a.jump('#pinball');
+ assert.equal(game.data.pinball_balls,45);
+ assert.equal(game.data.level,4);
+ assert.equal(game.data.xp,19);
+});
 test('Grading and asking questions stay inside the signed-in app, including deep links',async()=>{
  const a=await app('#grading/Ab%2FC',literatureAPI(),{account:null});
  assert.equal(a.location.hash,'#grading/Ab%2FC');
@@ -360,7 +436,7 @@ test('Textbook reader preserves text and shows one question, even on a shared ex
   if(action==='lit_retry_open')return {questions:[{...questions[1],number:2}],plates:pages,revision:0};
   if(action==='lit_retry_submit')retried=true;
   if(action==='lit_submit')done=true;
-  return {items:[],classes:[],feedback:[],gifts:[],xp:done?1:0,level:1,thresholds:[0,5,10,15,20,25,30,35,40,45],
+  return {items:[],classes:[],feedback:[],gifts:[],xp:0,pinball_balls:done?3:0,level:1,thresholds:[0,5,10,15,20,25,30,35,40,45],
     literature:[{...entry,result:done?{correct:2,total:3,score:67}:null,remaining:done&&!retried?1:0},
     {...entry,id:'b2',title:'문학개념어 체화서 · DAY 01 · 단원 · 1회'},
     {...entry,id:'old',title:'이전 세트',result:{correct:1,total:3},remaining:0}],
@@ -420,7 +496,7 @@ test('A bookmark follows its original question through grading, review, repeat a
  const questions=[1,2].map(n=>({sheet:['a'],prompt:'8쪽 · Q'+n+'\n선지 '+n,options:['O','X']}));
  let saved=false,done=false,reviews=0;
  const marks=()=>saved?[{id:entry.id,number:2,reviews,prompt:questions[1].prompt,reviewed_at:reviews?new Date().toISOString():null}]:[];
- const state=()=>({items:[],classes:[],feedback:[],gifts:[],xp:done?(reviews?3:2):0,level:1,
+ const state=()=>({items:[],classes:[],feedback:[],gifts:[],xp:0,pinball_balls:done?(reviews?3:2):0,level:1,
    thresholds:[0,60,180,360,600,900,1260,1680,2160,2700],bookmarks:marks(),
    literature:[{...entry,result:done?{correct:1,total:2,score:50}:null,remaining:done&&!reviews?1:0}]});
  const graded=questions.map((q,j)=>({...q,picked:1,answer:j+1,notes:['a'],concept:['a'],reference:'개념',explanation:'해설 내용'}));
@@ -450,7 +526,7 @@ test('A bookmark follows its original question through grading, review, repeat a
  assert.match(a.body(),/ox-paper ox-source/); // Legacy input only.
  a.answer([1],1);await a.click('passage','0');a.answer([1]);await a.click('passage','1');
  a.send();await a.click('submit','book1');
- assert.equal(a.el('toast').textContent,'학습 완료 · +2P');
+ assert.equal(a.el('toast').textContent,'핀볼 공 2개 획득');
  await a.click('passage','1');
  assert.match(a.body(),/data-id="book1\/2"[^>]+aria-pressed="true"/);
  for(let round=1;round<=2;round++){
@@ -461,9 +537,9 @@ test('A bookmark follows its original question through grading, review, repeat a
   assert.match(a.body(),/선지 2/);
   assert.doesNotMatch(a.body(),/선지 1|해설 내용/);
   a.answer([2]);await a.send();
-  assert.match(a.html(),/누적 3P/);
+  assert.match(a.html(),/누적 0P/);
   assert.match(a.body(),/해설 내용/);
-  assert.equal(a.el('toast').textContent,round===1?'북마크 복습 · +1P':'복습을 마쳤어요.');
+  assert.equal(a.el('toast').textContent,round===1?'핀볼 공 1개 획득':'복습을 마쳤어요.');
  }
  await a.click('mark','book1/2');
  assert.match(a.html(),/저장한 문항이 없어요/);
@@ -597,14 +673,14 @@ test('Compact practice keeps previous answers and permits enlarging the text aft
  assert.match(a.dialog(),/지문/);
 });
 
-test('Every level costs more and the three first passes reach level 6 exactly',()=>{
+test('Every level still costs more and level 6 still starts at 330 points',()=>{
  const source=readFileSync(join(__dirname,'../server/study-growth.sql'),'utf8');
  const levels=source.match(/select array\[([\d,]+)\]/)[1].split(',').map(Number);
  assert.equal(levels.length,10);assert.equal(levels[0],0);
  const costs=levels.slice(1).map((n,i)=>n-levels[i]);
  assert.ok(costs.every((n,i)=>n>0&&(!i||n>costs[i-1])));
  const level=xp=>levels.filter(x=>x<=xp).length;
- assert.equal(levels[5],258+36+36);
+ assert.equal(levels[5],330);
  assert.equal(level(258),5);
  assert.equal(level(329),5);
  assert.equal(level(330),6);
@@ -612,19 +688,22 @@ test('Every level costs more and the three first passes reach level 6 exactly',(
  assert.equal(level(1200),10);
  assert.match(readFileSync(join(__dirname,'../server/compact-literature.sql'),'utf8'),/where t\.active\)/);
 });
-test('Drill progress updates the growth meter and gifts on return, including a retry',async()=>{
- let study;
+test('Drills preserve the server ball count across retries without levelling up on submission',async()=>{
+ let study,game;
  const thresholds=[0,20,60,120,210,330,480,660,900,1200];
  const QuickStudy={mount(_root,opts){study=opts}};
+ const Pinball={mount(_root,opts){game=opts}};
  const a=await app('#sound',async action=>action==='dashboard'
-   ? {items:[],classes:[],feedback:[],gifts:[],xp:329,level:5,thresholds,literature:[]}
-   : {ok:true,correct:true,growth:{xp:330,level:6,thresholds,gifts:[{level:6,earned_at:'2026-12-30'}]}},{QuickStudy});
+   ? {items:[],classes:[],feedback:[],gifts:[],xp:329,level:5,pinball_balls:0,thresholds,literature:[]}
+   : {ok:true,correct:true,growth:{xp:329,level:5,pinball_balls:1,thresholds,gifts:[]}},{QuickStudy,Pinball});
  await study.call('quick_answer',{});
  await study.call('quick_answer',{});
+ await a.jump('#pinball');
+ assert.equal(game.data.pinball_balls,1);
  await a.jump('#me');
- assert.match(a.html(),/누적 330P/);
- assert.match(a.html(),/다음 레벨까지 150P/);
- assert.match(a.html(),/수령 대기 1개/);
+ assert.match(a.html(),/누적 329P/);
+ assert.match(a.html(),/다음 레벨까지 1P/);
+ assert.doesNotMatch(a.html(),/수령 대기 1개/);
 });
 
 test('Assigned work opens the right retry while first scores and KST dates remain independent',async()=>{

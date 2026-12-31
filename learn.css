@@ -792,3 +792,21 @@ body:has(#content #gradeFrame) #screen{padding:0}
 .ox-focus .ox-extra>summary{padding:13px 0;color:#435778;font-size:.94rem;cursor:pointer}
 .ox-focus select{display:block;width:100%;max-width:100%;min-width:0;font-size:1rem;font-weight:600;padding:10px;color:#15365d;background-color:#f1f6fc;border:1px solid #cfddee;border-radius:10px}
 .ox-focus .ox-extra .row{margin:3px 0}
+
+/* The ball balance stays visible before opening the game. */
+.pin-entry,.pin-earned{display:flex;align-items:center;color:#fff;background:linear-gradient(110deg,#122842,#163969 64%,#134866);font-weight:680}
+.pin-entry{position:relative;gap:10px;min-height:66px;padding:12px 18px;border-radius:18px;box-shadow:0 4px 12px #09204712}
+.pin-entry strong{font-size:18px;letter-spacing:-.036em}
+.pin-entry b{margin-left:auto;color:#ffdf8d;font-size:15px}
+.pin-entry .icon,.pin-earned .icon{width:17px;height:17px;margin-left:-5px;color:#abd4ec}
+.pin-entry .pin-hint{color:#c9ddf4;font-size:13px;font-weight:520}
+.pin-orb{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 31% 24%,#fff 5%,#adebfd 15%,#58b4ea 36%,#2863a1 56%,#112d5a 73%,#a9fcff 88%);box-shadow:0 0 11px #63e9ff5c,inset -1px 0 2px #adfdff;margin-right:2px}
+.home-grid>.pin-entry{grid-column:1;grid-row:3;order:2}
+.lit-result>.pin-entry,.qs>.pin-entry{margin-top:14px}
+.pin-earned{justify-content:center;gap:12px;min-height:40px;font-size:14px}
+@media(max-width:460px){
+ .pin-entry{min-height:56px;padding:10px 15px;gap:8px;border-radius:16px}
+ .pin-entry strong{font-size:16px}
+ .pin-entry .pin-hint{display:none}
+ .pin-orb{width:23px;height:23px}
+}

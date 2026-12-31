@@ -115,7 +115,7 @@ function build(kind){
   id:kind+'-'+(j+1)+'-'+String(k+1).padStart(2,'0'),cue,prompt,options,key,note,level:j+1
  })));
 }
-function mount(container,{kind,signed=false,call}){
+function mount(container,{kind,signed=false,call,rewardLink}){
  if(!Object.hasOwn(courses,kind))throw new Error('Unknown practice topic');
  const course=courses[kind],levels=build(kind),all=levels.flat(),ids=new Set(all.map(q=>q.id));
  const seen=new Map(),root=document.createElement('div');
@@ -236,7 +236,8 @@ function mount(container,{kind,signed=false,call}){
    ${meter(passed,run.length)}
    <p>${wrong?'틀린 '+wrong+'문항을 한 번 더 풀어 보세요.':'이번 문제를 모두 맞혔어요.'}</p></section>
    ${wrong?main('retry','오답 다시 풀기'):nextMissing?main('advance','Lv.'+nextLevel+' 시작하기'):main('list','단계 목록')}
-   ${wrong||nextMissing?'<button type="button" class="qs-review" data-qs="list">단계 목록</button>':''}`,'summary');
+   ${wrong||nextMissing?'<button type="button" class="qs-review" data-qs="list">단계 목록</button>':''}
+   ${signed&&rewardLink?rewardLink():''}`,'summary');
  }
  function click(event){
   const button=event.target.closest('[data-qs]');

@@ -133,6 +133,14 @@ function rankLine(r,summary=false){
 function studyLinks(withLit=false){
  return `<nav aria-label="개념 연습" class="study-links">${withLit?`<a href="#literature">${icon('book')}문학 퀴즈</a>`:''}<a href="#idiom">${icon('pen')}사자성어</a><a href="#sound">${icon('test')}음운 변동</a></nav>`;
 }
+function pinballLink(){
+ if(!Number.isInteger(data?.pinball_balls))return '';
+ const balls=data.pinball_balls;
+ return `<a href="#pinball" class="pin-entry"><span aria-hidden="true" class="pin-orb"></span>
+ <strong>국어 핀볼</strong><span class="pin-hint">한 문제에 공 1개</span>
+ <b>${balls?'공 '+balls+'개':'연습하기'}</b>${icon('next')}</a>`;
+}
+function awardBalls(n){flash('핀볼 공 '+n+'개 획득')}
 function home(){
  const todo=workQueue(),last=ordered()[0],n=lv(),first=todo[0],retry=todo.filter(remaining).length;
  const shortcuts=[['grade','과제 채점','#grading'],['refresh','오답 복습','#book/retry'],['pen','질문하기','#ask'],['test','제출 기록','#history']];
@@ -141,6 +149,7 @@ function home(){
  <h2>${esc(user.name)+' 학생,'}<br>${todo.length?`<span>${todo.length}개</span> 남았어요`:'국어 1등급을 향하여!'}</h2>
  <a href="${first?actionURL(first):nextLit()?'#literature':'#scores'}" class="btn">${first?first.result?'오답 다시 풀기':'답안 입력':nextLit()?'문학 퀴즈':'성적 보기'} ${icon('arrow')}</a></div>
  <div class="shortcuts">${shortcuts.map(([k,label,url])=>`<a href="${url}"><span class="bubble">${icon(k)}</span>${label}</a>`).join('')}</div>
+ ${pinballLink()}
  <section class="panel pending">${panelTitle('할 일 <span class="count">'+todo.length+'</span>',link('#book','전체 과제'))}
  ${todo.length?`<p class="work-meta">미제출 ${todo.length-retry}건 · 오답 복습 ${retry}건</p>`+todo.slice(0,3).map(taskRow).join(''):`<div class="work-clear">${icon('check')} 남은 과제와 오답이 없어요.</div>`}</section>
  <section class="panel latest">${panelTitle('최근 성적',link('#scores','성적 추이'))}
@@ -155,8 +164,10 @@ function feedback(){
  <p>${esc(f.body)}</p></section>`;
 }
 function progress(){
- const n=lv(),base=data.thresholds[n-1],next=data.thresholds[n],maxed=n===stages.length;
- const target=maxed?1:Math.max(1,next-base),done=maxed?1:Math.max(0,Math.min(data.xp-base,target));
+ const n=lv(),next=data.thresholds[n],maxed=n===stages.length;
+ // Cumulative XP includes every point already earned, even for students
+ // whose level was unlocked under an earlier set of thresholds.
+ const target=maxed?1:next,done=maxed?1:Math.min(data.xp,target);
  return `<div class="xp"><div class="row"><strong>Lv. ${n} <span>${maxed?'최고 레벨':'다음 레벨까지 '+Math.max(0,next-data.xp)+'P'}</span></strong><span>누적 ${data.xp}P</span></div><progress aria-label="레벨 성장" max="${target}" value="${done}"></progress></div>`;
 }
 function giftLink(){
@@ -297,20 +308,19 @@ function openQuick(){
   const reply=await call(action,body);
   const g=reply.growth;
   if(action==='quick_answer'&&g&&account&&account===user&&data&&g.xp>=data.xp){
-   const gained=g.level>lv();
-   data={...data,xp:g.xp,level:g.level,thresholds:g.thresholds,gifts:g.gifts};
-   if(gained&&isQuick())flash('Lv. '+g.level+' 달성 · 레벨업 선물을 확인하세요.');
+   data={...data,...g};
    if(!isQuick()&&['','home','me','gifts','shop'].includes(route()[0]))await render(false);
   }
   return reply;
  }
- cleanupStudy=window.QuickStudy.mount(content,{kind,signed:!!user,call:studyCall});
+ cleanupStudy=window.QuickStudy.mount(content,{kind,signed:!!user,call:studyCall,rewardLink:pinballLink});
 }
 const mystery='<b class="mystery" aria-hidden="true">?</b>';
 function me(){
  const n=lv();
  return `<div class="narrow"><div class="hero scenic">${land}${person(n,true)}<span class="level">${icon('star')} Lv. ${n}</span><h1>${esc(user.name)} 학생</h1>
  <p>${esc(data.classes.map(c=>c.name).join(' · ')||'조한서 국어')}</p></div>
+ ${pinballLink()}
  <section class="panel level-link">${progress()}${giftLink()}${literatureLink()}</section>
  <section class="panel collection">${panelTitle('백호 성장 앨범','<span class="tag">'+n+' / '+stages.length+'</span>')}
  <div class="album">${stages.map(({name},j)=>{
@@ -321,17 +331,16 @@ function me(){
  <section class="panel links"><a href="#history" class="row"><span class="line">${icon('test')} 제출 기록</span>${icon('next')}</a>
  <button class="row" data-click="logout"><span class="line">${icon('leave')} 로그아웃</span>${icon('next')}</button></section></div>`;
 }
-function showStage(k,unlocked=false){
+function showStage(k){
  if(!Number.isInteger(k)||k<1||k>stages.length)return;
  const n=lv(),locked=k>n;
- const label=unlocked?'레벨 업!':k===n?'현재 레벨':'달성한 레벨';
+ const label=k===n?'현재 레벨':'달성한 레벨';
  const art=locked?
  `<div class="exhibit">${mystery}<strong>Lv. ${k}</strong><h3>잠김</h3><p>누적 ${data.thresholds[k-1]}P에 만나요.</p></div>`:
  `<div class="exhibit ${k===stages.length?'final':''}">${person(k)}<strong>Lv. ${k}</strong><h3>${stages[k-1].name}</h3>
- <p>${unlocked?'수업 시간에 선생님께 선물을 받으세요.':k===stages.length?'최고 레벨을 달성했어요.':label}</p></div>`;
- const nav=unlocked?`<div class="line buttons"><a class="btn soft" href="#gifts">선물 보기</a><button class="btn" data-click="close">결과 확인</button></div>`:
- `<div class="row stage-nav"><button class="i-btn" aria-label="이전 레벨" data-click="stage" data-id="${k-1}" ${k===1?'disabled':''}>${icon('back')}</button><small>${k} / ${stages.length}</small><button class="i-btn" aria-label="다음 레벨" data-click="stage" data-id="${k+1}" ${k===stages.length?'disabled':''}>${icon('next')}</button></div>`;
- message(unlocked?label:'백호 성장 앨범',art,nav);
+ <p>${k===stages.length?'최고 레벨을 달성했어요.':label}</p></div>`;
+ const nav=`<div class="row stage-nav"><button class="i-btn" aria-label="이전 레벨" data-click="stage" data-id="${k-1}" ${k===1?'disabled':''}>${icon('back')}</button><small>${k} / ${stages.length}</small><button class="i-btn" aria-label="다음 레벨" data-click="stage" data-id="${k+1}" ${k===stages.length?'disabled':''}>${icon('next')}</button></div>`;
+ message('백호 성장 앨범',art,nav);
 }
 function gifts(){
  const n=lv();
@@ -340,7 +349,7 @@ function gifts(){
  <p>레벨이 오를 때마다 수업 시간에 선물 증정 🎁</p>
  ${progress()}</section>
  <section class="panel"><h2>선물 기록</h2>
- ${data.gifts.map(g=>`<div class="task"><span class="medallion">${person(g.level)}</span><div class="grow"><strong>Lv. ${g.level} 달성</strong><small>${day(g.earned_at)} 달성${g.delivered_at?' · '+day(g.delivered_at)+' 수령':''}</small></div><span class="tag ${g.delivered_at?'right':''}">${g.delivered_at?'수령 완료':'수령 대기'}</span></div>`).join('')||empty('gift','아직 받은 선물이 없어요','학습을 마치면 포인트가 쌓여요.')}
+ ${data.gifts.map(g=>`<div class="task"><span class="medallion">${person(g.level)}</span><div class="grow"><strong>Lv. ${g.level} 달성</strong><small>${day(g.earned_at)} 달성${g.delivered_at?' · '+day(g.delivered_at)+' 수령':''}</small></div><span class="tag ${g.delivered_at?'right':''}">${g.delivered_at?'수령 완료':'수령 대기'}</span></div>`).join('')||empty('gift','아직 받은 선물이 없어요','문제를 풀고 핀볼로 포인트를 모아 보세요.')}
  </section>${literatureLink()}</div>`;
 }
 // The original set ID and question number remain the grading keys. Interleave
@@ -416,7 +425,7 @@ function oxLibrary(){
  <span class="level">${icon('book')} ${litProgress(rows)}문항</span>
  <h2>${current?esc(c.topic):'모두 맞혔어요'}</h2>
  ${current?`<a class="btn" href="${practiceURL(current)}">${misses(current)?'오답 다시 풀기':drafts.has(current.id)?'이어서 풀기':esc(c.round)+' 시작하기'} ${icon('arrow')}</a>`:guest?'':link('#me','내 성장 보기')}</section>
- ${guest?'<p class="practice-hint">로그인하고 풀면 학습 기록과 포인트가 남아요.</p>':`<a class="row ox-saved" href="#literature/bookmarks"><span class="line">${icon('bookmark')}북마크</span><span class="line">${data.bookmarks?.length||0}문항 ${icon('next')}</span></a>`}
+ ${guest?'<p class="practice-hint">로그인하고 풀면 학습 기록이 남고 핀볼 공을 받아요.</p>':`<a class="row ox-saved" href="#literature/bookmarks"><span class="line">${icon('bookmark')}북마크</span><span class="line">${data.bookmarks?.length||0}문항 ${icon('next')}</span></a>`}
  ${wrong.length?`<details class="panel syllabus"><summary>다시 풀 오답 · ${wrong.reduce((s,i)=>s+misses(i),0)}문항</summary>${wrong.map(i=>setLine(i,true)).join('')}</details>`:''}
  <section class="ox-chapters">${list}</section>${studyLinks()}
  ${archive.length?`<details class="panel syllabus"><summary>이전 퀴즈 기록 · ${archive.length}세트</summary>${archive.map(i=>`<a class="task" href="${litURL(i)}"><span class="grow">${esc(i.title)}</span><small>${i.result.correct} / ${i.count}</small>${icon('next')}</a>`).join('')}</details>`:''}
@@ -513,7 +522,7 @@ function afterMark(m){
 }
 async function submitMark(){
  if(loading||saving||!task?.bookmark)return;
- const account=user,stamp=version,before=lv();
+ const account=user,stamp=version;
  const {id,number,revision,answers}=task;
  loading=true;
  const buttons=$('body').querySelectorAll('button,input');
@@ -529,8 +538,8 @@ async function submitMark(){
   content.innerHTML=markFrame(i,true);
   openReader(i,packet,true,{id,number});
   $('pick-0').scrollIntoView?.({block:'center'});
-  if(lv()>before)showStage(lv(),true);
-  else flash(packet.credited?'북마크 복습 · +1P':'복습을 마쳤어요.');
+  if(packet.credited)awardBalls(1);
+  else flash('복습을 마쳤어요.');
  }catch(err){
   if(account===user&&stamp===version)flash(err.message||'복습 결과를 확인하지 못했어요.');
  }finally{
@@ -697,7 +706,7 @@ function literatureHead(i){
  return litTitle(i)+(r?`<section class="panel lit-result"><p class="fine">첫 풀이${i.revision?misses(i)?' · 오답 '+misses(i)+'문항 남음':' · 복습 완료':''}</p>
  <div class="row"><h2>${r.total}문항 중 ${r.correct}개 정답</h2><span class="tag">${r.score}점</span></div>
  <a href="#me" class="progress-link">${progress()}</a>
- ${litContinue(i)}</section>`:`<p class="subtitle">${i.count}문항</p>`);
+ ${litContinue(i)}${data?.pinball_balls?pinballLink():''}</section>`:`<p class="subtitle">${i.count}문항</p>`);
 }
 function correction(i){
  const r=data.retry_result;
@@ -705,7 +714,7 @@ function correction(i){
  return `<div class="narrow ${isBook(i)?'ox-reader':''}">${litTitle(i)}<section class="panel lit-result">
  <p class="fine">${misses(i)?'오답 '+misses(i)+'문항 남음':'복습 완료'}</p>
  <h2>이번 복습 ${r.total}문항 중 ${r.correct}개 정답</h2>
- ${litContinue(i)}</section>
+ ${litContinue(i)}${data?.pinball_balls?pinballLink():''}</section>
  ${isBook(i)?'<div id="body"></div>':r.questions.map((q,j)=>question(q,j,true)).join('')}
  <a class="btn full soft" href="#literature">문학 퀴즈 목록 ${icon('arrow')}</a></div>`;
 }
@@ -802,6 +811,7 @@ function grading(code,ask,mode){
  content.innerHTML=`<section class="grading" aria-labelledby="gradingTitle">
  <div class="row grade-top"><div class="line"><a href="${related?'#record/'+encodeURIComponent(code):'#book'}" class="i-btn" aria-label="${related?'제출 기록':'과제 목록'}">${icon('back')}</a><h1 id="gradingTitle">${heading}</h1></div>
  ${link(ask?'#grading':'#ask',ask?'과제 채점':'질문하기')}</div>
+ <a id="gradePinball" class="pin-earned" href="#pinball" hidden></a>
  <div class="grade-pane"><p role="status" id="gradeStatus">학습 정보를 확인하고 있어요.</p>
  <iframe id="gradeFrame" title="${heading}" src="${esc(target)}"></iframe></div></section>`;
 }
@@ -824,19 +834,24 @@ window.addEventListener('message',async e=>{
   }
  }
  if(type==='grading-refresh'){
-  // Refresh the score and points without discarding the graded answer sheet.
+  // Refresh the score and earned balls without discarding the graded answer sheet.
   const owner=user;
   refreshAfterGrade=true;
   try{
    const fresh=await call('dashboard');
    if(user!==owner||frame!==$('gradeFrame'))return;
-   const before=lv(),xp=data.xp;
+   const previous=data.pinball_balls;
    data=dashboard(fresh);
    const graded=e.data.practice?null:byCode(e.data.set_code);
    if(graded?.result)followScore(graded);
    refreshAfterGrade=false;
-   if(graded&&lv()>before)showStage(lv(),true);
-   else if(graded&&data.xp>xp)flash('과제 제출 · +'+(data.xp-xp)+'P');
+   const earned=data.pinball_balls-previous;
+   if(graded&&earned>0){
+    awardBalls(earned);
+    const link=$('gradePinball');
+    link.innerHTML='공 '+data.pinball_balls+'개로 국어 핀볼 하기 '+icon('next');
+    link.hidden=false;
+   }
   }catch{if(user===owner)flash('성적 화면에서 새로고침해 주세요.')}
  }
 });
@@ -933,6 +948,29 @@ const call=(action,body={})=>LearnAPI.call(action,body);
 function problem(err){
  content.innerHTML=`<section class="panel narrow"><h2>불러오지 못했어요</h2><p class="subtitle">${esc(err.message||'잠시 후 다시 시도해 주세요.')}</p><div class="line"><button class="btn" data-click="refresh">다시 시도</button><button class="btn soft" data-click="logout">로그아웃</button></div></section>`;
 }
+function openPinball(stamp){
+ if(!window.Pinball)throw new Error('핀볼을 불러오지 못했어요. 앱을 새로고침해 주세요.');
+ document.title='국어 핀볼 · 조한서 국어';
+ const account=user;
+ async function play(request){
+  const result=await call('pinball_play',request);
+  if(account!==user||!data)throw new Error('계정이 바뀌었어요.');
+  // A student may leave while the server commits. Retain confirmed progress,
+  // and let a newer dashboard win if another play already completed.
+  if(result.growth.xp>=data.xp){
+   data={...data,...result.growth};
+   if(stamp!==version&&['','home','me','pinball','gifts','shop'].includes(route()[0]))await render(false);
+  }
+  return result;
+ }
+ async function reload(){
+  const fresh=await call('dashboard');
+  if(account!==user||stamp!==version)throw new Error('화면이 바뀌었어요.');
+  data=dashboard(fresh);
+  return data;
+ }
+ cleanupStudy=window.Pinball.mount(content,{data,play,refresh:reload});
+}
 async function render(scroll=true){
  cleanupStudy?.();cleanupStudy=null;
  const stamp=++version;
@@ -951,7 +989,7 @@ async function render(scroll=true){
  gradingHash='';
  task=null;
  const item=page==='literature'?data.literature.find(v=>v.id===arg):page==='item'&&getItem(decodeURIComponentSafe(arg));
- const tab=page==='literature'||isQuick()?'home':item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({history:'book',record:'book',grading:'book',ask:'book',quiz:'test',shop:'me',gifts:'me',all:'home'})[page]||page||'home';
+ const tab=page==='literature'||isQuick()?'home':item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({pinball:'home',history:'book',record:'book',grading:'book',ask:'book',quiz:'test',shop:'me',gifts:'me',all:'home'})[page]||page||'home';
  shell(tab);
  if(scroll){window.scrollTo(0,0);$('screen').focus({preventScroll:true})}
  if(item?.result&&page!=='literature')followScore(item);
@@ -960,6 +998,7 @@ async function render(scroll=true){
  document.title=(pages[tab]||'홈')+' · 조한서 국어';
  try{
   if(page==='grading'||page==='ask')grading(decodeURIComponentSafe(arg||''),page==='ask',mode);
+  else if(page==='pinball')openPinball(stamp);
   else if(page==='history')await historyView(decodeURIComponentSafe(arg||''),mode,stamp);
   else if(page==='record')await recordView(arg,mode,stamp);
   else if(isQuick())openQuick();
@@ -1027,7 +1066,7 @@ async function transact(id){
  modal.querySelectorAll('button').forEach(b=>b.disabled=true);
  $('notice').textContent='처리하고 있어요.';
  try{
-  const before=lv(),xp=data.xp,stamp=version;
+  const balls=data.pinball_balls,stamp=version;
   const {retry,lit,answers,revision}=task;
   const result=retry?await call('lit_retry_submit',reading?{id,answers,revision,reader:'ox1'}:{id,answers,revision}):await call(lit?'lit_submit':'submit',reading?{id,answers,reader:'ox1'}:{id,answers});
   if(user!==account)return;
@@ -1039,10 +1078,10 @@ async function transact(id){
   drafts.delete(id);task=null;
   await render(stamp===version);
   if(user!==account||version!==stamp+1)return;
-  const earned=data.xp-xp;
+  const earned=data.pinball_balls-balls;
   if(retry)flash('복습 결과를 저장했어요.');
-  else if(lv()>before)showStage(lv(),true);
-  else flash(earned>0?'학습 완료 · +'+earned+'P':'제출이 완료됐어요.');
+  else if(earned>0)awardBalls(earned);
+  else flash('제출이 완료됐어요.');
  }catch(e){
   if(user!==account)return;
   if($('notice')&&modal.open)$('notice').textContent=e.message||'다시 시도해 주세요.';
@@ -1069,7 +1108,7 @@ window.addEventListener('pagehide',()=>{
 });
 window.addEventListener('pageshow',e=>{
  if(!e.persisted)return;
- if(user)refresh();
+ if(user){$('login').hidden=true;content.hidden=false;refresh()}
  else if(practiceRoute()||isQuick())render();
 });
 document.addEventListener('change',e=>{

@@ -1,0 +1,131 @@
+/* The game uses its own compact header so the entire playfield and the
+   controls stay together on phones, including in standalone app mode. */
+body:has(#content:not([hidden]) .pin-game) {
+  min-height:100vh;
+  min-height:100svh;
+  background:radial-gradient(ellipse 520px 480px at 50% 42%,#16365c 0%,#0c203d 55%,transparent 100%),#070f22;
+}
+#screen:has(.pin-game) {
+  width:min(448px,100% - 28px);
+  padding-block:clamp(10px,3vh,28px) 32px;
+}
+.pin-game {
+  color:#f5faff;
+  font-weight:560;
+  --aqua:#7ef2ed;
+  --gold:#ffda75;
+  --quiet:#b4c9e3;
+}
+.pin-game :focus-visible {outline-color:var(--aqua)}
+.pg-head,.pg-head a,.pg-bank,.pg-score,.pg-xp,.pg-controls,.pin-game summary,.pg-odds {
+  display:flex;
+  align-items:center;
+}
+.pg-head {display:grid;grid-template-columns:1fr auto 1fr;margin-bottom:18px}
+.pg-head a {min-height:44px;justify-self:start;color:#c9daed;padding-right:12px;gap:2px;font-weight:640}
+.pg-head a .icon {margin-left:-4px;width:21px}
+.pg-head h1 {font-size:clamp(21px,5vw,25px);font-weight:810}
+.pg-bank {
+  justify-self:end;
+  color:#f2fbff;
+  background:linear-gradient(#19345a,#112442);
+  border:1px solid #35537a;
+  border-radius:999px;
+  padding:6px 12px 6px 9px;
+  font-size:15px;
+  gap:7px;
+  font-weight:710;
+}
+.pg-bank i {
+  flex:none;width:16px;height:16px;border-radius:50%;
+  background:radial-gradient(circle at 37% 27%,#fff 6%,#d9f6ff 15%,#89badb 35%,#213e67 60%,#6283ac 76%,#e1f6ff 86%);
+  box-shadow:0 0 0 1px #96d3f3,0 2px 6px #031027;
+}
+.pg-score {justify-content:space-between;padding:0 9px;gap:16px;margin-bottom:15px}
+.pg-score>div:first-child {flex:1;max-width:62%}
+.pg-xp {justify-content:space-between;gap:6px;align-items:baseline;flex-wrap:wrap;margin-bottom:7px}
+.pg-xp strong {font-size:19px;color:var(--aqua);font-weight:800;letter-spacing:-.025em}
+.pg-xp span {font-size:14px;color:#d1e3fc}
+.pg-score progress {
+  appearance:none;
+  margin:0;
+  display:block;
+  height:7px;
+  width:100%;
+  overflow:hidden;
+  background:#223c60;
+  border:none;
+  border-radius:8px;
+}
+.pg-score progress::-webkit-progress-bar {background:#223c60}
+.pg-score progress::-webkit-progress-value {background:linear-gradient(90deg,#30aedb,#6bf2de);border-radius:8px}
+.pg-score progress::-moz-progress-bar {background:linear-gradient(90deg,#30aedb,#6bf2de);border-radius:8px}
+.pg-reward {text-align:right;line-height:1.14}
+.pg-reward span {display:block;color:var(--quiet);font-size:13px}
+.pg-reward b {display:block;font-weight:830;color:var(--gold);font-size:30px;letter-spacing:-.04em}
+.pin-game canvas {
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:360/350;
+  border-radius:5%;
+  box-shadow:0 18px 42px -8px #01091f99;
+}
+.pg-notice {margin:18px 0 15px;text-align:center;line-height:1.45;color:#d9eaff;font-size:15px}
+.pg-notice.pg-up {color:var(--gold);font-weight:740}
+.pg-controls {gap:10px}
+.pg-controls button {
+  flex:1;
+  min-height:55px;
+  padding:10px 5px;
+  border:1px solid #5996bb;
+  border-radius:16px;
+  background:linear-gradient(#1d4669,#153554);
+  color:#ddf9ff;
+  font-weight:750;
+  font-size:17px;
+  box-shadow:inset 0 1px #ffffff21,0 4px #07152d;
+}
+.pg-controls .pg-launch {
+  border-color:#fff1a6;
+  color:#392409;
+  background:linear-gradient(#ffe997,#ffc343);
+  box-shadow:inset 0 1px #fff6c1,0 3px #a4671e,0 9px 22px #ac71141f;
+}
+.pg-controls button:active:not(:disabled) {transform:translateY(2px);box-shadow:0 1px #07152d}
+@media(hover:hover){.pg-controls button:hover:not(:disabled){filter:brightness(1.09)}}
+.pin-game details {margin-top:13px;font-size:14px;color:var(--quiet)}
+.pin-game summary {justify-content:center;min-height:44px;gap:3px;list-style:none}
+.pin-game summary::-webkit-details-marker {display:none}
+.pin-game summary .icon {width:17px}
+.pin-game details[open] .icon {transform:rotate(180deg)}
+.pg-odds {border-radius:14px;background:#102644;border:1px solid #23476e;padding:12px 0}
+.pg-odds span {flex:1;text-align:center}
+.pg-odds span+span {border-left:1px solid #274362}
+.pg-odds b {display:block;color:#f5faff;font-size:16px;margin-bottom:4px}
+.pg-odds span:last-child b {color:var(--gold)}
+.pin-game details p {text-align:center;font-size:13px;margin-top:11px}
+@media(max-width:930px) {
+  body:has(#content:not([hidden]) .pin-game) :is(.top,#nav) {display:none}
+  body:has(#content .pin-game) #screen {
+    padding-block:calc(env(safe-area-inset-top) + clamp(8px,2svh,20px)) calc(env(safe-area-inset-bottom) + 16px);
+  }
+}
+@media(max-height:805px) and (min-width:931px) {
+  #screen:has(.pin-game){width:clamp(309px,100vh - 358px,434px);padding-top:8px}
+}
+@media(max-height:720px), (max-width:355px), (min-width:931px) and (max-height:860px) {
+  .pg-head {margin-bottom:7px}
+  .pg-score {margin-bottom:10px;padding-inline:6px}
+  .pg-xp strong {font-size:17px}
+  .pg-xp span {font-size:13px}
+  .pg-reward b {font-size:25px}
+  .pg-notice {margin:12px 0;font-size:14px}
+  .pg-controls button {min-height:48px;font-size:16px;border-radius:13px}
+  .pin-game details {margin-top:8px}
+}
+@media(max-width:930px) and (max-height:685px) {
+  #screen:has(.pin-game) {max-width:clamp(282px,100svh - 237px,418px)}
+  .pg-head h1 {font-size:21px}
+  .pg-bank {font-size:14px;padding:5px 9px}
+}
