@@ -113,22 +113,22 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 .pg-j1{--fill:#528bed;--light:#b4ddff;--shade:#375090}
 .pg-j2{--fill:#f7505e;--light:#ffb091;--shade:#a72b41}
 .pg-jelly{
-  position:relative;display:grid;align-items:center;grid-template-columns:auto 1fr auto;
-  gap:4px;align-content:center;background:linear-gradient(#fff9e7,#ffe5af);border:2px solid #5b3330;
-  border-radius:13px;padding:5px 7px 7px;box-shadow:inset 0 2px #fff,inset 0 -3px #e9b179,0 2px 0 #6c3b30;
-  color:var(--shade)
+  position:relative;display:flex;align-items:center;justify-content:center;
+  gap:clamp(4px,1.4cqw,8px);background:linear-gradient(#fff9e7,#ffe5af);
+  border:2px solid #5b3330;border-radius:16px;padding:2px 4px 4px;
+  box-shadow:inset 0 2px #fff,inset 0 -3px #e9b179,0 2px 0 #6c3b30;
+  color:var(--shade);height:84%;align-self:center
 }
 .pg-jelly i{
-  width:clamp(12px,4.3cqw,19px);aspect-ratio:1;border-radius:62% 62% 46% 46%;
-  background:radial-gradient(circle at 34% 23%,#fffeef 0 8%,transparent 12%),
-    radial-gradient(circle at 27% 55%,#462138 0 8%,transparent 10%),
-    radial-gradient(circle at 73% 55%,#462138 0 8%,transparent 10%),linear-gradient(var(--light),var(--fill) 45%);
+  width:clamp(12px,4.5cqw,21px);aspect-ratio:1;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 32% 24%,#fff 0 10%,transparent 14%),
+    linear-gradient(var(--light),var(--fill) 46%,var(--shade));
   border:1.5px solid var(--shade)
 }
-.pg-jelly b,.pg-jelly span{white-space:nowrap;letter-spacing:-.045em}
-.pg-jelly b{font-size:clamp(14px,4.7cqw,18px);font-weight:900}
-.pg-jelly span{font-size:clamp(12px,4cqw,16px);text-align:right;color:#573331;font-weight:820}
-.pg-jelly progress{grid-column:1/-1;background:#83503a;box-shadow:inset 0 1px #4c252d;height:7px}
+.pg-jelly b,.pg-jelly span{white-space:nowrap;letter-spacing:-.04em}
+.pg-jelly b{font-size:clamp(13px,4.6cqw,19px);font-weight:900}
+.pg-jelly span{font-size:clamp(12px,4cqw,17px);color:#573331;font-weight:820}
+.pg-jelly progress{position:absolute;clip-path:inset(50%);height:1px;width:1px}
 .pg-jelly em{
   position:absolute;bottom:100%;left:50%;pointer-events:none;opacity:0;z-index:3;
   transform:translateX(-50%);background:var(--shade);color:#fff8de;border:2px solid #452239;
@@ -137,12 +137,7 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 .pg-jelly.pg-charged{background:linear-gradient(#fffdd9,#ffd969);border-color:var(--shade)}
 .pg-charged i{animation:pg-hop .85s ease-in-out infinite alternate}
 @keyframes pg-hop{to{transform:translateY(-2px) rotate(9deg) scale(1.14)}}
-@container (max-width:295px){
-  .pg-jelly{padding:4px 4px 6px;gap:4px 2px;border-radius:10px}
-  .pg-jelly b{font-size:13px}
-  .pg-jelly span{font-size:11px}
-}
-@container (max-width:290px){.pg-jelly i{display:none}.pg-jelly{grid-template-columns:1fr auto}}
+@container (max-width:305px){.pg-jelly i{display:none}.pg-jelly{padding-inline:2px;gap:4px;border-radius:11px}}
 .pg-feedback{
   grid-area:3/1;position:relative;z-index:1;line-height:1.25;text-align:center;
   max-width:46%;font-size:clamp(13px,1.82svh,17px);font-weight:820;letter-spacing:-.04em;

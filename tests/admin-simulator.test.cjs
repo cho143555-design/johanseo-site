@@ -32,7 +32,7 @@ test('Preview has opaque origin, no outbound API, no student credentials',()=>{
  assert.match(read('admin-simulator.js'),/setAttribute\('sandbox','allow-scripts allow-forms'\)/);
  assert.doesNotMatch(read('app.html'),/admin-student-preview|admin-simulator/);
 });
-test('Jelly showcase applies the multiplier to its own ball and never re-awards a request',async()=>{
+test('Circular bonus showcase applies the multiplier to its own ball and never re-awards a request',async()=>{
  const {call,hash}=start({mode:'jelly',level:2,submitted:3,xp:300,balls:12});
  assert.equal(hash,'#pinball');
  let xp=300;
@@ -41,9 +41,15 @@ test('Jelly showcase applies the multiplier to its own ball and never re-awards 
   const a=await call('pinball_play',request);
   assert.equal(a.events[0].path%2,i%2);
   assert.equal(a.events[0].boost,[1,5,10,1][i]);
-  assert.equal(a.growth.pinball_balls,12-i);
+  assert.equal(a.growth.pinball_balls,21-i);
   if(i===1)assert.equal(a.points,15);
-  if(i===2)assert.equal(a.points,100);
+  assert.deepEqual(Array.from(a.growth.pinball_state.goals),[6,6,6]);
+  if(i===2){
+   assert.equal(a.points,100);
+   assert.deepEqual(Array.from(a.events[0].hits),[0,2]);
+   assert.deepEqual(Array.from(a.events[0].awardAt),[1]);
+   assert.deepEqual(Array.from(a.growth.pinball_state.hits),[1,0,0]);
+  }
   xp+=a.points;
   assert.deepEqual(await call('pinball_play',request),a);
   assert.equal((await call('dashboard')).xp,xp);
@@ -57,7 +63,7 @@ test('Simulator isolates each session and checks both level requirements',async(
  a.preview.grade(root,'',false,'',state=>{after=state});
  button.onclick({currentTarget:button});
  assert.equal(after.level,2);
- assert.equal(after.pinball_balls,45);
+ assert.equal(after.pinball_balls,30);
  assert.equal(after.level2_homeworks,3);
  assert.equal(after.items[1].review.remaining,5);
  assert.equal((await b.call('dashboard')).level,1);

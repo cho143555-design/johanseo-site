@@ -351,14 +351,14 @@ test('Real study uses server credit totals, sends only attempted choices, keeps 
  await a.jump('#gifts');assert.match(a.html(),/수령 대기/);assert.doesNotMatch(a.html(),/Lv. 11/);
 });
 
-test('Assigned homework grants a ball per question while leaving the answer sheet and level alone',async()=>{
+test('Assigned homework grants 30 balls per submission while leaving the answer sheet and level alone',async()=>{
  let graded=false,game;
  const Pinball={mount(_root,opts){game=opts}};
  const initial=await literatureAPI()('dashboard');
  const hw={id:'hw',kind:'homework',title:'과제',set_code:'hw',date:'2026-12-29',count:45};
  const a=await app('#grading/hw',async action=>{
   assert.equal(action,'dashboard');
-  return {...initial,pinball_balls:graded?45:0,items:[{...hw,result:graded?
+  return {...initial,pinball_balls:graded?30:0,items:[{...hw,result:graded?
    {score:80,total:45,correct:36,submitted_at:hw.date}:null}]};
  },{Pinball});
  a.el('gradeFrame').contentWindow={canLeaveGrading:()=>true};
@@ -366,9 +366,9 @@ test('Assigned homework grants a ball per question while leaving the answer shee
  await a.graded({set_code:'hw'});
  assert.equal(a.el('modal').open,false);
  assert.match(a.html(),/id="gradeFrame"/);
- assert.equal(a.el('toast').textContent,'핀볼 공 45개 획득');
+ assert.equal(a.el('toast').textContent,'핀볼 공 30개 획득');
  await a.jump('#pinball');
- assert.equal(game.data.pinball_balls,45);
+ assert.equal(game.data.pinball_balls,30);
  assert.equal(game.data.level,4);
  assert.equal(game.data.xp,19);
 });

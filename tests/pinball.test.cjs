@@ -28,7 +28,7 @@ test('Every release on the board physically lands in the awarded slot',()=>{
   }
  }
 });
-test('All 288 two-sided launches hit exactly the jellies in the browser and SQL plans',()=>{
+test('All 288 two-sided launches count each target once per ball in the browser and SQL plans',()=>{
  const {seeds,plans,simulate}=boardState();
  const sql=read('server/pinball-jellies.sql');
  const match=sql.match(/function\s+learning\.jelly_paths\(\)[^$]*\$\$\s*select\s*'([^']+)'\s*::jsonb/i);

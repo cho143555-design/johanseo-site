@@ -54,7 +54,7 @@
   submitted=clamp(0,20,c.submitted);
   config={mode,wrong};
   state={level,xp,thresholds:floor,pinball_balls:clamp(0,200,c.balls),
-   pinball_state:{hits:mode==='jelly'?[4,14,29]:[0,0,0],goals:[5,15,30],side:0},
+   pinball_state:{hits:mode==='jelly'?[5,5,5]:[0,0,0],goals:[6,6,6],side:0},
    items:[],classes:[{id:'group',name:'미리보기 반'}],literature:[course],feedback:[],bookmarks:[],
    gifts:sequence(level-1).reverse().map(i=>({level:i+1,earned_at:now(),delivered_at:i+1<level?now():null}))};
   for(let i=1;i<=submitted;i++){
@@ -70,7 +70,7 @@
   const route=mode==='review'&&(!submitted||!wrong)?(submitted?'item/hw'+submitted:'book'):scene[mode];
   history.replaceState(null,'','#'+route);
  }
- // The simulator showcases +1, then 3P ×5, then 10P ×10 via actual board
+ // The simulator showcases +10 balls, then 3P ×5, then 10P ×10 via actual board
  // trajectories. The student RPC always draws its own pockets and paths.
  function choosePath(plans,side){
   if(config.mode==='jelly'&&throws<3){
@@ -79,7 +79,7 @@
     if(path%2!==side)return;
     if(throws===0&&contacts.length===1&&contacts[0]===0 ||
        throws===1&&payouts[slot]===3&&contacts.length===1&&contacts[0]===1 ||
-       throws===2&&slot===4&&contacts.includes(2))matches.push({slot,path});
+       throws===2&&slot===4&&contacts[0]===0&&contacts[1]===2)matches.push({slot,path});
    }));
    if(matches.length)return matches[Math.floor(Math.random()*matches.length)];
   }
@@ -94,16 +94,16 @@
   state.pinball_balls-=d.count;
   for(let i=0;i<d.count;i++){
    const {slot,path}=choosePath(PinballBoard.plans,bank.side);
-   const hits=PinballBoard.plans[slot][path],awards=[];
+   const hits=PinballBoard.plans[slot][path],awards=[],awardAt=[];
    bank.side=1-bank.side;throws++;
    let boost=1;
-   for(const id of hits){
+   for(const [index,id] of hits.entries()){
     if(++bank.hits[id]<bank.goals[id])continue;
-    bank.hits[id]=0;awards.push(id);
-    if(id===0)state.pinball_balls++;
+    bank.hits[id]=0;awards.push(id);awardAt.push(index);
+    if(id===0)state.pinball_balls+=10;
     else boost=Math.max(boost,id===1?5:10);
    }
-   slots.push(slot);events.push({path,hits,awards,boost});points+=payouts[slot]*boost;
+   slots.push(slot);events.push({path,hits,awards,awardAt,boost});points+=payouts[slot]*boost;
   }
   state.xp+=points;promote();
   const result=snap({points,slots,events,growth:growth()});
@@ -169,7 +169,7 @@
    ev.currentTarget.disabled=true;
    gradeRow(item,n,retry);
    if(!retry){
-    submitted++;state.pinball_balls+=total;
+    submitted++;state.pinball_balls+=30;
     state.items.unshift(assignment(submitted+1,0));
     promote();Object.assign(state,growth());
    }

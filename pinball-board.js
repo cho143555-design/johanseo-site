@@ -8,7 +8,7 @@
   const slots=payouts.map((_,i)=>LEFT+STEP*(i+.5));
   const dividers=slots.slice(1).map(x=>x-STEP/2);
   const jellies=[
-    {x:106,y:126,r:19,label:'+1',color:'#3cc596',light:'#c9ffcb',dark:'#136b57'},
+    {x:106,y:126,r:19,label:'+10',color:'#3cc596',light:'#c9ffcb',dark:'#136b57'},
     {x:254,y:126,r:19,label:'×5',color:'#739bfa',light:'#d5faff',dark:'#36549e'},
     {x:180,y:182,r:20,label:'×10',color:'#ff6970',light:'#ffdbbe',dark:'#a32449'}
   ];
@@ -64,6 +64,8 @@
       vy=.977*vy-(e+.977)*impulse*ny+kick*ny;
       const frame=points.length/2;
       if(impulse< -45||soft)hits.push({frame,x:px,y:py,r,jelly,nx,ny,intensity:Math.min(1,-impulse/360)});
+      // Every rebound animates. Only the first touch of each candy per ball
+      // advances its gauge and takes a position in the server's awardAt list.
       if(soft&&!jellyHits.some(h=>h.id===jelly))jellyHits.push({id:jelly,frame});
     }
     for(let f=0;f<HZ*4;f++){
@@ -243,68 +245,65 @@
     }
     c.restore();
   }
-  function cap(c,id){
-    if(id===1){
-      // A gingerbread star with piped icing and a cherry candy.
-      c.save();c.translate(9,-18);c.rotate(.34);
-      star(c,0,1,11,'#b15a2f',cocoa,2.3);
-      star(c,0,0,11,'#e69245',cocoa,1.6);
-      star(c,0,0,7.8,'#df7f38','#fff9e6',1.8);
-      circle(c,0,0,2.6,berry,cocoa,.8);
-      circle(c,-.8,-.95,.8,'#fff');
-      c.restore();
-      return;
+  // Separate, fixed sectors stay readable while the candy flexes on contact.
+  // The first slice starts at noon. Only a completed set lights the whole rim.
+  function gauge(c,r,count,full,pulse){
+    const radius=r+3;
+    circle(c,0,1.5,r+7.4,'#432d37');
+    circle(c,0,0,r+7.4,'#203348','#512e2a',1.1);
+    c.save();c.lineCap='butt';
+    for(let i=0;i<6;i++){
+      const lit=full||i<count;
+      const a=i*PI/3-PI/2;
+      function sector(rad,width,paint,pad){
+        c.beginPath();c.arc(0,0,rad,a+pad,a+PI/3-pad);
+        c.strokeStyle=paint;c.lineWidth=width;c.stroke();
+      }
+      sector(radius,6.4,lit?'#ee8319':'#4b637b',.05);
+      sector(radius+.55,5.1,lit?'#ffda27':'#70869f',.055);
+      sector(radius+2.25,1.1,lit?'#fff7aa':'#91a8b9',.07);
+      if(lit){
+        const angle=a+PI/6;
+        const size=full?2.8+pulse:i===count-1?1.55+2.1*pulse:1.55;
+        spark(c,(radius+.2)*Math.cos(angle),(radius+.2)*Math.sin(angle),size,'#fffde8');
+      }
     }
-    c.save();c.translate(0,-15);c.rotate(id===2?-.19:.19);
-    if(!id)c.scale(-1,1);
-    path(c,'M-13 0 Q-8 -13 0 -13 Q11 -13 17 -3 Q9 -6 11 1 Z',id===2?berry:'#379850',cocoa,1.6);
-    path(c,'M-9 -3 Q-3 -14 6 -10 Q-1 -10 -5 -4 Z',id===2?'#ff9485':'#8fce65');
-    rect(c,-14,-3,27,6,3,id===2?'#fffbe9':honey,cocoa,1.2);
-    line(c,-11,-1,-4,-1,cream,1.45);
-    if(id===2)circle(c,16,-3,4.5,'#fffaf0',cocoa,1.3);
-    else star(c,16,-3,5.3,'#ffd345',cocoa,1.1);
     c.restore();
+    if(full){
+      circle(c,0,0,r+7.45,null,'#ffec61',1.7);
+      circle(c,0,0,r+9+8*(1-pulse),null,'#fffbe5',1.5*pulse);
+    }
   }
-  function jelly(c,j,hit,now){
-    const {x,y,r,label,color,light,dark}=j,id=jellies.indexOf(j);
+  function candy(c,j,hit,now,count,awardedAt){
+    const {x,y,r,label,color,light,dark}=j;
     const t=hit?Math.max(0,now-hit.at)/500:2;
+    const full=awardedAt!=null&&awardedAt===hit?.at&&t<.61;
+    const pulse=Math.max(0,1-t/.61);
     c.save();c.translate(x,y);
-    oval(c,0,r-1,r-1,5,'#366d864d');
+    oval(c,0,r+6,r+2,5,'#366d864d');
+    gauge(c,r,count,full,pulse);
     if(t<1){
       const delta=Math.sin(t*PI*5)*Math.exp(-3*t);
-      c.translate(-hit.nx*delta*4,-hit.ny*delta*4);
       const angle=Math.atan2(hit.ny,hit.nx);
-      c.rotate(angle);c.scale(1-.28*delta,1+.24*delta);c.rotate(-angle);
+      c.rotate(angle);c.scale(1-.14*delta,1+.055*delta);c.rotate(-angle);
     }
-    c.scale(r/19,r/19);
-    const body='M-19 3 C-19 -10 -12 -19 0 -19 C12 -19 19 -9 19 3 C19 14 12 19 0 19 C-12 19 -19 14 -19 3Z';
-    path(c,body,vertical(c,-19,38,light,color,color,dark),cocoa,1.9);
-    path(c,'M-16 5 Q-14 18 0 17 Q14 18 16 5 Q12 13 0 13 Q-12 13 -16 5',light+'77');
-    line(c,-14,-6,-12,-9,'#ffffffd9',2.5);
-    circle(c,14,-4,1.2,'#ffffffa3');
-    path(c,'M-15 3 Q-14 8 -11 10 M13 8 L14 6',null,'#ffffff78',1.5);
-    for(const sign of [-1,1]){
-      c.save();c.scale(sign,1);
-      oval(c,11,-1.4,3.4,1.65,id===2?'#ffb1a0':'#ff9995');
-      if(t<.31||id===2)path(c,'M4 -4 Q6 -9 8.5 -4',null,'#382431',1.8);
-      else{
-        oval(c,6.4,-5,1.7,2.65,'#382431');
-        circle(c,6,-6.3,.62,'#fff');
-      }
-      c.restore();
-    }
-    if(id===1)path(c,'M-2.6 -3 Q0 .5 2.6 -3',null,'#382431',1.5);
-    else path(c,'M-2.8 -3.5 Q0 2 2.8 -3.5 Z','#f68a7c','#382431',1.1);
-    cap(c,id);
-    c.font='900 '+(id===2?15:16)+'px Arial,sans-serif';
+    // Snow-glazed hard candy, with the same radius as the collision surface.
+    circle(c,0,0,r-.4,dark,'#203348',1.4);
+    circle(c,0,-1,r-1.8,vertical(c,-r,2*r,light,color,color,dark,color));
+    c.beginPath();c.arc(0,-.5,r-4,3.82,5.32);
+    c.strokeStyle='#ffffffb8';c.lineWidth=2.6;c.stroke();
+    c.beginPath();c.arc(0,-.5,r-3.7,1.09,2.03);
+    c.strokeStyle=light+'b5';c.lineWidth=1.7;c.stroke();
+    spark(c,-8,-10,3.5,'white');
+    c.font='900 '+(label==='×5'?18:15.3)+'px Arial,sans-serif';
     c.textAlign='center';c.textBaseline='middle';
-    c.strokeStyle=dark;c.lineWidth=3;c.strokeText(label,0,8.1);
-    c.fillStyle='#fffef4';c.fillText(label,0,8.1);
+    c.strokeStyle=dark;c.lineWidth=3.3;c.strokeText(label,0,.5);
+    c.fillStyle='#fffef4';c.fillText(label,0,.5);
     c.restore();
     if(t<1){
       c.save();c.globalAlpha=1-t;
       for(let n=0;n<8;n++){
-        const a=n*PI/4+t*.22,d=r+(10+(n*13)%21)*Math.sqrt(t);
+        const a=n*PI/4+t*.22,d=r+7+(8+(n*13)%16)*Math.sqrt(t);
         const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d+10*t*t;
         if(n%2===0)star(c,px,py,4.5*(1-t),honey,'#c4772d',.7);
         else circle(c,px,py,2.6*(1-t),'white',color,.9);
@@ -459,7 +458,7 @@
     c.restore();
   }
   function prize(c,id,t){
-    const {x,y,dark}=jellies[id],text=['한 번 더!','이 공 ×5','이 공 ×10'][id];
+    const {x,y,dark}=jellies[id],text=['공 +10개','이 공 ×5','이 공 ×10'][id];
     c.save();c.translate(x,y-41-Math.min(1,t*2)*8);
     c.globalAlpha=Math.min(1,t*12,(1-t)*5);
     const k=1+(id===2?.3:.18)*Math.sin(Math.min(1,t*3)*PI);
@@ -531,6 +530,15 @@
   function create(canvas){
     const c=canvas.getContext('2d');
     let field, batch, raf=0, dead=false;
+    const counts=[0,0,0];
+    function setState(state){
+      if(dead||batch)return;
+      counts.forEach((_,i)=>{
+        const value=state?.hits?.[i];
+        counts[i]=Number.isInteger(value)&&value>=0?value%6:0;
+      });
+      idle();
+    }
     function resize(){
       if(dead)return;
       const width=canvas.clientWidth || W;
@@ -552,7 +560,7 @@
         const t=(time-(game?.fired[i]??-500))/175;
         spring(c,i?340:20,t>=0&&t<1?Math.sin(t*PI)*(1-t)*1.6:0);
       }
-      for(let i=0;i<3;i++)jelly(c,jellies[i],game?.touches[i],time);
+      for(let i=0;i<3;i++)candy(c,jellies[i],game?.touches[i],time,counts[i],game?.prizes[i]);
       if(!game){
         for(const x of [20,340]){marble(c,x,240);spark(c,x-4,236,4,'white');}
       }
@@ -561,12 +569,14 @@
     function advance(game,b,frame){
       const targets=b.path.jellyHits;
       while(b.next<targets.length&&targets[b.next].frame<=frame){
-        const {id,frame:f}=targets[b.next++];
-        if(b.awards.includes(id)){
+        const contact=b.next++,{id,frame:f}=targets[contact];
+        const awarded=b.awardAt.includes(contact);
+        counts[id]=awarded?0:(counts[id]+1)%6;
+        if(awarded){
           game.prizes[id]=b.start+f*b.ms;
           if(id===1||id===2)b.activeBoost=Math.max(b.activeBoost,id===2?10:5);
         }
-        try{game.onHit?.(id,b.index);}catch(error){console.error(error);}
+        try{game.onHit?.(id,b.index,awarded);}catch(error){console.error(error);}
       }
     }
     function land(game,b){
@@ -581,8 +591,8 @@
       if(!game)return;
       batch=null;
       cancelAnimationFrame(raf);
-      idle();
       for(const b of game.drops)land(game,b);
+      if(!dead&&!batch)idle();
       game.resolve();
     }
     function tick(now){
@@ -654,8 +664,8 @@
         const path=simulate(options[choice]);
         const flight=Math.min(2750,Math.max(1820,path.frames*1000/HZ));
         const ms=flight/path.frames;
-        // The server credits each jelly in launch order. A short path must
-        // not overtake an earlier, longer path to that same target.
+        // Keep each candy's first credited contact in launch order even
+        // when the next path is shorter than the current one.
         let start=Math.max(index*interval,previousStart+130);
         for(const {id,frame} of path.jellyHits){
           start=Math.max(start,lastHit[id]+35-frame*ms);
@@ -665,7 +675,9 @@
         const end=start+flight;
         const boost=[5,10].includes(event?.boost)?event.boost:1;
         duration=Math.max(duration,end+460);
-        return {slot,index,start,end,ms,path,boost,activeBoost:1,side:choice%2,awards:event?.awards||[],
+        // Older saved plays only identify the first contact with each target.
+        const awardAt=event?.awardAt??(event?.awards||[]).map(id=>path.jellyHits.findIndex(h=>h.id===id));
+        return {slot,index,start,end,ms,path,boost,activeBoost:1,side:choice%2,awardAt,
           impact:0,next:0,landed:false,launched:false,lastBounce:-Infinity};
       });
       return new Promise(resolve=>{
@@ -686,7 +698,7 @@
     resize();
     observer?.observe(canvas);
     window.addEventListener('resize',resize);
-    return {play,finish,destroy};
+    return {play,finish,destroy,setState};
   }
   window.PinballBoard={create,plans};
 })();

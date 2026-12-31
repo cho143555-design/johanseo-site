@@ -137,7 +137,7 @@ function pinballLink(){
  if(!Number.isInteger(data?.pinball_balls))return '';
  const balls=data.pinball_balls;
  return `<a href="#pinball" class="pin-entry"><span aria-hidden="true" class="pin-orb"></span>
- <strong>국어 핀볼</strong><span class="pin-hint">한 문제에 공 1개</span>
+ <strong>국어 핀볼</strong><span class="pin-hint">과제당 30개 · 퀴즈 문항당 1개</span>
  <b>공 ${balls}개</b>${icon('next')}</a>`;
 }
 function awardBalls(n){flash('핀볼 공 '+n+'개 획득')}

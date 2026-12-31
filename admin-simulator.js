@@ -9,8 +9,8 @@
   // Level, XP, assignments submitted, incorrect answers, balls.
   const scenarios = {
     level: ['레벨업 직전', [2,499,3,5,1], '공 1개를 발사하면 바로 Lv. 3이 돼요.'],
-    jelly: ['젤리 보너스', [2,300,3,5,12], '한 개씩 발사하면 공 +1, ×5, ×10 순으로 터져요. 세 번째 공은 10P ×10으로 100P를 받아요.'],
-    submit: ['과제 제출', [1,225,2,5,0], '세 번째 과제를 제출해 Lv. 2가 되는 순간을 확인하세요.'],
+    jelly: ['원형 보너스', [2,300,3,5,12], '공을 한 개씩 쏴 보세요. 여섯 칸을 채울 때마다 공 +10개, ×5, ×10 순으로 터져요.'],
+    submit: ['과제 제출', [1,225,2,5,0], '세 번째 과제를 제출하면 공 30개를 받고 Lv. 2가 돼요.'],
     review: ['오답 복습', [2,300,3,5,0], '틀린 문항을 다시 풀고 남은 오답 수를 확인하세요.'],
     scores: ['성적 추이', [3,600,5,5,0], '회차를 바꿔 첫 점수와 반 등수를 비교하세요.'],
     bookmarks: ['문학 북마크', [2,300,3,5,0], '저장한 문제를 열어 다시 풀어 보세요.'],
@@ -23,7 +23,7 @@
   const svg = path => '<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
   const icons = {
     level:'M12 20V4m-7 7 7-7 7 7M4 20h16',
-    jelly:'M4 12a8 8 0 0 1 16 0v5a2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0zM9 10v1m6-1v1',
+    jelly:'M12 3a9 9 0 1 1-9 9M12 7a5 5 0 1 1-5 5M4 7l.1-.1M7 4l.1-.1',
     submit:'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M8 12l3 3 5-6',
     review:'M4 4v6h6M4 10a8.3 8.3 0 1 1 2 8M12 8v5l3 1',
     scores:'M4 20v-6m8 6V4m8 16V9',
@@ -139,7 +139,7 @@
     frame=document.createElement('iframe');
     frame.title='가상 학생 앱';
     frame.setAttribute('sandbox','allow-scripts allow-forms');
-    frame.src='/admin-student-preview?v=20261231arc1';
+    frame.src='/admin-student-preview?v=20261231ring1';
     host.append(frame);
     timer=setTimeout(()=>{status.textContent='화면을 불러오지 못했어요. 다시 시작을 눌러 주세요.';},15000);
   }

@@ -5,11 +5,12 @@ declare
  marker text:=gen_random_uuid()::text; students uuid[]:='{}'; tokens text[]:='{}';
  i integer; k text; s jsonb; before_play jsonb; r jsonb; packet jsonb; f jsonb;
  keys text; lit uuid; cnt integer; expected int; tally int[]; hw text; turn_no integer;
- goals constant int[]:=array[5,15,30];
+ goals constant int[]:=array[6,6,6];
  board constant jsonb:=learning.jelly_paths();
- initial constant jsonb:='{"hits":[0,0,0],"side":0,"goals":[5,15,30]}';
- ready constant jsonb:='{"hits":[4,14,29],"side":1,"goals":[5,15,30]}';
+ initial constant jsonb:='{"hits":[0,0,0],"side":0,"goals":[6,6,6]}';
+ ready constant jsonb:='{"hits":[5,5,5],"side":1,"goals":[6,6,6]}';
  bonus int:=0; j int; pocket int; path_no int; factor int; contacts jsonb; earned jsonb; final_state jsonb;
+ contact_no int; award_at jsonb;
 begin
  foreach k in array array['anon','authenticated'] loop
    if has_table_privilege(k,'learning.pinball_awards','select,insert,update,delete')
@@ -29,24 +30,51 @@ begin
  if tally is distinct from array[50,30,14,5,2,5,14,30,50] then raise exception 'odds mismatch';end if;
  if learning.level_thresholds() is distinct from array[0,225,500,825,1200,1625,2100,2625,3200,3825]
   then raise exception 'level thresholds';end if;
- -- Pocket 2 pays 3P. Fixed paths isolate each contact even if the randomized
- -- student round below never encounters a multiplier.
+ -- Each target can advance at most once per ball on all 288 paths.
+ if jsonb_array_length(board) is distinct from 9 or exists (
+   select 1 from jsonb_array_elements(board) p(paths)
+   where jsonb_array_length(p.paths)<>32 or exists (
+     select 1 from jsonb_array_elements(p.paths) t(hits)
+     where jsonb_array_length(t.hits)<>(select count(distinct value) from jsonb_array_elements(t.hits))
+        or not (t.hits <@ '[0,1,2]'::jsonb)))
+   then raise exception 'invalid or repeated targets on a launch path';end if;
+ -- All six balls physically bounce on target 0 multiple times. Only the
+ -- sixth distinct ball completes the target and awards ten more balls.
+ r:=learning.jelly_round(initial,array[3,0,1,0,1,0]::smallint[],array[6,11,28,11,28,11]);
+ if r is distinct from '{"points":12,"extra":10,"state":{"hits":[0,0,0],"side":0},
+    "events":[{"path":6,"boost":1,"hits":[0],"awards":[],"awardAt":[]},
+              {"path":11,"boost":1,"hits":[0],"awards":[],"awardAt":[]},
+              {"path":28,"boost":1,"hits":[0],"awards":[],"awardAt":[]},
+              {"path":11,"boost":1,"hits":[0],"awards":[],"awardAt":[]},
+              {"path":28,"boost":1,"hits":[0],"awards":[],"awardAt":[]},
+              {"path":11,"boost":1,"hits":[0],"awards":[0],"awardAt":[0]}]}'::jsonb
+   then raise exception 'only the sixth distinct ball must award ten balls';end if;
+ -- Pocket 2 pays 3P. The x10 reward applies to this ball and then resets.
  r:=learning.jelly_round(ready,array[2]::smallint[],array[1]);
- if r is distinct from '{"points":30,"extra":0,"state":{"hits":[4,14,0],"side":0},
-    "events":[{"path":1,"boost":10,"hits":[2],"awards":[2]}]}'::jsonb
+ if r is distinct from '{"points":30,"extra":0,"state":{"hits":[5,5,0],"side":0},
+    "events":[{"path":1,"boost":10,"hits":[2],"awards":[2],"awardAt":[0]}]}'::jsonb
    then raise exception 'x10 must apply to the completing ball';end if;
  r:=learning.jelly_round((r->'state')||jsonb_build_object('goals',goals),
-                         array[2,2,2]::smallint[],array[0,5,4]);
- if r is distinct from '{"points":21,"extra":1,"state":{"hits":[0,0,0],"side":1},
-    "events":[{"path":0,"boost":1,"hits":[],"awards":[]},
-              {"path":5,"boost":5,"hits":[1],"awards":[1]},
-              {"path":4,"boost":1,"hits":[0],"awards":[0]}]}'::jsonb
-   then raise exception 'next ball must be normal, then x5, then one extra ball';end if;
+                         array[2,2,2]::smallint[],array[0,5,16]);
+ if r is distinct from '{"points":21,"extra":10,"state":{"hits":[0,0,1],"side":1},
+    "events":[{"path":0,"boost":1,"hits":[],"awards":[],"awardAt":[]},
+              {"path":5,"boost":5,"hits":[1],"awards":[1],"awardAt":[0]},
+              {"path":16,"boost":1,"hits":[0,2],"awards":[0],"awardAt":[0]}]}'::jsonb
+   then raise exception 'next ball must be normal, then x5, then ten extra balls';end if;
  r:=learning.jelly_round(ready,array[2]::smallint[],array[9]);
- if r is distinct from '{"points":30,"extra":0,"state":{"hits":[4,0,0],"side":0},
-    "events":[{"path":9,"boost":10,"hits":[1,2],"awards":[1,2]}]}'::jsonb
+ if r is distinct from '{"points":30,"extra":0,"state":{"hits":[5,0,0],"side":0},
+    "events":[{"path":9,"boost":10,"hits":[1,2],"awards":[1,2],"awardAt":[0,1]}]}'::jsonb
    then raise exception 'simultaneous multipliers must both reset and use only x10';end if;
- for i in 1..3 loop
+ -- Physical hits [0,0,2,1] become [0,2,1]. Only 0 and 1 finish.
+ r:=learning.jelly_round(initial||'{"hits":[5,5,4]}',array[5]::smallint[],array[0]);
+ if r is distinct from '{"points":25,"extra":10,"state":{"hits":[0,0,5],"side":1},
+    "events":[{"path":0,"boost":5,"hits":[0,2,1],"awards":[0,1],"awardAt":[0,2]}]}'::jsonb
+   then raise exception 'reward positions must index the unique ordered targets';end if;
+ r:=learning.jelly_round(initial||'{"hits":[5,5,5]}',array[6]::smallint[],array[0]);
+ if r is distinct from '{"points":30,"extra":10,"state":{"hits":[0,0,0],"side":1},
+    "events":[{"path":0,"boost":10,"hits":[0,1,2],"awards":[0,1,2],"awardAt":[0,1,2]}]}'::jsonb
+   then raise exception 'ball bonus must stack with the higher multiplier';end if;
+ for i in 1..4 loop
   students[i]:=gen_random_uuid();
   tokens[i]:=encode(extensions.gen_random_bytes(64),'hex');
   insert into public.students(id,name,pin) values(students[i],marker||i,'0000');
@@ -55,7 +83,7 @@ begin
  end loop;
  insert into public.problem_sets(set_code,title,material,category,question_count,created_at)
  values(marker,marker,marker,marker,45,now()-interval '1 minute');
- for i in 1..3 loop
+ for i in 1..4 loop
   insert into public.assignment_targets(set_code,student_name) values(marker,marker||i);
   insert into public.submissions(student_id,student_name,set_code,answers,score,total,wrong_questions,created_at,study_scope)
    values(students[i],marker||i,marker,to_jsonb(array_fill(1,array[45])),44,45,'[2]',clock_timestamp(),'{}');
@@ -72,30 +100,39 @@ begin
   raise exception 'existing credit must survive without a new award';end if;
  perform public.learn_student(tokens[1],'dashboard');
  before_play:=public.learn_student(tokens[1],'dashboard');
- if before_play->>'xp' is distinct from '0' or before_play->>'pinball_balls' is distinct from '45'
+ if before_play->>'xp' is distinct from '0' or before_play->>'pinball_balls' is distinct from '30'
   or before_play->'pinball_state' is distinct from initial
   or before_play->>'level2_homeworks' is distinct from '1' or before_play->>'level2_required' is distinct from '3'
-  or before_play->>'level' is distinct from '1' then raise exception 'first homework should award 45 balls only';end if;
- packet:=jsonb_build_object('count',45,'request_id',gen_random_uuid());
+  or before_play->>'level' is distinct from '1' then raise exception '45-question homework should award 30 balls only';end if;
+ packet:=jsonb_build_object('count',30,'request_id',gen_random_uuid());
  begin
   perform public.learn_student(null,'pinball_play',packet);
   raise exception 'invalid identity' using errcode='P0004';
  exception when sqlstate 'PT401' then null;end;
  foreach f in array array[packet||'{"count":0}',packet||'{"count":51}',packet||'{"count":1.5}',
    packet||'{"count":"1"}',packet||'{"points":10}',packet||'{"slots":[4]}',
-   packet||'{"events":[]}',packet||'{"paths":[1]}',packet||'{"boost":10}',packet||'{"extra":1}',
+   packet||'{"events":[]}',packet||'{"paths":[1]}',packet||'{"boost":10}',packet||'{"extra":10}',
+   packet||'{"awardAt":[0]}',packet||'{"hits":[0]}',packet||'{"awards":[0]}',
    packet||jsonb_build_object('student_id',students[2]),packet-'request_id',packet-'count'] loop
   begin
    perform public.learn_student(tokens[1],'pinball_play',f);
    raise exception 'malformed request' using errcode='P0004';
   exception when sqlstate 'P0001' then null;end;
  end loop;
+ -- Test the initial balance before bonus balls can push it past the RPC cap.
+ for i in 1..2 loop
+  begin
+   perform public.learn_student(tokens[i],'pinball_play',jsonb_build_object(
+     'count',case when i=1 then 31 else 1 end,'request_id',gen_random_uuid()));
+   raise exception 'overdraft' using errcode='P0004';
+  exception when sqlstate 'P0001' then if sqlerrm<>'보유한 공이 부족해요.' then raise;end if;end;
+ end loop;
  r:=public.learn_student(tokens[1],'pinball_play',packet);
- if jsonb_array_length(r->'slots') is distinct from 45 or jsonb_array_length(r->'events') is distinct from 45
+ if jsonb_array_length(r->'slots') is distinct from 30 or jsonb_array_length(r->'events') is distinct from 30
    then raise exception 'missing slots or events';end if;
  -- Recount actual contacts from the board, not the returned boost or prizes.
  tally:=array[0,0,0]; expected:=0;
- for i in 0..44 loop
+ for i in 0..29 loop
    pocket:=(r->'slots'->>i)::int;
    f:=r->'events'->i;
    path_no:=(f->>'path')::int;
@@ -103,21 +140,25 @@ begin
       or path_no not between 0 and 31 or path_no%2<>i%2
      then raise exception 'invalid pocket or launch side';end if;
    contacts:=board->pocket->path_no;
-   factor:=1; earned:='[]';
-   for j in select value::int from jsonb_array_elements_text(contacts) loop
+   factor:=1; earned:='[]'; award_at:='[]';
+   for contact_no in 0..jsonb_array_length(contacts)-1 loop
+     j:=(contacts->>contact_no)::int;
      tally[j+1]:=(tally[j+1]+1)%goals[j+1];
      if tally[j+1]=0 then
        earned:=earned||to_jsonb(j);
-       if j=0 then bonus:=bonus+1;end if;
+       award_at:=award_at||to_jsonb(contact_no);
+       if j=0 then bonus:=bonus+10;end if;
        factor:=greatest(factor,(array[1,5,10])[j+1]);
      end if;
    end loop;
-   if f is distinct from jsonb_build_object('path',path_no,'hits',contacts,'boost',factor,'awards',earned)
+   if f is distinct from jsonb_build_object('path',path_no,'hits',contacts,'boost',factor,
+                                            'awards',earned,'awardAt',award_at)
      then raise exception 'incorrect jelly event at ball %',i+1;end if;
    expected:=expected+(array[1,2,3,5,10,5,3,2,1])[pocket+1]*factor;
  end loop;
- final_state:=jsonb_build_object('side',1,'hits',tally,'goals',goals);
- if expected not between 45 and 660 or expected is null
+ final_state:=jsonb_build_object('side',0,'hits',tally,'goals',goals);
+ -- Thirty balls permit at most five completions per target.
+ if expected not between 30 and 950 or expected is null or bonus>50
   or (r->>'points')::int is distinct from expected or (r#>>'{growth,xp}')::int is distinct from expected
   or (r#>>'{growth,pinball_balls}')::int is distinct from bonus
   or r#>'{growth,pinball_state}' is distinct from final_state
@@ -131,6 +172,10 @@ begin
  s:=public.learn_student(tokens[1],'dashboard');
  if s->'pinball_state' is distinct from final_state or learning.jelly_state(students[2]) is distinct from initial
    or (s->>'xp')::int is distinct from expected or (s->>'pinball_balls')::int is distinct from bonus
+   or learning.pinball_balance(students[1]) is distinct from bonus
+   or (select state from learning.pinball_jellies where student_id=students[1]) is distinct from final_state-'goals'
+   or (select points from learning.credits where student_id=students[1]
+        and source='pinball/'||(packet->>'request_id')) is distinct from expected
    or (select events from learning.pinball_plays where student_id=students[1]) is distinct from r->'events'
    or coalesce((select balls from learning.pinball_awards where student_id=students[1]
                  and source='jelly/'||(packet->>'request_id')),0) is distinct from bonus
@@ -139,13 +184,13 @@ begin
   perform public.learn_student(tokens[1],'pinball_play',packet||'{"count":1}');
   raise exception 'inconsistent replay accepted' using errcode='P0004';
  exception when sqlstate 'P0001' then null;end;
- for i in 1..2 loop
+ if bonus<50 then
   begin
-   perform public.learn_student(tokens[i],'pinball_play',jsonb_build_object(
-     'count',case when i=1 then bonus+1 else 1 end,'request_id',gen_random_uuid()));
+   perform public.learn_student(tokens[1],'pinball_play',jsonb_build_object(
+     'count',bonus+1,'request_id',gen_random_uuid()));
    raise exception 'overdraft' using errcode='P0004';
   exception when sqlstate 'P0001' then if sqlerrm<>'보유한 공이 부족해요.' then raise;end if;end;
- end loop;
+ end if;
  select id into strict keys from learning.quick_keys where id like 'sound-%' limit 1;
  f:=jsonb_build_object('id',keys,'kind','sound','pick',1);
  perform public.learn_student(tokens[1],'quick_answer',f);
@@ -166,28 +211,36 @@ begin
    if (s->>'pinball_balls')::int is distinct from bonus+2+cnt or (s#>>'{bookmark_result,credited}')::boolean is distinct from (i=1)
       then raise exception 'daily bookmark award'; end if;
  end loop;
- -- One student has enough points for two levels, another is one point
- -- short of Lv.2. Repeating a homework and studying cannot open the gate.
- insert into learning.credits(student_id,source,earned_at,points)
-  values(students[1],'above-threshold',clock_timestamp(),750-expected),
-        (students[3],'below-threshold',clock_timestamp(),194);
+ -- Repeating a homework and studying cannot open the gate.
  insert into public.submissions(student_id,student_name,set_code,answers,score,total,wrong_questions,created_at,study_scope)
   values(students[1],marker||1,marker,to_jsonb(array_fill(1,array[45])),45,45,'[]',clock_timestamp(),'{}');
  s:=public.learn_student(tokens[1],'dashboard');
  if s->>'level2_homeworks' is distinct from '1' or s->>'level' is distinct from '1'
   or s->'gifts' is distinct from '[]'::jsonb or (s->>'pinball_balls')::int is distinct from bonus+2+cnt
   then raise exception 'non-homework or repeated submission counted';end if;
+ -- Isolate the 750P gate from the random round, which could exceed 750P.
+ -- Student 4 can earn two levels while student 3 is one point short.
+ insert into learning.credits(student_id,source,earned_at,points)
+  values(students[4],'above-threshold',clock_timestamp(),750),
+        (students[3],'below-threshold',clock_timestamp(),194);
+ s:=public.learn_student(tokens[4],'dashboard');
+ if s->>'xp' is distinct from '750' or s->>'level2_homeworks' is distinct from '1'
+   or s->>'pinball_balls' is distinct from '30'
+   or s->>'level' is distinct from '1' or s->'gifts' is distinct from '[]'::jsonb
+   then raise exception 'one homework cannot unlock levels regardless of XP';end if;
  for turn_no in 2..3 loop
   hw:=gen_random_uuid()::text;
   insert into public.problem_sets(set_code,title,material,category,question_count,created_at)
    values(hw,hw,hw,hw,1,now()-interval '1 minute');
-  foreach i in array array[1,3] loop
+  foreach i in array array[4,3] loop
    insert into public.assignment_targets(set_code,student_name) values(hw,marker||i);
    insert into public.submissions(student_id,student_name,set_code,answers,score,total,wrong_questions,created_at,study_scope)
     values(students[i],marker||i,hw,'[1]',1,1,'[]',clock_timestamp(),'{}');
    s:=public.learn_student(tokens[i],'dashboard');
    if (s->>'level2_homeworks')::int is distinct from turn_no
      then raise exception 'distinct homework count including legacy sources';end if;
+   if (s->>'pinball_balls')::int is distinct from 30*(turn_no-case when i=3 then 1 else 0 end)
+     then raise exception 'each new one-question homework must also award 30 balls';end if;
    if turn_no=2 or i=3 then
     if s->>'level' is distinct from '1' or s->'gifts' is distinct from '[]'::jsonb
       then raise exception 'unlocked before meeting both conditions';end if;
@@ -197,7 +250,7 @@ begin
      raise exception 'third homework must unlock all earned levels';end if;
   end loop;
  end loop;
- if s->>'xp' is distinct from '224' or s->>'pinball_balls' is distinct from '2'
+ if s->>'xp' is distinct from '224' or s->>'pinball_balls' is distinct from '60'
    then raise exception 'historical homework paid twice';end if;
  insert into learning.credits(student_id,source,earned_at,points)
   values(students[3],'last-point',clock_timestamp(),1);
