@@ -8,11 +8,10 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
   --cocoa:#472638;--honey:#ffe484;--cream:#fff5d8;
   --safe:env(safe-area-inset-top,0px);--floor:env(safe-area-inset-bottom,0px);
   --view:clamp(568px,100svh - var(--safe) - var(--floor),1150px);
-  --top:calc(var(--view)*.286);--field:min(94vw,calc(var(--view)*.428),480px);
+  --top:calc(var(--view)*.286 + clamp(0px,var(--view)*.248 - 48.5vw,42px));--field:min(97vw,calc(var(--view)*.496),555px);
   --ribbon:min(58vw,calc(var(--view)*.268),278px);
   --control:clamp(46px,calc(var(--view)*.065),64px);
   --guide:clamp(36px,calc(var(--view)*.066),68px);
-  --deck:clamp(41px,calc(var(--view)*.063),63px);
   position:relative;isolation:isolate;color:var(--cocoa);font-weight:720;
   display:grid;grid-template-columns:100%;justify-items:center;align-items:center;
   grid-template-rows:var(--top) auto minmax(40px,1fr) var(--control) auto;
@@ -65,7 +64,7 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 .pg-xp{display:flex;align-items:center;justify-content:space-between;gap:5px;white-space:nowrap}
 .pg-xp strong{color:var(--honey);font-weight:900;font-size:16px}
 .pg-xp span{font-size:13px}
-.pg-score progress,.pg-jelly progress{
+.pg-score progress{
   margin:0;appearance:none;width:100%;display:block;overflow:hidden;border:0;
   background:#21182d;height:6px;border-radius:12px
 }
@@ -105,45 +104,13 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 .pin-game canvas{
   display:block;width:100%;aspect-ratio:360/350;height:auto;filter:drop-shadow(0 4px 0 #49324552)
 }
-.pg-jellies{
-  width:96%;position:relative;margin-top:-.8%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:1.7%;height:var(--deck);container-type:inline-size
-}
-.pg-j0{--fill:#26b87a;--light:#93f89a;--shade:#13684d}
-.pg-j1{--fill:#528bed;--light:#b4ddff;--shade:#375090}
-.pg-j2{--fill:#f7505e;--light:#ffb091;--shade:#a72b41}
-.pg-jelly{
-  position:relative;display:flex;align-items:center;justify-content:center;
-  gap:clamp(4px,1.4cqw,8px);background:linear-gradient(#fff9e7,#ffe5af);
-  border:2px solid #5b3330;border-radius:16px;padding:2px 4px 4px;
-  box-shadow:inset 0 2px #fff,inset 0 -3px #e9b179,0 2px 0 #6c3b30;
-  color:var(--shade);height:84%;align-self:center
-}
-.pg-jelly i{
-  width:clamp(12px,4.5cqw,21px);aspect-ratio:1;border-radius:50%;flex:none;
-  background:radial-gradient(circle at 32% 24%,#fff 0 10%,transparent 14%),
-    linear-gradient(var(--light),var(--fill) 46%,var(--shade));
-  border:1.5px solid var(--shade)
-}
-.pg-jelly b,.pg-jelly span{white-space:nowrap;letter-spacing:-.04em}
-.pg-jelly b{font-size:clamp(13px,4.6cqw,19px);font-weight:900}
-.pg-jelly span{font-size:clamp(12px,4cqw,17px);color:#573331;font-weight:820}
-.pg-jelly progress{position:absolute;clip-path:inset(50%);height:1px;width:1px}
-.pg-jelly em{
-  position:absolute;bottom:100%;left:50%;pointer-events:none;opacity:0;z-index:3;
-  transform:translateX(-50%);background:var(--shade);color:#fff8de;border:2px solid #452239;
-  border-radius:12px;padding:4px 7px;font-size:13px;font-weight:850;font-style:normal;white-space:nowrap
-}
-.pg-jelly.pg-charged{background:linear-gradient(#fffdd9,#ffd969);border-color:var(--shade)}
-.pg-charged i{animation:pg-hop .85s ease-in-out infinite alternate}
-@keyframes pg-hop{to{transform:translateY(-2px) rotate(9deg) scale(1.14)}}
-@container (max-width:305px){.pg-jelly i{display:none}.pg-jelly{padding-inline:2px;gap:4px;border-radius:11px}}
 .pg-feedback{
   grid-area:3/1;position:relative;z-index:1;line-height:1.25;text-align:center;
   max-width:46%;font-size:clamp(13px,1.82svh,17px);font-weight:820;letter-spacing:-.04em;
   color:#49243a;text-shadow:0 1px 1px #fff,1px 0 #fffd,-1px 0 #fffd,0 -1px 1px #fffd;
   text-wrap:balance;overflow-wrap:anywhere
 }
+.pg-recap.pg-spoken{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pg-recap{font-size:.94em;font-weight:850;color:#8a152b}
 .pg-controls{
   grid-area:4/1;display:flex;justify-content:center;gap:11px;width:min(90%,max(290px,var(--field)));
@@ -196,12 +163,12 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
  .pg-feedback{font-size:13px;max-width:52%}
 }
 @media(max-height:630px){
- .pin-game{--top:calc(var(--view)*.266);--field:min(88vw,calc(var(--view)*.424))}
- .pg-recap:not([hidden]){font-size:12px}
- .pg-feedback:has(.pg-recap:not([hidden])) .pg-notice:not(.pg-up){display:none}
+ .pin-game{--top:calc(var(--view)*.266);--field:min(94vw,calc(var(--view)*.487))}
+ .pg-recap:not([hidden],.pg-spoken){font-size:12px}
+ .pg-feedback:has(.pg-recap:not([hidden],.pg-spoken)) .pg-notice:not(.pg-up){display:none}
 }
 @media(min-aspect-ratio:7/10){
- .pin-game{--field:min(85vw,calc(var(--view)*.493),540px);--top:calc(var(--view)*.215)}
+ .pin-game{--field:min(85vw,calc(var(--view)*.553),610px);--top:calc(var(--view)*.235)}
  .pg-land::before{background-size:max(100vw,129svh) 100%;background-position:50% 50%}
  .pg-head{width:min(94%,1360px);margin-top:clamp(14px,3svh,34px)}
  .pg-festival{margin-top:clamp(10px,2.4svh,24px);--ribbon:min(36vw,34svh,360px)}
@@ -226,19 +193,35 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
  .pg-festival{margin-top:3px;--ribbon:150px}
  .pg-condition{margin-top:-4px}
  .pg-head{margin-top:9px}
- .pg-feedback:has(.pg-recap:not([hidden])) .pg-notice:not(.pg-up){display:none}
+ .pg-feedback:has(.pg-recap:not([hidden],.pg-spoken)) .pg-notice:not(.pg-up){display:none}
 }
 @media(min-aspect-ratio:11/10) and (max-aspect-ratio:29/20) {
  .pg-head .pg-score{max-width:184px}
 }
 @media(max-height:740px){
- .pg-feedback:has(.pg-recap:not([hidden])){max-width:60%}
+ .pg-feedback:has(.pg-recap:not([hidden],.pg-spoken)){max-width:60%}
  .pg-feedback .pg-recap{font-size:12px}
 }
 @media(min-height:1151px){
  .pin-game{margin:auto;--view:1150px}
  .pg-land::before{background-size:100% 100%}
  .pg-land i{display:none}
+}
+/* Allow five-digit totals without pushing the controls off smaller screens. */
+.pg-score{min-width:0;container-type:inline-size}
+@container (max-width:154px){
+ .pg-xp{gap:3px}
+ .pg-xp strong{font-size:13px}
+ .pg-xp span{font-size:11px}
+}
+@container (max-width:126px){
+ .pg-xp{display:block;text-align:center;line-height:1.1}
+ .pg-xp strong,.pg-xp span{display:block}
+ .pg-score progress{margin-top:2px;height:4px}
+}
+@media(max-width:350px){
+ .pg-controls .pg-batch{font-size:14px}
+ .pg-bank i{display:none}
 }
 /* Seasonal entry, kept to the same footprint as the original student shortcut. */
 .pin-entry,.pin-earned{
@@ -283,7 +266,7 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 @keyframes pg-spin{to{transform:rotate(1turn)}}
 @keyframes pg-scatter{0%{transform:translate(0,0) rotate(0);opacity:0}18%,71%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) translateY(22%) rotate(var(--spin));opacity:0}}
 @media(prefers-reduced-motion:reduce){
- .pg-levelup,.pg-levelup *,.pg-levelup *::before,.pg-levelup *::after,.pg-charged i{animation:none!important}
+ .pg-levelup,.pg-levelup *,.pg-levelup *::before,.pg-levelup *::after{animation:none!important}
  .pg-land i,.pg-orbit::before,.pg-fleck{display:none}
 }
 /* Leave room for the ribbon beside the two clusters of controls. */
@@ -292,7 +275,7 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
  .pg-head{gap:7px}
 }
 @media(min-aspect-ratio:7/10) and (max-width:740px){
- .pin-game{--top:calc(var(--view)*.27);--field:min(81vw,calc(var(--view)*.433))}
+ .pin-game{--top:calc(var(--view)*.27);--field:min(87vw,calc(var(--view)*.495))}
  .pg-festival{margin-top:53px;--ribbon:clamp(150px,26svh,237px)}
  .pg-head{width:min(96%,530px);margin-top:8px}
  .pg-head .pg-score{max-width:230px}
@@ -300,8 +283,8 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 }
 @media(max-height:567px) and (min-width:560px){
  .pin-game{
-  --view:max(316px,100svh - var(--safe) - var(--floor));--deck:clamp(39px,11.5svh,48px);
-  --field:min(45vw,calc(var(--view) - var(--deck) - 39px));
+  --view:max(316px,100svh - var(--safe) - var(--floor));
+  --field:min(45vw,calc(var(--view) - 39px));
   --guide:38px;--control:48px;
   grid-template-columns:var(--field) min(51vw,385px);column-gap:1.2vw;
   justify-content:center;grid-template-rows:52px 1fr minmax(49px,auto) var(--control) auto;
@@ -315,6 +298,7 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
  .pg-festival{grid-area:2/2;align-self:center;margin:0;--ribbon:min(45vw,54svh,245px)}
  .pg-playfield{grid-area:1/1/6/2;align-self:start;margin-top:35px}
  .pg-feedback{grid-area:3/2;max-width:94%;background:#fff8e9f0;border:2px solid #663934;border-radius:14px;padding:5px 9px;margin-block:5px}
+ .pg-feedback:has(.pg-notice:empty){visibility:hidden}
  .pg-controls{grid-area:4/2;width:100%;gap:6px}
  .pg-controls :is(button,.pg-homework){font-size:15px}
  .pg-guide{grid-area:5/2}

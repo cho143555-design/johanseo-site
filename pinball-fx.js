@@ -1,4 +1,4 @@
-// Wooden toys, glass ornaments and brushed snow. Only the launch or sound
+// Soft candy, wooden toys and brushed snow. Only the launch or sound
 // button can unlock audio. Every effect has a short, self-terminating tail.
 (() => {
  'use strict';
@@ -57,19 +57,31 @@
    strike(f*2.64,f*2.59,.065,vol*.46,delay);
    strike(f*4.3,f*3.7,.041,vol*.65,delay,true);
   }
-  // Unequal partials give a light glass tap rather than a pitched chime.
-  function glass(vol,delay=0){
-   const f=1250+Math.random()*670;
-   strike(f,f*.997,.345,vol,delay);
-   strike(f*1.54,f*1.54,.215,vol*.58,delay);
-   strike(f*2.43,f*2.43,.121,vol*.26,delay);
+  // Rapid compression, then an elastic upward pitch glide. Smooth envelopes
+  // leave space for a second impact without a sharp glass transient.
+  function plump(f,vol,delay=0,won=false){
+   const t=ctx.currentTime+delay,osc=ctx.createOscillator(),g=ctx.createGain();
+   const dur=won ? .32 : .21;
+   const p=osc.frequency;
+   p.setValueAtTime(f,t);
+   p.exponentialRampToValueAtTime(f*.52,t+.035);
+   p.exponentialRampToValueAtTime(f*(won?1.58:1.24),t+dur*.54);
+   p.exponentialRampToValueAtTime(f*.86,t+dur);
+   g.gain.setValueAtTime(.0001,t);
+   g.gain.linearRampToValueAtTime(vol,t+.015);
+   g.gain.exponentialRampToValueAtTime(vol*.42,t+.065);
+   g.gain.linearRampToValueAtTime(vol*.52,t+dur*.52);
+   g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+   osc.connect(g).connect(bus);osc.start(t);osc.stop(t+dur+.01);
+   strike(f*.70,f*.39,.098,vol*.48,delay,false,.01);
   }
   function sparkle(count){
-   strike(1720,860,count>3 ? .62 : .32,.19,0,true,.042);
-   let delay=0;
+   strike(1000,530,count>3 ? .62 : .32,.095,0,true,.055);
+   let delay=.06;
    for(let i=0;i<count;i++){
-    glass(.108*(1-.63*i/count),delay);
-    delay+=.036+Math.random()*.105;
+    const f=490+Math.random()*365;
+    strike(f*.76,f*1.38,.128,.088*(1-.56*i/count),delay,false,.022);
+    delay+=.045+Math.random()*.07;
    }
   }
   function sound(label,ms,play){
@@ -84,7 +96,7 @@
    try{localStorage.setItem(key,on?'on':'off')}catch{}
    if(bus)bus.gain.value=on ? volume : 0;
    draw();arm();
-   if(on)sound('toggle',30,()=>glass(.096));
+   if(on)sound('toggle',30,()=>plump(400,.13));
   };
   draw();
   return {
@@ -94,17 +106,14 @@
     wood(404,.17,.034);
     strike(420,1850,.285,.25,.018,true,.05);
    })},
-   bounce(){sound('peg',85,()=>wood(490+Math.random()*220,.085))},
+   bounce(){sound('peg',85,()=>strike(360+Math.random()*120,201,.09,.084,0,false,.009))},
    hit(id,won){sound(won?'result':'jelly',won?90:112,()=>{
-    const f=[435,566,685][id]||435;
-    strike(f,f*.48,.129,.21);
-    strike(f*1.86,f*.95,.062,.06);
+    plump([310,365,420][id]||325,won ? .35 : .26,0,won);
     if(won)sparkle(3);
-    else glass(.047,.018);
    })},
    land(slot,boost){sound('land',112,()=>{
     wood(282,.265);
-    glass(.075,.024);
+    plump(370,.105,.026);
     if(slot===4||boost>1)sparkle(2);
    })},
    level(){sound('level',750,()=>{

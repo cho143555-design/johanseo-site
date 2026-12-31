@@ -5,18 +5,18 @@
   const admin = document.getElementById('adminView');
   if (!panel || !admin) return;
 
-  const floors = [0,225,500,825,1200,1625,2100,2625,3200,3825];
+  const floors = [0,600,1430,2490,3780,5300,7050,9030,11240,13680];
   // Level, XP, assignments submitted, incorrect answers, balls.
   const scenarios = {
-    level: ['레벨업 직전', [2,499,3,5,1], '공 1개를 발사하면 바로 Lv. 3이 돼요.'],
-    jelly: ['원형 보너스', [2,300,3,5,12], '공을 한 개씩 쏴 보세요. 여섯 칸을 채울 때마다 공 +10개, ×5, ×10 순으로 터져요.'],
-    submit: ['과제 제출', [1,225,2,5,0], '세 번째 과제를 제출하면 공 30개를 받고 Lv. 2가 돼요.'],
-    review: ['오답 복습', [2,300,3,5,0], '틀린 문항을 다시 풀고 남은 오답 수를 확인하세요.'],
-    scores: ['성적 추이', [3,600,5,5,0], '회차를 바꿔 첫 점수와 반 등수를 비교하세요.'],
-    bookmarks: ['문학 북마크', [2,300,3,5,0], '저장한 문제를 열어 다시 풀어 보세요.'],
-    gifts: ['선물과 앨범', [3,500,3,5,0], '선물 기록과 나 탭의 백호 성장 앨범을 확인하세요.'],
-    max: ['최고 레벨', [10,3825,20,0,5], '모든 백호를 모은 뒤의 성장 앨범을 확인하세요.'],
-    pinball: ['핀볼 100개', [2,300,3,5,100], '한 개씩 발사하거나 최대 50개를 한 번에 사용하세요.'],
+    level: ['레벨업 직전', [2,floors[2]-1,3,5,1], '공 1개를 발사하면 바로 Lv. 3이 돼요.'],
+    jelly: ['원형 보너스', [2,floors[1],3,5,12], '공을 한 개씩 쏘면 초록색 공 +10개, 파란색 ×5, 빨간색 ×10 순으로 효과를 볼 수 있어요.'],
+    submit: ['과제 제출', [1,floors[1],2,5,0], '세 번째 과제를 제출하면 공 30개를 받고 Lv. 2가 돼요.'],
+    review: ['오답 복습', [2,floors[1],3,5,0], '틀린 문항을 다시 풀고 남은 오답 수를 확인하세요.'],
+    scores: ['성적 추이', [3,floors[2],5,5,0], '회차를 바꿔 첫 점수와 반 등수를 비교하세요.'],
+    bookmarks: ['문학 북마크', [2,floors[1],3,5,0], '저장한 문제를 열어 다시 풀어 보세요.'],
+    gifts: ['선물과 앨범', [3,floors[2],3,5,0], '선물 기록과 나 탭의 백호 성장 앨범을 확인하세요.'],
+    max: ['최고 레벨', [10,floors[9],50,0,5], '모든 백호를 모은 뒤의 성장 앨범을 확인하세요.'],
+    pinball: ['핀볼 100개', [2,floors[1],3,5,100], '한 개씩 발사하거나 최대 10개를 한 번에 사용하세요.'],
     quick: ['개념 연습', [1,0,0,0,0], '문제를 풀고 정답과 해설을 확인하세요.'],
     home: ['학생 홈', [1,0,0,0,0], '학생 홈에서 각 메뉴를 직접 열어 보세요.']
   };
@@ -59,7 +59,7 @@
               <label>레벨<select name="level">${floors.map((_,i)=>'<option value="'+(i+1)+'">Lv. '+(i+1)+'</option>').join('')}</select></label>
               <label>누적 포인트 (P)<input type="number" inputmode="numeric" required min="0" max="99999" name="xp"></label>
               <label>보유 공<input type="number" inputmode="numeric" required min="0" max="200" name="balls"></label>
-              <label>제출한 과제 수<input type="number" inputmode="numeric" required min="0" max="20" name="submitted"></label>
+              <label>제출한 과제 수<input type="number" inputmode="numeric" required min="0" max="50" name="submitted"></label>
               <label>오답 수 (45문항)<input type="number" inputmode="numeric" required min="0" max="45" name="wrong"></label>
             </div>
             <p class="sim-next"></p>
@@ -139,7 +139,7 @@
     frame=document.createElement('iframe');
     frame.title='가상 학생 앱';
     frame.setAttribute('sandbox','allow-scripts allow-forms');
-    frame.src='/admin-student-preview?v=20261231ring1';
+    frame.src='/admin-student-preview?v=20261231spark1';
     host.append(frame);
     timer=setTimeout(()=>{status.textContent='화면을 불러오지 못했어요. 다시 시작을 눌러 주세요.';},15000);
   }

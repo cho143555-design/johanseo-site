@@ -3,7 +3,7 @@
 (() => {
  'use strict';
  if(parent===window)return;
- const floor=[0,225,500,825,1200,1625,2100,2625,3200,3825];
+ const floor=[0,600,1430,2490,3780,5300,7050,9030,11240,13680];
  const payouts=[1,2,3,5,10,5,3,2,1],limits=[25,40,47,49.5,50.5,53,60,75,100];
  const clamp=(a,b,v)=>Math.max(a,Math.min(b,Math.floor(Number(v)||0)));
  const now=()=>new Date().toISOString();
@@ -51,7 +51,7 @@
  function setup(c){
   const mode=Object.hasOwn(scene,c.mode)?c.mode:'home';
   const level=clamp(1,10,c.level),xp=clamp(0,99999,c.xp),wrong=clamp(0,45,c.wrong);
-  submitted=clamp(0,20,c.submitted);
+  submitted=clamp(0,50,c.submitted);
   config={mode,wrong};
   state={level,xp,thresholds:floor,pinball_balls:clamp(0,200,c.balls),
    pinball_state:{hits:mode==='jelly'?[5,5,5]:[0,0,0],goals:[6,6,6],side:0},
@@ -88,7 +88,8 @@
  }
  function play(d){
   if(replays.has(d.request_id))return replays.get(d.request_id);
-  if(!Number.isInteger(d.count)||d.count<1||d.count>50||state.pinball_balls<d.count)throw Error('보유한 공이 부족해요.');
+  if(!Number.isInteger(d.count)||d.count<1||d.count>10)throw Error('한 번에 공 10개까지 발사할 수 있어요.');
+  if(state.pinball_balls<d.count)throw Error('보유한 공이 부족해요.');
   const slots=[],events=[],bank=state.pinball_state;
   let points=0;
   state.pinball_balls-=d.count;

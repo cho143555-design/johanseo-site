@@ -11,6 +11,8 @@ declare
  ready constant jsonb:='{"hits":[5,5,5],"side":1,"goals":[6,6,6]}';
  bonus int:=0; j int; pocket int; path_no int; factor int; contacts jsonb; earned jsonb; final_state jsonb;
  contact_no int; award_at jsonb;
+ old_id uuid:=gen_random_uuid(); old_slots smallint[]:=array_fill(0::smallint,array[20]); old_round jsonb;
+ thresholds constant int[]:=array[0,600,1430,2490,3780,5300,7050,9030,11240,13680];
 begin
  foreach k in array array['anon','authenticated'] loop
    if has_table_privilege(k,'learning.pinball_awards','select,insert,update,delete')
@@ -28,7 +30,7 @@ begin
  select array_agg(n order by dest) into tally from
    (select learning.pinball_slot(x) dest,count(*)::int n from generate_series(0,199) x group by 1) t;
  if tally is distinct from array[50,30,14,5,2,5,14,30,50] then raise exception 'odds mismatch';end if;
- if learning.level_thresholds() is distinct from array[0,225,500,825,1200,1625,2100,2625,3200,3825]
+ if learning.level_thresholds() is distinct from thresholds
   then raise exception 'level thresholds';end if;
  -- Each target can advance at most once per ball on all 288 paths.
  if jsonb_array_length(board) is distinct from 9 or exists (
@@ -104,7 +106,7 @@ begin
   or before_play->'pinball_state' is distinct from initial
   or before_play->>'level2_homeworks' is distinct from '1' or before_play->>'level2_required' is distinct from '3'
   or before_play->>'level' is distinct from '1' then raise exception '45-question homework should award 30 balls only';end if;
- packet:=jsonb_build_object('count',30,'request_id',gen_random_uuid());
+ packet:=jsonb_build_object('count',10,'request_id',gen_random_uuid());
  begin
   perform public.learn_student(null,'pinball_play',packet);
   raise exception 'invalid identity' using errcode='P0004';
@@ -117,22 +119,30 @@ begin
   begin
    perform public.learn_student(tokens[1],'pinball_play',f);
    raise exception 'malformed request' using errcode='P0004';
-  exception when sqlstate 'P0001' then null;end;
+  exception when sqlstate 'P0001' then
+    if f->>'count'='51' and sqlerrm<>'핀볼 요청을 확인해 주세요.' then raise;end if;
+  end;
  end loop;
- -- Test the initial balance before bonus balls can push it past the RPC cap.
- for i in 1..2 loop
+ -- New requests over 10 must fail even with a sufficient balance. Test the
+ -- old upper limit separately from syntactically invalid counts above 50.
+ foreach i in array array[11,20,30,50] loop
   begin
-   perform public.learn_student(tokens[i],'pinball_play',jsonb_build_object(
-     'count',case when i=1 then 31 else 1 end,'request_id',gen_random_uuid()));
-   raise exception 'overdraft' using errcode='P0004';
-  exception when sqlstate 'P0001' then if sqlerrm<>'보유한 공이 부족해요.' then raise;end if;end;
+   perform public.learn_student(tokens[1],'pinball_play',jsonb_build_object('count',i,'request_id',gen_random_uuid()));
+   raise exception 'oversized launch accepted' using errcode='P0004';
+  exception when sqlstate 'P0001' then
+   if sqlerrm<>'한 번에 공 10개까지 발사할 수 있어요.' then raise;end if;
+  end;
  end loop;
+ begin
+  perform public.learn_student(tokens[2],'pinball_play',jsonb_build_object('count',1,'request_id',gen_random_uuid()));
+  raise exception 'overdraft' using errcode='P0004';
+ exception when sqlstate 'P0001' then if sqlerrm<>'보유한 공이 부족해요.' then raise;end if;end;
  r:=public.learn_student(tokens[1],'pinball_play',packet);
- if jsonb_array_length(r->'slots') is distinct from 30 or jsonb_array_length(r->'events') is distinct from 30
+ if jsonb_array_length(r->'slots') is distinct from 10 or jsonb_array_length(r->'events') is distinct from 10
    then raise exception 'missing slots or events';end if;
  -- Recount actual contacts from the board, not the returned boost or prizes.
  tally:=array[0,0,0]; expected:=0;
- for i in 0..29 loop
+ for i in 0..9 loop
    pocket:=(r->'slots'->>i)::int;
    f:=r->'events'->i;
    path_no:=(f->>'path')::int;
@@ -157,10 +167,11 @@ begin
    expected:=expected+(array[1,2,3,5,10,5,3,2,1])[pocket+1]*factor;
  end loop;
  final_state:=jsonb_build_object('side',0,'hits',tally,'goals',goals);
- -- Thirty balls permit at most five completions per target.
- if expected not between 30 and 950 or expected is null or bonus>50
+ -- Ten balls permit at most one completion per target and leave 20 unused.
+ if expected not between 10 and 230 or expected is null or bonus not in (0,10)
   or (r->>'points')::int is distinct from expected or (r#>>'{growth,xp}')::int is distinct from expected
-  or (r#>>'{growth,pinball_balls}')::int is distinct from bonus
+  or (r#>>'{growth,pinball_balls}')::int is distinct from 20+bonus
+  or r#>'{growth,thresholds}' is distinct from to_jsonb(thresholds)
   or r#>'{growth,pinball_state}' is distinct from final_state
   or r#>>'{growth,level2_homeworks}' is distinct from '1'
   or r#>>'{growth,level2_required}' is distinct from '3'
@@ -171,8 +182,8 @@ begin
    then raise exception 'non-idempotent replay'; end if;
  s:=public.learn_student(tokens[1],'dashboard');
  if s->'pinball_state' is distinct from final_state or learning.jelly_state(students[2]) is distinct from initial
-   or (s->>'xp')::int is distinct from expected or (s->>'pinball_balls')::int is distinct from bonus
-   or learning.pinball_balance(students[1]) is distinct from bonus
+   or (s->>'xp')::int is distinct from expected or (s->>'pinball_balls')::int is distinct from 20+bonus
+   or learning.pinball_balance(students[1]) is distinct from 20+bonus
    or (select state from learning.pinball_jellies where student_id=students[1]) is distinct from final_state-'goals'
    or (select points from learning.credits where student_id=students[1]
         and source='pinball/'||(packet->>'request_id')) is distinct from expected
@@ -184,7 +195,26 @@ begin
   perform public.learn_student(tokens[1],'pinball_play',packet||'{"count":1}');
   raise exception 'inconsistent replay accepted' using errcode='P0004';
  exception when sqlstate 'P0001' then null;end;
- if bonus<50 then
+ -- Simulate a saved 20-ball request from before the cap. These alternating
+ -- paths have no contacts, pay 1P each and leave the jelly state unchanged.
+ -- Replaying must read the old result even with fewer than 20 balls left.
+ old_round:=learning.jelly_round(final_state,old_slots,array[0,3,0,3,0,3,0,3,0,3,0,3,0,3,0,3,0,3,0,3]);
+ insert into learning.pinball_plays(student_id,request_id,played_at,slots,points,events)
+  values(students[1],old_id,clock_timestamp(),old_slots,20,old_round->'events');
+ insert into learning.credits(student_id,source,earned_at,points)
+  values(students[1],'pinball/'||old_id,clock_timestamp(),20);
+ expected:=expected+20;
+ packet:=jsonb_build_object('count',20,'request_id',old_id);
+ s:=public.learn_student(tokens[1],'pinball_play',packet);
+ if s->'slots' is distinct from to_jsonb(old_slots) or s->'events' is distinct from old_round->'events'
+   or s->>'points' is distinct from '20' or (s#>>'{growth,xp}')::int is distinct from expected
+   or (s#>>'{growth,pinball_balls}')::int is distinct from bonus
+   or s#>'{growth,pinball_state}' is distinct from final_state
+   or public.learn_student(tokens[1],'pinball_play',packet) is distinct from s
+   or (select count(*) from learning.pinball_plays where student_id=students[1])<>2
+   or (select count(*) from learning.credits where student_id=students[1])<>2
+   then raise exception 'legacy 20-ball retry must return the saved receipt exactly once';end if;
+ if bonus<10 then
   begin
    perform public.learn_student(tokens[1],'pinball_play',jsonb_build_object(
      'count',bonus+1,'request_id',gen_random_uuid()));
@@ -218,13 +248,13 @@ begin
  if s->>'level2_homeworks' is distinct from '1' or s->>'level' is distinct from '1'
   or s->'gifts' is distinct from '[]'::jsonb or (s->>'pinball_balls')::int is distinct from bonus+2+cnt
   then raise exception 'non-homework or repeated submission counted';end if;
- -- Isolate the 750P gate from the random round, which could exceed 750P.
- -- Student 4 can earn two levels while student 3 is one point short.
+ -- Student 4 has exactly enough for two levels. Student 3 has a 30P legacy
+ -- credit and remains one point short of level 2 even after three assignments.
  insert into learning.credits(student_id,source,earned_at,points)
-  values(students[4],'above-threshold',clock_timestamp(),750),
-        (students[3],'below-threshold',clock_timestamp(),194);
+  values(students[4],'above-threshold',clock_timestamp(),1430),
+        (students[3],'below-threshold',clock_timestamp(),569);
  s:=public.learn_student(tokens[4],'dashboard');
- if s->>'xp' is distinct from '750' or s->>'level2_homeworks' is distinct from '1'
+ if s->>'xp' is distinct from '1430' or s->>'level2_homeworks' is distinct from '1'
    or s->>'pinball_balls' is distinct from '30'
    or s->>'level' is distinct from '1' or s->'gifts' is distinct from '[]'::jsonb
    then raise exception 'one homework cannot unlock levels regardless of XP';end if;
@@ -244,39 +274,51 @@ begin
    if turn_no=2 or i=3 then
     if s->>'level' is distinct from '1' or s->'gifts' is distinct from '[]'::jsonb
       then raise exception 'unlocked before meeting both conditions';end if;
-   elsif s->>'level' is distinct from '3' or s->>'xp' is distinct from '750'
+   elsif s->>'level' is distinct from '3' or s->>'xp' is distinct from '1430'
       or jsonb_array_length(s->'gifts') is distinct from 2
       or s#>>'{gifts,0,level}' is distinct from '3' or s#>>'{gifts,1,level}' is distinct from '2' then
      raise exception 'third homework must unlock all earned levels';end if;
   end loop;
  end loop;
- if s->>'xp' is distinct from '224' or s->>'pinball_balls' is distinct from '60'
+ if s->>'xp' is distinct from '599' or s->>'pinball_balls' is distinct from '60'
    then raise exception 'historical homework paid twice';end if;
  insert into learning.credits(student_id,source,earned_at,points)
   values(students[3],'last-point',clock_timestamp(),1);
  perform public.learn_student(tokens[3],'dashboard');
  s:=public.learn_student(tokens[3],'dashboard');
- if s->>'xp' is distinct from '225' or s->>'level' is distinct from '2'
+ if s->>'xp' is distinct from '600' or s->>'level' is distinct from '2'
    or jsonb_array_length(s->'gifts') is distinct from 1 or s#>>'{gifts,0,level}' is distinct from '2'
-   then raise exception 'Lv.2 must be earned exactly once at 225P and three homeworks';end if;
+   then raise exception 'Lv.2 must be earned exactly once at 600P and three homeworks';end if;
  -- Crossing the old level twice must not duplicate the gift. The new
  -- boundary should unlock exactly once with the old points still counted.
  insert into learning.credits(student_id,source,earned_at,points)
-  values(students[2],'boundary',clock_timestamp(),469);
+  values(students[2],'boundary',clock_timestamp(),1399);
  s:=public.learn_student(tokens[2],'dashboard');
- if s->>'xp' is distinct from '499' or s->>'level' is distinct from '2' or jsonb_array_length(s->'gifts')<>1
+ if s->>'xp' is distinct from '1429' or s->>'level' is distinct from '2' or jsonb_array_length(s->'gifts')<>1
    then raise exception 'early unlock';end if;
  insert into learning.credits(student_id,source,earned_at,points)
   values(students[2],'threshold',clock_timestamp(),1);
  perform public.learn_student(tokens[2],'dashboard');
  s:=public.learn_student(tokens[2],'dashboard');
- if s->>'xp' is distinct from '500' or s->>'level' is distinct from '3' or jsonb_array_length(s->'gifts')<>2
+ if s->>'xp' is distinct from '1430' or s->>'level' is distinct from '3' or jsonb_array_length(s->'gifts')<>2
     or s#>>'{gifts,1,delivered_at}' is null then raise exception 'new unlock';end if;
- insert into learning.credits(student_id,source,earned_at,points)
-  values(students[2],'last',clock_timestamp(),3325);
- s:=public.learn_student(tokens[2],'dashboard');
- if s->>'xp' is distinct from '3825' or s->>'level' is distinct from '10' or jsonb_array_length(s->'gifts')<>9
-    then raise exception 'cap';end if;
+ -- Existing Lv.2 permanently satisfies the sole homework gate. Check each
+ -- threshold on both sides, including Lv.9 at 13679P and Lv.10 at 13680P.
+ for i in 4..10 loop
+   insert into learning.credits(student_id,source,earned_at,points)
+    values(students[2],'before/'||i,clock_timestamp(),thresholds[i]-thresholds[i-1]-1);
+   s:=public.learn_student(tokens[2],'dashboard');
+   if (s->>'xp')::int is distinct from thresholds[i]-1 or (s->>'level')::int is distinct from i-1
+      or jsonb_array_length(s->'gifts') is distinct from i-2
+      then raise exception 'early unlock of level %',i;end if;
+   insert into learning.credits(student_id,source,earned_at,points)
+    values(students[2],'at/'||i,clock_timestamp(),1);
+   s:=public.learn_student(tokens[2],'dashboard');
+   if (s->>'xp')::int is distinct from thresholds[i] or (s->>'level')::int is distinct from i
+      or s->>'level2_homeworks' is distinct from '1'
+      or jsonb_array_length(s->'gifts') is distinct from i-1 or (s#>>'{gifts,0,level}')::int is distinct from i
+      then raise exception 'level % must unlock exactly at %P without another gate',i,thresholds[i];end if;
+ end loop;
  raise exception 'discard fixtures' using errcode='ZP001';
 exception when sqlstate 'ZP001' then
  if exists(select from public.students fixture where fixture.id=any(students)) then raise exception 'fixture not rolled back'; end if;

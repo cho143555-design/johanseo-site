@@ -245,68 +245,108 @@
     }
     c.restore();
   }
-  // Separate, fixed sectors stay readable while the candy flexes on contact.
-  // The first slice starts at noon. Only a completed set lights the whole rim.
-  function gauge(c,r,count,full,pulse){
+  // Deform only the artwork. The inward normal from the last collision
+  // defines a local dimple with rounded shoulders, then a damped overshoot.
+  function mochi(c,hit,age){
+    const nx=hit?.nx||0,ny=hit?.ny||0;
+    const time=Math.max(0,age-34);
+    const pressure=age<34?.88+.12*Math.sin(age*PI/68):age<720?
+      Math.cos(time*PI/154)*Math.exp(-((time/244)**1.35)):0;
+    function offset(dx,dy){
+      const dot=dx*nx+dy*ny;
+      const face=Math.max(0,dot)**2;
+      return pressure*(12*face*(1-face)-8.3*face**5+1.3*Math.min(0,dot)**2);
+    }
+    // The gauge, rim, icing and highlights all sample the same soft surface.
+    function arc(r,y,a,b){
+      c.beginPath();
+      if(!pressure){c.arc(0,y,r,a,b);return;}
+      const n=Math.ceil((b-a)*16);
+      for(let k=0;k<=n;k++){
+        const angle=a+(b-a)*k/n,dx=Math.cos(angle),dy=Math.sin(angle);
+        const radius=r+offset(dx,dy);
+        c.lineTo(radius*dx,y+radius*dy);
+      }
+    }
+    function disc(r,y,fill,edge,width){
+      arc(r,y,0,2*PI);
+      c.closePath();
+      if(fill){c.fillStyle=fill;c.fill();}
+      if(edge){c.strokeStyle=edge;c.lineWidth=width;c.stroke();}
+    }
+    return {pressure,nx,ny,offset,arc,disc};
+  }
+  function gauge(c,r,count,full,pulse,shape){
     const radius=r+3;
-    circle(c,0,1.5,r+7.4,'#432d37');
-    circle(c,0,0,r+7.4,'#203348','#512e2a',1.1);
+    shape.disc(r+7.4,1.5,'#432d37');
+    shape.disc(r+7.4,0,'#203348','#512e2a',1.1);
     c.save();c.lineCap='butt';
     for(let i=0;i<6;i++){
       const lit=full||i<count;
       const a=i*PI/3-PI/2;
       function sector(rad,width,paint,pad){
-        c.beginPath();c.arc(0,0,rad,a+pad,a+PI/3-pad);
+        shape.arc(rad,0,a+pad,a+PI/3-pad);
         c.strokeStyle=paint;c.lineWidth=width;c.stroke();
       }
       sector(radius,6.4,lit?'#ee8319':'#4b637b',.05);
       sector(radius+.55,5.1,lit?'#ffda27':'#70869f',.055);
       sector(radius+2.25,1.1,lit?'#fff7aa':'#91a8b9',.07);
       if(lit){
-        const angle=a+PI/6;
+        const angle=a+PI/6,dx=Math.cos(angle),dy=Math.sin(angle);
         const size=full?2.8+pulse:i===count-1?1.55+2.1*pulse:1.55;
-        spark(c,(radius+.2)*Math.cos(angle),(radius+.2)*Math.sin(angle),size,'#fffde8');
+        const d=radius+.2+shape.offset(dx,dy);
+        spark(c,d*dx,d*dy,size,'#fffde8');
       }
     }
     c.restore();
     if(full){
-      circle(c,0,0,r+7.45,null,'#ffec61',1.7);
-      circle(c,0,0,r+9+8*(1-pulse),null,'#fffbe5',1.5*pulse);
+      shape.disc(r+7.45,0,null,'#ffec61',1.7);
+      shape.disc(r+9+8*(1-pulse),0,null,'#fffbe5',1.5*pulse);
     }
   }
   function candy(c,j,hit,now,count,awardedAt){
     const {x,y,r,label,color,light,dark}=j;
-    const t=hit?Math.max(0,now-hit.at)/500:2;
-    const full=awardedAt!=null&&awardedAt===hit?.at&&t<.61;
-    const pulse=Math.max(0,1-t/.61);
+    const age=hit?Math.max(0,now-hit.at):Infinity;
+    const shape=mochi(c,hit,age);
+    const {pressure,nx,ny}=shape;
+    // A repeated physical rebound must not cut the award flash short.
+    const full=count===0&&awardedAt!=null&&now-awardedAt<305;
+    const pulse=full?1-(now-awardedAt)/305:Math.max(0,1-age/305);
     c.save();c.translate(x,y);
-    oval(c,0,r+6,r+2,5,'#366d864d');
-    gauge(c,r,count,full,pulse);
-    if(t<1){
-      const delta=Math.sin(t*PI*5)*Math.exp(-3*t);
-      const angle=Math.atan2(hit.ny,hit.nx);
-      c.rotate(angle);c.scale(1-.14*delta,1+.055*delta);c.rotate(-angle);
-    }
-    // Snow-glazed hard candy, with the same radius as the collision surface.
-    circle(c,0,0,r-.4,dark,'#203348',1.4);
-    circle(c,0,-1,r-1.8,vertical(c,-r,2*r,light,color,color,dark,color));
-    c.beginPath();c.arc(0,-.5,r-4,3.82,5.32);
+    oval(c,-nx*pressure*2,r+6-ny*pressure*2,r+2+pressure*2,5,'#366d864d');
+    gauge(c,r,count,full,pulse,shape);
+    shape.disc(r-.4,0,dark,'#203348',1.4);
+    shape.disc(r-1.8,-1,vertical(c,-r,2*r,light,color,color,dark,color));
+    shape.arc(r-4,-.5,3.82,5.32);
     c.strokeStyle='#ffffffb8';c.lineWidth=2.6;c.stroke();
-    c.beginPath();c.arc(0,-.5,r-3.7,1.09,2.03);
+    shape.arc(r-3.7,-.5,1.09,2.03);
     c.strokeStyle=light+'b5';c.lineWidth=1.7;c.stroke();
-    spark(c,-8,-10,3.5,'white');
+    if(age<140){
+      const a=Math.atan2(ny,nx);
+      shape.arc(r+5.8,0,a-.39,a+.39);
+      c.save();c.globalAlpha=1-age/140;c.strokeStyle='white';c.lineWidth=2.4;c.stroke();c.restore();
+    }
+    const shine=13+shape.offset(-.6,-.8);
+    spark(c,-.6*shine,-.8*shine,3.5,'white');
+    // Compress the printed label just enough to keep it inside the dimple.
+    c.translate(-nx*3.5*pressure,-ny*2.25*pressure);
+    c.scale(1-.16*nx*nx*pressure,1-.12*ny*ny*pressure);
     c.font='900 '+(label==='×5'?18:15.3)+'px Arial,sans-serif';
     c.textAlign='center';c.textBaseline='middle';
     c.strokeStyle=dark;c.lineWidth=3.3;c.strokeText(label,0,.5);
     c.fillStyle='#fffef4';c.fillText(label,0,.5);
     c.restore();
-    if(t<1){
+    if(age<350&&!full){
+      const t=age/350,a=Math.atan2(ny,nx);
       c.save();c.globalAlpha=1-t;
-      for(let n=0;n<8;n++){
-        const a=n*PI/4+t*.22,d=r+7+(8+(n*13)%16)*Math.sqrt(t);
-        const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d+10*t*t;
-        if(n%2===0)star(c,px,py,4.5*(1-t),honey,'#c4772d',.7);
-        else circle(c,px,py,2.6*(1-t),'white',color,.9);
+      for(let n=-1;n<=1;n++){
+        const d=r+8+12*Math.sqrt(t),angle=a+n*.51;
+        const px=x+Math.cos(angle)*d,py=y+Math.sin(angle)*d+7*t*t;
+        if(n===0)spark(c,px,py,5*(1-t),'white');
+        else{
+          circle(c,px,py,2.7*(1-t),light,dark,.6);
+          circle(c,px-.65,py-.65,.9*(1-t),'white');
+        }
       }
       c.restore();
     }
@@ -439,45 +479,159 @@
     star(c,180,20,9,'#ffe96b',null);
     spark(c,177,18,4,'#fff');
   }
+  // Rewards share a bright sugar highlight, but each has its own silhouette,
+  // trail and confetti so the effect also reads without a numeric tag.
+  const sweets=[
+    {rim:'#065547',body:'#0db986',trim:'#7dffb9',shine:'#eeffb9',tail:'#10c78b'},
+    {rim:'#18327c',body:'#355ae7',trim:'#4ee5ff',shine:'#eaffff',tail:'#487fff'},
+    {rim:'#8d2829',body:'#ed2441',trim:'#ffac14',shine:'#fff794',tail:'#ff4935'}
+  ];
+  function glint(c,x,y,size,p){
+    spark(c,x,y,size,p.trim);
+    spark(c,x,y,size*.63,'white');
+  }
+  function chip(c,x,y,r,id,angle){
+    const p=sweets[id];
+    c.save();c.translate(x,y);c.rotate(angle);
+    if(id===0){
+      circle(c,0,0,r*.7,p.body,p.rim,.8);
+      circle(c,-r*.18,-r*.23,r*.26,'#fffeda');
+    }else if(id===1){
+      oval(c,0,0,.79*r,.93*r,p.trim,p.body,.95);
+      oval(c,0,.25*r,.6*r,.47*r,'#69b6ff');
+      oval(c,-.2*r,-.36*r,.32*r,.2*r,'white');
+    }else star(c,0,0,r,honey,'#b6431b',.8);
+    c.restore();
+  }
   function burst(c,id,t){
-    const {x,y,color}=jellies[id],gold=id===2;
-    const reach=gold?77:54,n=gold?23:13;
+    const {x,y}=jellies[id],p=sweets[id],n=id===2?22:18;
     c.save();c.translate(x,y);
-    const f=1-(1-t)**3;
-    c.globalAlpha=1-t;
-    circle(c,0,0,18+f*reach,null,'#fff',2.8-2.5*f);
+    const f=1-(1-t)**3,reach=id===2?66:54;
+    const strength=Math.min(1,(1-t)*1.6);
+    c.globalAlpha=(1-t)**2;
+    circle(c,0,0,26+f*reach,null,p.trim,5*(1-t));
+    circle(c,0,0,26+f*reach-1,null,'white',1.6);
+    for(let i=0;i<8;i++){
+      const a=i*PI/4+t*.24,d=28+f*34;
+      circle(c,d*Math.cos(a),d*Math.sin(a),6*(1-t),p.shine);
+    }
+    c.globalAlpha=strength;
     for(let i=0;i<n;i++){
-      const a=i*2*PI/n+t*.38,dx=Math.cos(a),dy=Math.sin(a);
-      const d=18+reach*f*(.49+((i*17)%13)/20);
-      const paint=[honey,color,fir,berry][i%4];
-      const px=dx*d,py=dy*d+16*t*t;
-      if(i%3===0)star(c,px,py,(6+i%4)*(1-t),honey,'#af5e17',1);
-      else if(i%3===1)line(c,px,py,px+dx*6*(1-t),py+dy*6*(1-t),paint,3.2);
-      else spark(c,px,py,7*(1-t),'#fff');
+      const a=i*2*PI/n+.27+t*(i%2?.34:-.26);
+      const d=26+reach*f*(.46+((i*17)%13)/20);
+      const px=Math.cos(a)*d,py=Math.sin(a)*d+21*t*t;
+      const size=(4.4+i%4)*strength;
+      if(i%3===0)chip(c,px,py,size,id,a+t*4);
+      else if(i%3===1)glint(c,px,py,size*(.95+.35*Math.sin(t*10+i)),p);
+      else{
+        circle(c,px,py,size*.52,p.trim,p.body,.8);
+        circle(c,px-size*.17,py-size*.17,size*.18,'white');
+      }
     }
     c.restore();
   }
-  function prize(c,id,t){
-    const {x,y,dark}=jellies[id],text=['공 +10개','이 공 ×5','이 공 ×10'][id];
-    c.save();c.translate(x,y-41-Math.min(1,t*2)*8);
-    c.globalAlpha=Math.min(1,t*12,(1-t)*5);
-    const k=1+(id===2?.3:.18)*Math.sin(Math.min(1,t*3)*PI);
-    c.scale(k,k);
-    rect(c,-34,-10,68,22,10,'#eab252',cocoa,1.6);
-    rect(c,-34,-12,68,21,10,'#fffadf',cocoa,1.4);
-    c.fillStyle=dark;c.font='900 12px Pretendard, sans-serif';
-    c.textAlign='center';c.textBaseline='middle';c.fillText(text,0,-1);
-    c.restore();
-  }
-  function marble(c,x,y,boost=1){
+  function marble(c,x,y){
     oval(c,x+.7,y+4,7,5,'#3d405459');
-    const tones=boost===10?['#fff1b8','#ff7461','#bc2340']:boost===5?['#f9ffff','#77baff','#2b3593']:['#ffffb3','#ffbd13','#ee6c10'];
-    circle(c,x,y,BALL,gradient(c.createRadialGradient(x-2.5,y-3.2,0,x,y,BALL),tones),cocoa,1.45);
+    circle(c,x,y,BALL,gradient(c.createRadialGradient(x-2.5,y-3.2,0,x,y,BALL),
+      ['#ffffb3','#ffbd13','#ee6c10']),cocoa,1.45);
     circle(c,x-2.2,y-2.8,1.9,'white');
     circle(c,x+3.2,y+2.8,1,'#fff3bc');
   }
-  function drawBall(c,path,time,boost){
-    const {points,hits,frames}=path;
+  function rewardBall(c,x,y,id,age,extra){
+    const p=sweets[id],phase=age*.012;
+    c.save();c.translate(x,y);
+    const size=1+.14*Math.sin(PI*Math.min(1,age/220))+.035*Math.sin(phase);
+    c.scale(size,size);
+    oval(c,1,5,10,6,'#24407344');
+    // A soft white halo lifts the candy off the pale ice at phone size.
+    const sheen=c.createRadialGradient(0,0,6,0,0,21);
+    sheen.addColorStop(0,'#ffffffeb');sheen.addColorStop(1,'#ffffff00');
+    circle(c,0,0,21,sheen);
+    c.save();
+    if(id===0){
+      c.rotate(.35*Math.sin(phase*.8)-.28);
+      for(const sign of [-1,1]){
+        c.save();c.scale(sign,1);
+        path(c,'M6 0 L14 -6 L15 -3 L14 0 L15 3 L14 6Z',p.trim,p.rim,1.3);
+        path(c,'M6 0 L14 -1.5 L14 1Z',p.body);
+        line(c,11,-2,13,-3.2,'#fff',1.3);
+        c.restore();
+      }
+    }else if(id===1){
+      // Scalloped fruit jelly with small pearly bubbles.
+      c.rotate(phase*.14);
+      for(const outline of [true,false]){
+        for(let i=0;i<7;i++){
+          c.rotate(2*PI/7);
+          const ry=8.9+.75*Math.sin(phase+i*2*PI/7);
+          if(outline)circle(c,0,-ry,5.7,p.rim);
+          else{
+            circle(c,0,-ry,4.5,p.trim);
+            oval(c,-.6,-ry-2.6,1.6,.85,'white');
+          }
+        }
+      }
+    }else{
+      c.rotate(.15*Math.sin(phase*.55));
+      star(c,0,0,16,p.trim,'#9e4019',1.5);
+      star(c,0,0,13.5,p.shine,null);
+      for(let i=0;i<5;i++){
+        circle(c,0,-13.1,1.1,'#fff');
+        c.rotate(PI*2/5);
+      }
+    }
+    c.restore();
+    circle(c,0,0,9.3,p.trim,p.rim,1.3);
+    circle(c,0,0,7.9,gradient(c.createRadialGradient(-2.8,-3.7,0,0,0,8),
+      [p.shine,p.body,p.body,p.rim,p.body]));
+    if(id===0){
+      c.save();c.rotate(phase*.35);
+      path(c,'M-7 1 Q-3 -7 3 -6 Q-3 -3 -2 1 Q-3 -2 -7 1 M7 -1 Q3 7 -3 6 Q3 3 2 -1 Q3 2 7 -1','#caffc4');
+      c.restore();
+    }else if(id===1){
+      glint(c,0,.5,6,p);
+    }else{
+      star(c,0,.5,5.1,p.shine,'#d35c17',.65);
+    }
+    oval(c,-3.6,-4.3,2,1.45,'white');
+    circle(c,3.8,4.2,1.1,p.shine);
+    glint(c,Math.cos(phase)*11,Math.sin(phase)*11,4.5+Math.sin(phase*2),p);
+    if(extra){
+      // The mint bonus remains visible alongside the strongest multiplier.
+      for(let i=0;i<2;i++){
+        const a=phase*.8+i*PI;
+        chip(c,16*Math.cos(a),16*Math.sin(a),4.6,0,0);
+      }
+    }
+    c.restore();
+  }
+  function glitterTrail(c,b,f,i){
+    const id=b.power,p=sweets[id],points=b.path.points;
+    const length=Math.round((id===2?350:290)/b.ms);
+    const from=Math.max(b.powerFrame,i-length);
+    c.save();
+    // Layer the ribbon over the exact rebound path, with a tapered white core.
+    for(let j=from;j<i;j++){
+      const strength=1-(i-j)/(length+1),k=j*2;
+      c.globalAlpha=.74*strength;
+      line(c,points[k],points[k+1],points[k+2],points[k+3],p.tail,13*strength);
+      line(c,points[k],points[k+1],points[k+2],points[k+3],p.trim,6*strength);
+    }
+    for(let j=from;j<i;j++){
+      const strength=1-(i-j)/(length+1),k=j*2;
+      c.globalAlpha=strength;
+      line(c,points[k],points[k+1],points[k+2],points[k+3],p.shine,2.5*strength);
+      if(j%5!==0)continue;
+      const a=j*1.721,d=5+13*(1-strength);
+      const x=points[k]+d*Math.sin(a),y=points[k+1]+d*Math.cos(a);
+      const s=(3.8+1.7*Math.sin(f*.24+j))*Math.sqrt(strength);
+      if(j%10===0)chip(c,x,y,s,id,a+(f-j)*.05);
+      else glint(c,x,y,1.45*s,p);
+    }
+    c.restore();
+  }
+  function drawBall(c,b,time){
+    const {points,hits,frames}=b.path;
     const f=time*frames, i=Math.min(frames-1,Math.floor(f)), t=f-i;
     const x=mix(points[i*2],points[i*2+2],t), y=mix(points[i*2+1],points[i*2+3],t);
     for(const h of hits){
@@ -486,44 +640,43 @@
       if(age>1||h.jelly!=null)continue;
       c.save();c.globalAlpha=1-age;
       circle(c,h.x,h.y,h.r+age*9,null,'#fff',1.6);
-      star(c,h.x,h.y,6,honey,'#ba6620',.8);
+      star(c,h.x,h.y,5,honey,'#ba6620',.8);
       c.restore();
     }
+    if(b.power>=0){
+      glitterTrail(c,b,f,i);
+      rewardBall(c,x,y,b.power,(f-b.powerFrame)*b.ms,b.extra&&b.power>0);
+      return;
+    }
     c.save();
-    const tint=boost===10?jellies[2].color:boost===5?jellies[1].color:'#ffaf20';
-    const trail=boost===10?40:boost===5?30:20;
-    for(let j=Math.max(0,i-trail);j<i;j++){
-      const strength=1-(i-j)/(trail+1);
+    for(let j=Math.max(0,i-20);j<i;j++){
+      const strength=1-(i-j)/21;
       c.globalAlpha=strength*.59;
-      line(c,points[j*2],points[j*2+1],points[j*2+2],points[j*2+3],tint,strength*(boost===10?12:8));
-      if(boost>1&&j%4===0){
-        const lx=points[j*2]+Math.sin(j)*9,ly=points[j*2+1]+Math.cos(j)*9;
-        spark(c,lx,ly,strength*5,'#fff');
-      }
+      line(c,points[j*2],points[j*2+1],points[j*2+2],points[j*2+3],'#ffaf20',strength*8);
     }
     c.restore();
-    marble(c,x,y,boost);
-    if(boost>1){
-      if(boost===10){
-        circle(c,x,y,11+Math.sin(f*.19),null,honey,1.4);
-        star(c,x+Math.sin(f*.08)*10,y+Math.cos(f*.08)*10,4.5,honey,cocoa,.6);
-      }
-      circle(c,x,y,8.8,null,tint,1.85);
-      const lx=Math.max(14,Math.min(346,x)),ly=y<37?y+18:y-18;
-      rect(c,lx-12,ly-7,24,14,6,cream,cocoa,1.2);
-      c.fillStyle=cocoa;c.textAlign='center';c.textBaseline='middle';
-      c.font='bold 10px Arial,sans-serif';c.fillText('×'+boost,lx,ly+.6);
-    }
+    marble(c,x,y);
   }
-  function landEffect(c,i,t,boost){
-    const x=slots[i], y=287-22*t;
+  function landEffect(c,i,t,b,single){
+    const x=slots[i], y=287-14*t;
     c.save();c.globalAlpha=Math.min(1,(1-t)*1.7);
     slotLabel(c,i,1-t);
-    c.font='900 17px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';
-    const text='+'+(payouts[i]*boost);
-    c.lineWidth=3.5;c.strokeStyle=cocoa;c.strokeText(text,x,y);
-    c.fillStyle=boost>1?'#ffe767':'#fff';c.fillText(text,x,y);
-    star(c,x-13,y-7,5*(1-t),honey,'#ad5721',.8);spark(c,x+13,y-1,4*(1-t),'white');
+    if(single){
+      c.font='900 17px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';
+      const text='+'+(payouts[i]*b.boost);
+      c.lineWidth=3.5;c.strokeStyle=cocoa;c.strokeText(text,x,y);
+      c.fillStyle=b.boost>1?'#ffe767':'#fff';c.fillText(text,x,y);
+    }
+    if(b.power>=0){
+      const p=sweets[b.power],size=1-t;
+      for(let n=0;n<7;n++){
+        const a=(n-3)*.43,dx=(11+17*t)*Math.sin(a),dy=(17+26*t)*Math.cos(a);
+        if(n%2===0)chip(c,x+dx,310-dy,5*size,b.power,a);
+        else glint(c,x+dx,310-dy,8*size,p);
+      }
+    }else{
+      star(c,x-13,y-7,5*(1-t),honey,'#ad5721',.8);spark(c,x+13,y-1,4*(1-t),'white');
+    }
     c.restore();
   }
 
@@ -574,6 +727,8 @@
         counts[id]=awarded?0:(counts[id]+1)%6;
         if(awarded){
           game.prizes[id]=b.start+f*b.ms;
+          if(id===0)b.extra=true;
+          if(id>b.power){b.power=id;b.powerFrame=f;}
           if(id===1||id===2)b.activeBoost=Math.max(b.activeBoost,id===2?10:5);
         }
         try{game.onHit?.(id,b.index,awarded);}catch(error){console.error(error);}
@@ -634,15 +789,13 @@
       game.prizes.forEach((at,id)=>{
         if(at!=null&&elapsed-at<620)burst(c,id,(elapsed-at)/620);
       });
-      for(const b of game.drops){
+      // Draw charged candies last to keep them visible during a group launch.
+      for(const charged of [false,true])for(const b of game.drops){
         if(elapsed<b.start)break;
-        if(!b.landed)drawBall(c,b.path,(elapsed-b.start)/(b.end-b.start),b.activeBoost);
+        if(!b.landed&&(b.power>=0)===charged)drawBall(c,b,(elapsed-b.start)/(b.end-b.start));
       }
       flashes.forEach((b,i)=>{
-        if(b&&elapsed-b.end<460)landEffect(c,i,(elapsed-b.end)/460,b.boost);
-      });
-      game.prizes.forEach((at,id)=>{
-        if(at!=null&&elapsed-at<790)prize(c,id,(elapsed-at)/790);
+        if(b&&elapsed-b.end<460)landEffect(c,i,(elapsed-b.end)/460,b,game.drops.length===1);
       });
       if(elapsed>=game.duration)finish();
       else raf=requestAnimationFrame(tick);
@@ -678,7 +831,7 @@
         // Older saved plays only identify the first contact with each target.
         const awardAt=event?.awardAt??(event?.awards||[]).map(id=>path.jellyHits.findIndex(h=>h.id===id));
         return {slot,index,start,end,ms,path,boost,activeBoost:1,side:choice%2,awardAt,
-          impact:0,next:0,landed:false,launched:false,lastBounce:-Infinity};
+          power:-1,powerFrame:0,extra:false,impact:0,next:0,landed:false,launched:false,lastBounce:-Infinity};
       });
       return new Promise(resolve=>{
         batch={drops,onLand,onHit,onLaunch,onBounce,resolve,duration,fired:[],touches:[],prizes:[],start:performance.now()};

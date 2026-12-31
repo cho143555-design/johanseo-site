@@ -33,9 +33,9 @@ test('Preview has opaque origin, no outbound API, no student credentials',()=>{
  assert.doesNotMatch(read('app.html'),/admin-student-preview|admin-simulator/);
 });
 test('Circular bonus showcase applies the multiplier to its own ball and never re-awards a request',async()=>{
- const {call,hash}=start({mode:'jelly',level:2,submitted:3,xp:300,balls:12});
+ const {call,hash}=start({mode:'jelly',level:2,submitted:3,xp:600,balls:12});
  assert.equal(hash,'#pinball');
- let xp=300;
+ let xp=600;
  for(let i=0;i<4;i++){
   const request={count:1,request_id:'play'+i};
   const a=await call('pinball_play',request);
@@ -56,7 +56,7 @@ test('Circular bonus showcase applies the multiplier to its own ball and never r
  }
 });
 test('Simulator isolates each session and checks both level requirements',async()=>{
- const user={level:1,xp:225,submitted:2,wrong:5,balls:0,mode:'submit'};
+ const user={level:1,xp:600,submitted:2,wrong:5,balls:0,mode:'submit'};
  const a=start(user),b=start(user);
  const button={},root={querySelector(){return button}};
  let after;
@@ -68,10 +68,22 @@ test('Simulator isolates each session and checks both level requirements',async(
  assert.equal(after.items[1].review.remaining,5);
  assert.equal((await b.call('dashboard')).level,1);
  await assert.rejects(b.call('pinball_play',{count:1,request_id:'empty'}));
- const c=start({...user,xp:224});
+ const c=start({...user,xp:599});
  c.preview.grade(root,'',false,'',state=>{after=state});
  button.onclick({currentTarget:button});
  assert.equal(after.level,1);
  const result=await c.call('pinball_play',{count:1,request_id:'promote'});
  assert.equal(result.growth.level,2);
+});
+
+test('Simulator caps launches at ten, and uses only points after the existing Lv.2 gate',async()=>{
+ const a=start({level:9,xp:13679,submitted:3,balls:50,mode:'pinball'});
+ const before=await a.call('dashboard');
+ assert.deepEqual(Array.from(before.thresholds),[0,600,1430,2490,3780,5300,7050,9030,11240,13680]);
+ await assert.rejects(a.call('pinball_play',{count:11,request_id:'too-many'}),/10개/);
+ assert.equal((await a.call('dashboard')).pinball_balls,50);
+ const batch=await a.call('pinball_play',{count:10,request_id:'valid'});
+ assert.equal(batch.slots.length,10);
+ assert.equal(batch.growth.level,10);
+ assert.equal(batch.growth.pinball_balls,40+10*batch.events.filter(e=>e.awards.includes(0)).length);
 });

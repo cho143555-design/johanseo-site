@@ -132,3 +132,13 @@ test('Retrying a lost result reuses the request and plays exactly once',async()=
  assert.deepEqual(g.requests[0],g.requests[1]);
  assert.deepEqual(g.animations,[4]);
 });
+
+test('A batch spends at most ten balls and only the available balance', async()=>{
+ for(const [balance,count] of [[2,2],[9,9],[10,10],[11,10],[50,10],[100,10]]){
+  const g=game(balance);
+  assert.equal(g.el('.pg-batch').textContent,count+'개 한 번에 던지기');
+  await g.el('.pg-batch').onclick();
+  assert.equal(g.requests[0].count,count);
+  assert.equal(g.el('.pg-bank span').textContent,'공 '+(balance-count)+'개');
+ }
+});
