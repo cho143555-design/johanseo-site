@@ -107,7 +107,9 @@ function shell(tab){
  $('brand').href='#home';
  $('actions').innerHTML=`<button aria-label="새로고침" class="i-btn" data-click="refresh">${icon('refresh')}</button>`;
  $('nav').hidden=false;
- $('nav').innerHTML=Object.entries(pages).map(([k,label])=>`<a href="#${k}" ${tab===k?'aria-current="page"':''}>${icon(k)}${label}</a>`).join('');
+ const tabs=Object.entries(pages);
+ if(data?.personal)tabs.splice(1,0,['personal',data.personal.title]);
+ $('nav').innerHTML=tabs.map(([k,label])=>`<a href="#${k}" ${tab===k?'aria-current="page"':''}>${icon(k==='personal'?'test':k)}${esc(label)}</a>`).join('');
 }
 function panelTitle(title,right=''){return `<div class="row panel-title"><h2>${title}</h2>${right}</div>`}
 function empty(iconName,name,hint){return `<div class="empty"><span class="bubble">${icon(iconName)}</span><strong>${name}</strong><small>${hint}</small></div>`}
@@ -152,7 +154,7 @@ function personalHome(){
   </section>
   <a href="#personal" class="panel ps-home-link"><div class="row"><h2>기본 개념</h2><strong>${p.solved} / ${p.total}문제 ${icon('next')}</strong></div>
     <progress aria-label="맞힌 문제" value="${p.solved}" max="${p.total}"></progress>
-    <small>첫 정답마다 +${p.points}P · 플링코 공 +${p.balls}개</small></a>
+    <small>처음 맞히면 플링코 공 ${p.balls}개</small></a>
   ${pinballLink()}
   <section class="panel level-link"><a class="progress-link" href="#me">${progress()}</a>${giftLink()}</section>
   ${feedback()}<section class="panel study-entry">${panelTitle('다른 연습')}${studyLinks(true)}</section>
@@ -344,6 +346,7 @@ function me(){
  const n=lv();
  return `<div class="narrow"><div class="hero scenic">${land}${person(n,true)}<span class="level">${icon('star')} Lv. ${n}</span><h1>${esc(user.name)} 학생</h1>
  <p>${esc(data.classes.map(c=>c.name).join(' · ')||'조한서 국어')}</p></div>
+ ${data.personal?`<section class="panel links"><a href="#personal" class="row"><span class="line">${icon('book')}${esc(data.personal.title)} 문제 풀기</span>${icon('next')}</a></section>`:''}
  ${pinballLink()}
  <section class="panel level-link">${progress()}${giftLink()}${literatureLink()}</section>
  <section class="panel collection">${panelTitle('백호 성장 앨범','<span class="tag">'+n+' / '+stages.length+'</span>')}
@@ -1052,7 +1055,7 @@ async function render(scroll=true){
  gradingHash='';
  task=null;
  const item=page==='literature'?data.literature.find(v=>v.id===arg):page==='item'&&getItem(decodeURIComponentSafe(arg));
- const tab=page==='literature'||isQuick()?'home':item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({personal:'home',plinko:'home',pinball:'home',history:'book',record:'book',grading:'book',ask:'book',quiz:'test',shop:'me',gifts:'me',all:'home'})[page]||page||'home';
+ const tab=page==='literature'||isQuick()?'home':item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({personal:data.personal?'personal':'home',plinko:'home',pinball:'home',history:'book',record:'book',grading:'book',ask:'book',quiz:'test',shop:'me',gifts:'me',all:'home'})[page]||page||'home';
  shell(tab);
  if(scroll){window.scrollTo(0,0);$('screen').focus({preventScroll:true})}
  if(item?.result&&page!=='literature')followScore(item);
@@ -1096,7 +1099,12 @@ async function refresh(start=false){
   const result=await call('dashboard');
   if(user!==account)return;
   data=dashboard(result);
-  if(start)followScore(ordered()[0]);
+  if(start){
+   followScore(ordered()[0]);
+   // A previous session can leave the login screen on a school or profile tab.
+   if(data.personal && ['','#me','#grading','#book','#scores'].includes(location.hash))
+    history.replaceState(null,'','#personal');
+  }
   await render(start);
   if(!start&&user===account)flash('최신 기록을 확인했어요.');
  }catch(e){if(user===account)problem(e)}
@@ -1111,6 +1119,7 @@ function change(account){
  reading=null;saving=false;user=account;data=null;task=null;loading=false;modal.close();modal.innerHTML='';drafts.clear();filter='all';selected=null;scoreGroup=null;series='book';
  content.hidden=!user;$('login').hidden=!!user;content.innerHTML='';$('toast').hidden=true;
  if(!user){
+  if(wasStudent&&location.hash==='#me')history.replaceState(null,'',location.pathname+location.search);
   if(wasStudent&&isQuick())history.replaceState(null,'','#login-'+route()[0]);
   if(wasStudent&&practiceRoute())history.replaceState(null,'','#login-literature');
   if(practiceRoute()||isQuick())return render();

@@ -52,13 +52,13 @@
     <div class="ps-bottom">
      <p class="ps-error" role="alert"></p>
      <button class="btn" data-ps="check" disabled>정답 확인</button>
-     <small>${q.solved?'이미 보상을 받은 문제예요.':'처음 맞히면 +'+summary.points+'P · 공 +'+summary.balls+'개'}</small>
+     <small>${q.solved?'이미 보상을 받은 문제예요.':'처음 맞히면 플링코 공 '+summary.balls+'개'}</small>
     </div>
    </article>`;
    focusTop();
   }
   function showResult(){
-   const {correct,answer,explanation,points,balls}=packet;
+   const {correct,answer,explanation,balls}=packet;
    for(const node of body.querySelectorAll('[data-pick]')){
     const i=Number(node.dataset.pick);
     node.disabled=true;
@@ -71,7 +71,7 @@
    const bottom=body.querySelector('.ps-bottom');
    bottom.innerHTML=`<section class="ps-result ${correct?'right':'wrong'}" role="status" tabindex="-1">
      <strong>${correct?'정답이에요!':'정답은 '+(answer+1)+'번이에요.'}</strong>
-     ${points||balls?`<div class="ps-earned">+${points}P · 공 +${balls}개 <a href="#plinko">플링코 ${arrow}</a></div>`:''}
+     ${balls?`<div class="ps-earned">공 +${balls}개 <a href="#plinko">플링코 ${arrow}</a></div>`:''}
      <p>${esc(explanation)}</p>
     </section>
     <div class="ps-row"><button class="btn ps-alt" data-ps="${correct?'list':'retry'}">${correct?'목차':'다시 풀기'}</button>

@@ -21,7 +21,7 @@ function study(request) {
   return {body,close,click};
 }
 function packet() {
-  return {personal:{title:'<example>',total:2,solved:0,points:8,balls:3},
+  return {personal:{title:'<example>',total:2,solved:0,points:0,balls:2},
     questions:[1,2].map(id=>({id,section:'Unit '+id,concept:'Concept '+id,
       lesson:'<lesson>',question:'<prompt>',passage:'short text',
       choices:['<one>','<two>','<three>','<four>'],attempts:id===1?1:0,solved:false}))};
@@ -43,6 +43,8 @@ test('the list is session scoped, escaped, and resumes at a new item',async()=>{
   assert.match(ui.body.innerHTML,/&lt;prompt&gt;/);
   assert.match(ui.body.innerHTML,/&lt;four&gt;/);
   assert.doesNotMatch(ui.body.innerHTML,/<lesson>|<one>/);
+  assert.match(ui.body.innerHTML,/플링코 공 2개/);
+  assert.doesNotMatch(ui.body.innerHTML,/\d+P/);
   ui.close();
   assert.equal(ui.body.innerHTML,'');
   assert.equal(ui.body.onclick,null);

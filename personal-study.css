@@ -81,3 +81,6 @@
  .ps-sections{display:grid;grid-template-columns:1fr 1fr;gap:6px}
  .ps-cards,.ps-sheet{padding-inline:13px}
 }
+@media(max-width:930px){
+ #nav a[href="#personal"]{flex:1.45;max-width:112px}
+}
