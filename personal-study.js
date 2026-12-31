@@ -36,14 +36,14 @@
      <button data-ps="wrong" aria-pressed="${missed}" ${count?'':'disabled'}>${missed?'목차 보기':'오답 '+count+'개'}</button>
     </div>
     <div class="panel ps-cards">${shown.map(r=>`<button data-ps="open" data-id="${r.id}">
-     <span>${num(r.id)}</span><strong>${esc(r.concept)}</strong><small class="${r.solved?'ps-ok':wrong(r)?'ps-miss':''}">${status(r)}</small>${arrow}</button>`).join('')}</div>`;
+     <span>${num(r.number)}</span><strong>${esc(r.concept)}</strong><small class="${r.solved?'ps-ok':wrong(r)?'ps-miss':''}">${status(r)}</small>${arrow}</button>`).join('')}</div>`;
    focusTop();
   }
   function open(row){
    q=row;packet=pick=nonce=null;section=q.section;
-   body.innerHTML=`<div class="ps-nav">${back}<span>${esc(q.section)} · ${num(q.id)} / ${rows.length}</span></div>
+   body.innerHTML=`<div class="ps-nav">${back}<span>${esc(q.section)} · ${num(q.number)} / ${rows.length}</span></div>
    <article class="panel ps-sheet">
-    <div class="ps-note"><small>개념 ${num(q.id)}</small><h1 tabindex="-1">${esc(q.concept)}</h1><p>${esc(q.lesson)}</p></div>
+    <div class="ps-note"><small>개념 ${num(q.number)}</small><h1 tabindex="-1">${esc(q.concept)}</h1><p>${esc(q.lesson)}</p></div>
     <h2 id="ps-prompt">${esc(q.question)}</h2>
     ${q.passage?`<p class="ps-passage">${esc(q.passage)}</p>`:''}
     <div class="ps-choices" role="group" aria-labelledby="ps-prompt">
@@ -109,6 +109,10 @@
     const r=await request('personal_list',{});
     if(ended||!r)return;
     summary=r.personal;rows=r.questions;sections=[...new Set(rows.map(r=>r.section))];
+    // New cards can be appended to earlier sections. Only the visible order
+    // changes, never the IDs used for submission, review and first rewards.
+    rows=sections.flatMap(s=>rows.filter(q=>q.section===s));
+    rows.forEach((q,i)=>q.number=i+1);
     section=nextAvailable(rows)?.section||'';
     list();
    }catch(e){

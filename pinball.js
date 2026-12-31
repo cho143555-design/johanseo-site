@@ -92,15 +92,22 @@
     const launch = el('.pg-launch'), batch = el('.pg-batch'), skip = el('.pg-skip');
     const notice = el('.pg-notice');
     const bank = el('.pg-bank span'), meter = el('.pg-score progress');
+    if (data.personal) {
+      const practice = el('.pg-homework');
+      practice.href = '#personal';
+      practice.textContent = data.personal.title+' 풀기';
+    }
     let closed = false, busy = false, pending = null, endLevel = null;
     const balls = () => data.pinball_balls;
-    function showScore() {
-      const {level,xp,thresholds} = data;
+    function showPoints(xp,level,thresholds) {
       const goal = thresholds[level];
       el('.pg-xp strong').textContent = 'Lv. '+level;
       el('.pg-xp span').textContent = goal ? xp+' / '+goal+'P' : '누적 '+xp+'P';
       meter.value = goal ? Math.max(0, Math.min(1,xp/goal)) : 1;
       meter.setAttribute('aria-valuetext', goal ? xp+'P / '+goal+'P' : '최고 레벨');
+    }
+    function showScore() {
+      showPoints(data.xp,data.level,data.thresholds);
       bank.textContent = '공 '+balls()+'개';
       const state = data.pinball_state;
       if (state) displayGauges(state);
@@ -178,6 +185,11 @@
       }
       let balance = result.growth.pinball_balls - extra;
       bank.textContent = '공 '+balance+'개';
+      // Reconstruct only the display. The server has already committed the
+      // exact total, including any other device's earlier credit.
+      const final = result.growth, floors = final.thresholds || data.thresholds;
+      let shown = final.xp - result.points, shownLevel = Math.min(level, final.level);
+      let pulse;
       if (total > 1) {
         launch.hidden = batch.hidden = true;
         skip.hidden = false;
@@ -186,10 +198,10 @@
       try {
         await board.play(result.slots,{
           events, reducedMotion:still,
-          onLaunch:()=>{if(!closed && !still && !skip.disabled)fx?.launch()},
-          onBounce:()=>{if(!closed && !still && !skip.disabled)fx?.bounce()},
+          onLaunch:(_,side)=>{if(!closed && !still && !skip.disabled)fx?.launch(side)},
+          onBounce:(_,force,y,kicker)=>{if(!closed && !still && !skip.disabled)fx?.bounce(force,y,kicker)},
           // Animate the server's recorded awards at each point of contact.
-          onHit(id,index,awarded) {
+          onHit(id,index,awarded,count) {
             if (closed || !events[index]) return;
             if (awarded && id===0) {
               balance+=bonus[index];
@@ -197,11 +209,24 @@
               if (!still && !skip.disabled) el('.pg-bank').animate?.([{}, {transform:'scale(1.10)',color:'#a5ffda',offset:.3}, {}],{duration:440});
             }
             if (still || skip.disabled) return;
-            fx?.hit(id,!!awarded);
+            fx?.hit(id,!!awarded,count);
           },
-          onLand(slot,index) {
+          onLand(slot,index,points) {
             if (closed) return;
-            if (!still && !skip.disabled) fx?.land(slot,events[index]?.boost || 1);
+            if (!still && !skip.disabled) {
+              fx?.land(slot,events[index]?.boost || 1);
+              if (Number.isFinite(shown) && Number.isInteger(points)) {
+                shown = Math.min(final.xp,shown+points);
+                // Never unlock a level until the homework gate also permits it.
+                while (shownLevel<final.level && shown>=floors[shownLevel]) shownLevel++;
+                showPoints(shown,shownLevel,floors);
+                pulse?.cancel();
+                pulse = el('.pg-xp span').animate?.([
+                  {color:'#fff49b',transform:'scale('+(points>=10?1.16:1.08)+')'},
+                  {color:'#fffef7',transform:'scale(1)'}
+                ],{duration:points>=10?320:190,easing:'ease-out'});
+              }
+            }
             landed++;
             if (total>1) skip.textContent = '건너뛰기  ·  '+landed+' / '+total;
           }

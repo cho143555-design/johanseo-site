@@ -1,5 +1,5 @@
 /* The playfield and the two controls form one group. Keep the sky open. */
-body:has(#content:not([hidden]) .pin-game){background:#e8efef}
+body:has(#content:not([hidden]) .pin-game){background:#2b2e60}
 body:has(#content:not([hidden]) .pin-game) :is(.top,#nav){display:none}
 body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;padding:0}
 .pin-game{
@@ -17,8 +17,46 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 }
 .pin-game :focus-visible{outline:3px solid #f8be55;outline-offset:4px}
 .pg-land{
-  position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:#d0e1e6 url("/plinko-winter.svg") center/100% 100% no-repeat
+  position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 29%,#c187ed4f,transparent 33%),
+    linear-gradient(180deg,#191043bf,#39257888 22%,#3a26745c 36%,#35297499 83%,#292058c6),
+    #363677 url("/plinko-winter.svg") center/100% 100% no-repeat;
+  background-blend-mode:screen,multiply,normal
+}
+.pg-land::before,.pg-land::after{
+  content:"";position:absolute;inset:0;
+}
+.pg-land::before{
+  background:
+    radial-gradient(circle at 13% 25%,#ffb6565e,transparent 7%),
+    radial-gradient(circle at 87% 23%,#ffb65654,transparent 7%),
+    radial-gradient(circle at 36% 15%,#fff9d8 1.5px,#ffdf9b45 2px,transparent 9px),
+    radial-gradient(circle at 69% 12%,#fffbe8 1px,#d6e2ff4f 2px,transparent 6px);
+  mix-blend-mode:screen
+}
+@media(min-aspect-ratio:3/4){
+  .pg-land::before{
+    background:radial-gradient(ellipse 9% 10% at 12% 36%,#ffbd6c66,transparent),
+      radial-gradient(ellipse 8% 9% at 82% 32%,#ffc55a5c,transparent)
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .pg-land::after{
+    inset:-221px -60px 0;
+    background:
+      radial-gradient(circle at 10% 30%,#fff9da99 1.2px,transparent 1.9px),
+      radial-gradient(circle at 37% 80%,#fffaf272 1px,transparent 1.6px),
+      radial-gradient(circle at 60% 21%,#fff4ca99 1px,transparent 1.5px),
+      radial-gradient(circle at 88% 62%,#f8fffe66 1.55px,transparent 2px);
+    background-size:227px 221px;
+    animation:pg-snowfall 10s linear infinite
+  }
+  @keyframes pg-snowfall{
+    0%{transform:translateY(0)}
+    50%{transform:translate(-16px,110.5px)}
+    100%{transform:translateY(221px)}
+  }
 }
 .pg-head{
   grid-area:1/1;align-self:start;display:flex;align-items:center;
@@ -27,21 +65,21 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 }
 .pg-head a,.pg-sound button{
   width:42px;height:42px;display:grid;place-items:center;flex:none;
-  background:#1c36486e;color:inherit;border:1px solid #e0f3f043;border-radius:50%
+  background:#17163799;color:inherit;border:1.5px solid #8b91bc91;box-shadow:0 2px #100d2d78;border-radius:50%
 }
 .pg-head a svg,.pg-sound button svg{width:21px;height:21px}
 .pg-sound:empty{display:none}
 .pg-score{flex:1;min-width:0;container-type:inline-size;padding:0 3px;max-width:305px}
 .pg-xp{display:flex;align-items:baseline;justify-content:space-between;white-space:nowrap;gap:4px}
 .pg-xp strong{color:#ffe3a0;font-weight:850;font-size:16px}
-.pg-xp span{font-size:13px;font-weight:650}
+.pg-xp span{font-size:13px;font-weight:740;font-variant-numeric:tabular-nums;transform-origin:right center}
 .pg-score progress{
   margin:6px 0 0;appearance:none;width:100%;display:block;height:6px;
-  background:#193347;overflow:hidden;border:0;border-radius:4px
+  background:#0f0e30;overflow:hidden;border:0;border-radius:4px
 }
 .pg-score progress::-webkit-progress-bar{background:transparent}
-.pg-score progress::-webkit-progress-value{background:#97dfbf;border-radius:4px}
-.pg-score progress::-moz-progress-bar{background:#97dfbf;border-radius:4px}
+.pg-score progress::-webkit-progress-value{background:#87eddb;border-radius:4px}
+.pg-score progress::-moz-progress-bar{background:#87eddb;border-radius:4px}
 .pg-bank{
   display:flex;align-items:center;gap:6px;margin-left:auto;padding:0 9px;
   color:inherit;font-size:15px;font-weight:770;white-space:nowrap
@@ -56,7 +94,7 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 .pg-playfield{grid-area:2/1;position:relative;width:var(--field)}
 .pin-game canvas{
   display:block;width:100%;aspect-ratio:360/350;height:auto;
-  filter:drop-shadow(0 4px 0 #223d4b26) drop-shadow(0 8px 12px #1f384b1c)
+  filter:drop-shadow(0 4px 0 #16123166) drop-shadow(0 9px 12px #1d163f65)
 }
 .pg-notice{
   grid-area:2/1;align-self:end;max-width:min(90%,440px);
@@ -70,17 +108,19 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 }
 .pg-controls :is(button,.pg-homework){
   flex:1;display:grid;place-items:center;max-width:300px;padding:0 6px;
-  border:2px solid #153f41;border-radius:15px;line-height:1.1;
+  border:2.5px solid #1b1732;border-radius:17px;line-height:1.1;
   font-size:clamp(16px,2.08svh,20px);letter-spacing:-.035em;font-weight:820;
-  color:#fffef5;background:#257265;
-  box-shadow:inset 0 2px #ffffff36,0 3px #163e40,0 6px #19354422;
+  color:#fffef5;background:linear-gradient(#39bfa3,#168e83 47%,#14796f 49%,#148573);
+  text-shadow:0 2px #0d514b,1px 0 #0d514b,-1px 0 #0d514b,0 -1px #0d514b;
+  box-shadow:inset 0 3px #98efcd,inset 0 -3px #136360,0 4px #142243,0 7px #24204033;
   touch-action:manipulation
 }
 .pg-controls :is(.pg-launch,.pg-homework){
-  background:#c6483d;border-color:#77382e;
-  box-shadow:inset 0 2px #ffffff36,0 3px #77382e,0 6px #19354422
+  background:linear-gradient(#ffdf68,#ffc443 47%,#ffac31 49%,#ffb73b);
+  color:#48232a;text-shadow:0 1.4px #ffea8a;
+  box-shadow:inset 0 3px #fff8b6,inset 0 -3px #e68431,0 4px #47263c,0 7px #24204033
 }
-.pg-controls button:disabled{filter:saturate(.65) brightness(.85)}
+.pg-controls button:disabled{opacity:.86;filter:saturate(.8) brightness(.9)}
 .pg-controls button:active:not(:disabled),.pg-head :is(a,button):active{transform:translateY(2px)}
 @media(hover:hover){.pg-controls button:hover:not(:disabled),.pg-head :is(a,button):hover{filter:brightness(1.08)}}
 @container (max-width:158px){
@@ -110,7 +150,7 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
     grid-template-columns:var(--field) min(49vw,386px);column-gap:2.5vw;
     grid-template-rows:1fr 68px 1fr 54px 1fr;justify-content:center
   }
-  .pg-head{grid-area:2/2;align-self:center;margin:0;width:100%;padding:10px 6px;background:#244458d9;border-radius:17px}
+  .pg-head{grid-area:2/2;align-self:center;margin:0;width:100%;padding:10px 6px;background:#242247ed;border-radius:17px}
   .pg-playfield{grid-area:1/1/6/2}
   .pg-notice{grid-area:3/2;align-self:center;margin:0;font-size:13px}
   .pg-controls{grid-area:4/2;width:100%;gap:8px;margin-bottom:5px}

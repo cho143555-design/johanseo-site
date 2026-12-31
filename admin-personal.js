@@ -45,6 +45,8 @@
   function render() {
     const {name, title, questions, level, xp, pinball_balls} = report;
     const topics = [...new Set(questions.map(q => q.section))];
+    report.questions = topics.flatMap(t => questions.filter(q => q.section === t));
+    report.questions.forEach((q,i) => q.number = i+1);
     if (!topics.includes(section)) section = '';
     const done = questions.filter(q => q.attempts).length;
     const correct = questions.filter(q => q.solved).length;
@@ -101,7 +103,7 @@
     }).join('');
     return `<details data-result="${state}">
       <summary>
-        <span class="pr-id">${esc(q.id)}</span>
+        <span class="pr-id">${esc(q.number)}</span>
         <span class="pr-topic"><small>${esc(q.section)}</small><strong>${esc(q.concept)}</strong></span>
         <span class="pr-result">${label}</span>
         <span class="pr-response">최근 ${pick(q.last_pick)} · 정답 ${pick(q.answer)}</span>

@@ -71,6 +71,7 @@
 #admin-personal time { margin-left:auto; font-size:.82rem; }
 #admin-personal .pr-body h3 { margin:1.15rem 0 .65rem; font:700 1.08rem/1.55 var(--sans); }
 #admin-personal .pr-body :is(p,h3,li) { white-space:pre-line; word-break:keep-all; }
+#admin-personal :is(.pr-lesson,.pr-explanation) { white-space:pre-line; line-height:1.75; overflow-wrap:anywhere; }
 #admin-personal .pr-lesson { margin-top:.85rem; padding-left:.8rem; border-left:3px solid #a9c4ee; color:#405570; }
 #admin-personal .pr-passage { padding:1rem; border-radius:.55rem; background:#f5f7fa; }
 #admin-personal ol { margin:.7rem 0; padding:0; list-style:none; }

@@ -171,3 +171,41 @@ test('A batch spends at most ten balls and only the available balance', async()=
   assert.equal(g.el('.pg-bank span').textContent,'공 '+(balance-count)+'개');
  }
 });
+
+test('The current marble pauses at the charged target, then follows the same release',()=>{
+ const {test:{timeAt,frameAt}}=inspectModule('pinball-board.js','timeAt,frameAt');
+ const b={ms:3.8,stops:[22,125],path:{frames:218}};
+ for(let frame=0;frame<=218;frame++){
+  const at=timeAt(b,frame);
+  assert.ok(Math.abs(frameAt(b,at)-frame)<1e-5);
+  if(b.stops.includes(frame))assert.equal(frameAt(b,at+32),frame);
+ }
+});
+test('Landings update confirmed XP in arrival order without bypassing the homework gate', async()=>{
+ const elements=new Map();
+ const querySelector=key=>{
+  if(!elements.has(key))elements.set(key,{setAttribute(){}});
+  return elements.get(key);
+ };
+ const content={firstElementChild:{querySelector}};
+ const before={level:1,xp:590,pinball_balls:2,thresholds:[0,600,1430],personal:{title:'Test'}};
+ const after={...before,xp:644,pinball_balls:0};
+ const views=[];
+ const window={matchMedia:()=>({matches:false}),PinballBoard:{create:()=>({
+   async play(slots,{onLand}){
+    for(const i of [1,0]){
+     onLand(slots[i],i,[3,50][i]);
+     views.push([querySelector('.pg-xp strong').textContent,querySelector('.pg-xp span').textContent]);
+    }
+   }
+ })}};
+ vm.runInNewContext(read('pinball.js'),{window,crypto:{randomUUID:()=>'round'}});
+ window.Pinball.mount(content,{data:before,async play(){
+  return {points:53,slots:[2,4],events:[{boost:1},{boost:5}],growth:after};
+ }});
+ await querySelector('.pg-batch').onclick();
+ assert.deepEqual(views,[['Lv. 1','641 / 600P'],['Lv. 1','644 / 600P']]);
+ assert.equal(before.xp,590);
+ assert.equal(querySelector('.pg-homework').href,'#personal');
+ assert.equal(querySelector('.pg-homework').hidden,false);
+});

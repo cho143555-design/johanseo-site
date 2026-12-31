@@ -38,7 +38,7 @@
 .ps-note{background:#ecf6f3;padding:18px 21px;border-radius:17px}
 .ps-note small{font-weight:700;color:var(--ps-teal)}
 .ps-note h1{font-size:22px;margin:4px 0 7px;color:#15453f}
-.ps-note p,.ps-result p{font-size:16px;line-height:1.66;color:#2d474d}
+.ps-note p,.ps-result p{white-space:pre-line;overflow-wrap:anywhere;font-size:16px;line-height:1.72;color:#2d474d}
 .ps-sheet{padding:clamp(18px,4.9vw,32px)}
 .ps-sheet h2{font-size:clamp(18px,4vw,21px);line-height:1.5;letter-spacing:-.035em;margin:24px 0 15px}
 .ps-passage{font-size:17px;line-height:1.85;padding:15px 18px;background:#f7f8fb;white-space:pre-line;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;word-break:normal}

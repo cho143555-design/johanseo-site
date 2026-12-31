@@ -74,3 +74,18 @@ test('routing requires a dashboard enrollment and the course does not persist da
   }
   assert.match(file('admin-personal.js'),/admin:signout/);
 });
+
+test('appended concepts stay with their section and retain their submission IDs', async()=>{
+  const p=packet();
+  p.personal.balls=5;
+  p.personal.total=3;
+  p.questions.push({...p.questions[0],id:77,attempts:0,concept:'Added'});
+  const ui=study(async()=>p);
+  await tick();
+  assert.match(ui.body.innerHTML,/data-id="77"/);
+  assert.match(ui.body.innerHTML,/>02<\/span><strong>Added/);
+  ui.click({ps:'continue'});
+  assert.match(ui.body.innerHTML,/개념 02/);
+  assert.match(ui.body.innerHTML,/공 5개/);
+  ui.close();
+});

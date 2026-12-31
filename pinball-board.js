@@ -111,7 +111,6 @@
   ];
   const plans=[[[],[1,2,0],[2],[],[],[0],[],[0],[0],[1],[2],[0],[],[],[0],[0],[0],[],[],[2],[],[2],[],[1,0],[0],[0],[0,2],[],[0],[2],[0],[0]],[[0,2],[0,2],[0],[],[],[1,2],[0],[1,2],[],[1],[],[1],[],[1,2],[0],[1,2],[0],[1,2],[],[],[],[2,0],[],[0],[0],[0],[0,2],[1,2],[0],[2],[0],[1,2]],[[],[2],[],[],[0],[1],[],[1],[0],[1,2],[],[2],[0],[2],[0],[1],[0,2],[],[2],[],[0],[1,2],[],[1],[],[1,2],[0],[2],[],[1,2],[0,2],[2]],[[],[1,2,0],[0,2],[1,2,0],[0],[1],[0],[0],[],[1],[0],[2],[0],[1,2],[0],[1,2,0],[],[2],[0],[2],[0,2],[1,2],[2,1],[0],[],[2],[0,2],[2],[0,2],[2],[0],[]],[[0,2],[2],[1],[1],[],[1],[],[],[1,2],[1],[2,0],[1,2],[0],[],[],[1],[0],[0],[],[],[],[1,2,0],[0],[0],[],[1,2],[0,2],[1,2],[],[2,0],[0],[1]],[[0,2,1],[1],[0,2],[0,2,1],[0],[],[0,2],[1,2],[2],[1,2],[0,2,1],[],[0,2],[1,2],[0,2],[2],[2],[1],[0,2,1],[1,2],[2],[1],[0,2],[1],[2],[0],[0],[],[],[],[0,2],[]],[[0,1,2],[1,2],[1],[],[2],[],[0,2,1],[],[0],[],[],[1],[1],[0,2],[2],[1],[2,1],[],[0,2],[1],[2],[],[2,1],[1],[2],[1,2],[2,1],[],[0],[2],[],[]],[[0,1,2],[],[2],[1,2],[0,2],[1],[],[1,2],[0,2],[1,2],[0,2],[1],[],[],[2,0],[],[1],[],[0,2],[1],[],[1],[0,2],[],[2],[1],[],[],[2],[1],[0,2],[]],[[1],[],[0],[1],[0,2],[1],[0,2],[],[],[1],[],[1],[0],[1,2],[2],[],[1],[1],[0,1],[1],[0,2],[],[1],[1],[0,2,1],[1],[0,2],[1],[0,1],[],[],[1]]];
   const cocoa='#4a3431',cream='#fff6da',berry='#d54a40',honey='#ffc74e';
-  const mix=(a,b,t)=>a+(b-a)*t;
   function gradient(g,colors){
     colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
     return g;
@@ -206,7 +205,7 @@
     for(let j=0;j<3;j++){
       const x=97+j*7;
       c.beginPath();c.moveTo(x,23);c.lineTo(x+3,26);c.lineTo(x,29);
-      c.strokeStyle=['#54a6b5','#69bcc5','#99cfd4'][j];c.lineWidth=2;c.stroke();
+      c.strokeStyle=['#96e7df','#73cddc','#6291c8'][j];c.lineWidth=2;c.stroke();
     }
     rect(c,8,266,24,12,4,'#9c4632',cocoa,1.6);
     rect(c,8,265,24,6,2.5,honey,cocoa,1.2);
@@ -277,8 +276,8 @@
   }
   function gauge(c,r,count,full,pulse,shape){
     const radius=r+3;
-    shape.disc(r+7.4,1.5,'#432d37');
-    shape.disc(r+7.4,0,'#203348','#512e2a',1.1);
+    shape.disc(r+7.4,1.5,'#100d2f');
+    shape.disc(r+7.4,0,'#171237','#141335',1.1);
     c.save();c.lineCap='butt';
     for(let i=0;i<6;i++){
       const lit=full||i<count;
@@ -287,9 +286,9 @@
         shape.arc(rad,0,a+pad,a+PI/3-pad);
         c.strokeStyle=paint;c.lineWidth=width;c.stroke();
       }
-      sector(radius,6.4,lit?'#ee8319':'#4b637b',.05);
-      sector(radius+.55,5.1,lit?'#ffda27':'#70869f',.055);
-      sector(radius+2.25,1.1,lit?'#fff7aa':'#91a8b9',.07);
+      sector(radius,6.4,lit?'#ee8319':'#414275',.05);
+      sector(radius+.55,5.1,lit?'#ffda27':'#55598c',.055);
+      sector(radius+2.25,1.1,lit?'#fff7aa':'#777fb1',.07);
       if(lit){
         const angle=a+PI/6,dx=Math.cos(angle),dy=Math.sin(angle);
         const size=full?2.8+pulse:i===count-1?1.55+2.1*pulse:1.55;
@@ -312,8 +311,20 @@
     const full=count===0&&awardedAt!=null&&now-awardedAt<305;
     const pulse=full?1-(now-awardedAt)/305:Math.max(0,1-age/305);
     c.save();c.translate(x,y);
-    oval(c,-nx*pressure*2,r+6-ny*pressure*2,r+2+pressure*2,5,'#366d864d');
+    oval(c,-nx*pressure*2,r+6-ny*pressure*2,r+2+pressure*2,5,'#18123694');
+    if(count===5 || pulse>0){
+      const hot=count===5,glow=hot?'#ffd357':color;
+      c.save();
+      c.globalAlpha=hot?.54+.12*Math.sin(now*.009):pulse*.8;
+      circle(c,0,0,43,gradient(c.createRadialGradient(0,0,r,0,0,43),[glow,glow+'00']));
+      c.restore();
+    }
     gauge(c,r,count,full,pulse,shape);
+    if(count===5){
+      const a=now*.008;
+      spark(c,-19,-19,4.7+1.3*Math.sin(a),'#fff2a5');
+      spark(c,23,14,3.6-1.2*Math.sin(a),'#fffbe7');
+    }
     shape.disc(r-.4,0,dark,'#203348',1.4);
     shape.disc(r-1.8,-1,vertical(c,-r,2*r,light,color,color,dark,color));
     shape.arc(r-4,-.5,3.82,5.32);
@@ -351,9 +362,9 @@
     }
   }
   function peg(c,{x,y,r}){
-    oval(c,x+.6,y+3.6,5,2,'#447d9950');
-    circle(c,x,y+.7,r+.5,'#83c7db','#38627a',1.2);
-    oval(c,x-.4,y-.65,r-.1,r-.8,'#f9ffff');
+    oval(c,x+.6,y+3.6,5,2,'#120f3d94');
+    circle(c,x,y+.7,r+.5,'#8797e2','#191644',1.2);
+    oval(c,x-.4,y-.65,r-.1,r-.8,'#deecff');
     circle(c,x-1.5,y-1.8,.9,'#fff');
   }
   // Piped icing: the rounded tips and uneven curves stay legible at phone size.
@@ -368,7 +379,8 @@
     const v=payouts[i], center=v===10;
     const r=center?15.4:11.5+.56*v;
     c.save();
-    c.translate(slots[i],316-(center?2:0)+press);
+    c.translate(slots[i],315-(center?2:0)+press);
+    c.scale(1+press*.023,1-press*.051);
     // Gingerbread edge and a raised centre. Only the two five-point
     // biscuits and the centre star are dipped in cranberry icing.
     const outline='#4e2926';
@@ -400,18 +412,21 @@
   function pockets(c){
     // The ice deepens into one continuous trough. Pegs run down to the
     // bottom rail, leaving each lane open all the way to its biscuit.
-    rect(c,10,268,340,69,0,vertical(c,268,65,'#39788400','#37768686','#265568','#163b50'));
-    for(const x of slots){
-      oval(c,x,331,14,3.6,'#0c283f87');
+    rect(c,10,268,340,69,0,vertical(c,268,65,'#25174200','#241d4c','#1c1535','#110f28'));
+    for(const [i,x] of slots.entries()){
+      const glow=['#5369b9','#496ecb','#4275b8','#b4406e','#f09a35'][Math.min(i,8-i)];
+      rect(c,x-15,278,30,53,5,vertical(c,278,53,glow+'00',glow+'72',glow));
+      line(c,x-12,331,x+12,331,glow,3.5);
+      oval(c,x,331,14,3.6,'#0c133e87');
       line(c,x-10,333,x+9,333,'#79bace80',1.5);
     }
     for(const x of dividers){
-      rect(c,x-2.2,281,4.4,57,2.2,'#6fb7c6','#2f5669',1.2);
-      line(c,x-.65,284,x-.65,327,'#dcfffa',1.9);
+      rect(c,x-2.2,281,4.4,57,2.2,'#6b71ab','#171333',1.2);
+      line(c,x-.65,284,x-.65,327,'#b6ccf7',1.6);
       circle(c,x,281,4.1,'#9bd5e5','#38627a',1.2);
       oval(c,x-.3,280,3.45,2.65,'#f9ffff');
     }
-    for(let i=0;i<slots.length;i++)biscuit(c,i);
+
     // A drift of snow collects at the foot of the rack.
     path(c,'M11 332 Q23 329 37 332 T60 332 Q70 330 85 333 Q109 330 127 332 T154 332 Q172 334 193 332 T234 332 Q254 334 278 332 T318 332 Q331 329 350 332 V339 H11Z','#c1e8e9','#315a6a',1);
     path(c,'M12 332 Q23 329 37 332 T60 332 Q70 330 85 333 Q109 330 127 332 T154 332 Q172 334 193 332 T234 332 Q254 334 278 332 T318 332 Q331 329 348 332',null,'#fffef5',2.25);
@@ -420,7 +435,7 @@
     c.save();c.translate(x,y);c.scale(r/10,r/10);
     for(let i=0;i<6;i++){
       c.rotate(PI/3);
-      path(c,'M0 0 L0 -10 M-3 -7 L0 -5 L3 -7',null,'#ffffffb8',1.2);
+      path(c,'M0 0 L0 -10 M-3 -7 L0 -5 L3 -7',null,'#b9c8ff31',1.2);
     }
     c.restore();
   }
@@ -449,18 +464,20 @@
     }
     rect(c,10,10,340,327,14,'#7e4533',cocoa,2);
     c.save();
-    rect(c,12,10,336,325,13,vertical(c,10,325,'#99cfd7','#d7f0eb','#b3dde3'));
+    rect(c,12,10,336,325,13,vertical(c,10,325,'#17224c','#293468','#35306b','#212655'));
     c.clip();
+    const pool=gradient(c.createRadialGradient(180,144,22,180,144,167),['#7c69dc33','#4455a70d','#0c14377a']);
+    rect(c,12,10,336,325,13,pool);
     // Quiet ice, with a few broken skate lines rather than a repeating grid.
-    path(c,'M19 68 C59 56 99 88 70 170 S69 272 172 286 M25 71 C68 59 94 93 67 166',null,'#f8fff980',1.2);
-    path(c,'M328 73 Q211 43 207 169 T299 276 M282 76 Q208 92 211 190',null,'#55899822',1.4);
-    path(c,'M37 205Q102 282 254 244 M76 244Q115 261 168 259',null,'#ffffff71',1.2);
+    path(c,'M19 68 C59 56 99 88 70 170 S69 272 172 286 M25 71 C68 59 94 93 67 166',null,'#9dc4ff15',1.2);
+    path(c,'M328 73 Q211 43 207 169 T299 276 M282 76 Q208 92 211 190',null,'#97aaff13',1.4);
+    path(c,'M37 205Q102 282 254 244 M76 244Q115 261 168 259',null,'#a1ddff17',1.2);
     for(const a of [[123,48,9],[301,116,12],[56,155,7],[242,210,8],[126,231,13]])snowflake(c,...a);
-    for(const a of [[50,90,3],[271,54,4],[228,151,4],[106,191,4],[300,241,4],[141,234,3]])spark(c,...a,'#fff');
+    for(const a of [[50,90,3],[271,54,4],[228,151,4],[106,191,4],[300,241,4],[141,234,3]])spark(c,...a,'#afbdf45f');
     for(const d of [-1,1]){
       c.save();if(d<0){c.translate(W,0);c.scale(-1,1);}
-      path(c,'M24 109 Q40 137 35 170 Q31 204 39 220 Q34 266 49 285 L30 279Z','#fff9');
-      path(c,'M29 52 L78 38 Q51 41 43 76 L31 95Z','#27699028');
+      path(c,'M24 109 Q40 137 35 170 Q31 204 39 220 Q34 266 49 285 L30 279Z','#828fdf25');
+      path(c,'M29 52 L78 38 Q51 41 43 76 L31 95Z','#0e183b77');
       c.restore();rail(c,d);
     }
     for(const k of kickers)kicker(c,k);
@@ -508,6 +525,11 @@
     c.save();c.translate(x,y);
     const f=1-(1-t)**3,reach=id===2?66:54;
     const strength=Math.min(1,(1-t)*1.6);
+    // A pool of light blooms under the awarded candy, then falls away
+    // while the individual sugar flecks are still moving outwards.
+    c.globalAlpha=Math.min(1,1.6*(1-t)**3);
+    const bloom=40+reach*.74*f;
+    circle(c,0,0,bloom,gradient(c.createRadialGradient(0,0,5,0,0,bloom),[p.shine,p.trim+'ac',p.tail+'00']));
     c.globalAlpha=(1-t)**2;
     circle(c,0,0,26+f*reach,null,p.trim,5*(1-t));
     circle(c,0,0,26+f*reach-1,null,'white',1.6);
@@ -607,7 +629,7 @@
   }
   function glitterTrail(c,b,f,i){
     const id=b.power,p=sweets[id],points=b.path.points;
-    const length=Math.round((id===2?350:290)/b.ms);
+    const length=Math.round((id===2?260:220)/b.ms);
     const from=Math.max(b.powerFrame,i-length);
     c.save();
     // Layer the ribbon over the exact rebound path, with a tapered white core.
@@ -630,46 +652,111 @@
     }
     c.restore();
   }
-  function drawBall(c,b,time){
-    const {points,hits,frames}=b.path;
-    const f=time*frames, i=Math.min(frames-1,Math.floor(f)), t=f-i;
-    const x=mix(points[i*2],points[i*2+2],t), y=mix(points[i*2+1],points[i*2+3],t);
-    for(const h of hits){
-      const age=(f-h.frame)/29;
-      if(age<0)break;
-      if(age>1||h.jelly!=null)continue;
-      c.save();c.globalAlpha=1-age;
-      circle(c,h.x,h.y,h.r+age*9,null,'#fff',1.6);
-      star(c,h.x,h.y,5,honey,'#ba6620',.8);
-      c.restore();
-    }
-    if(b.power>=0){
-      glitterTrail(c,b,f,i);
-      rewardBall(c,x,y,b.power,(f-b.powerFrame)*b.ms,b.extra&&b.power>0);
-      return;
-    }
+  // A graduated streak through the real bends, with a short bright core.
+  function streak(c,points,i,ms){
+    const length=Math.min(i,Math.ceil(94/ms));
+    if(!length)return;
     c.save();
-    for(let j=Math.max(0,i-20);j<i;j++){
-      const strength=1-(i-j)/21;
-      c.globalAlpha=strength*.59;
-      line(c,points[j*2],points[j*2+1],points[j*2+2],points[j*2+3],'#ffaf20',strength*8);
+    for(let j=0;j<length;j+=2){
+      const k=(i-j)*2,prev=Math.max(0,k-4),u=1-j/length;
+      c.globalAlpha=u*.78;
+      line(c,points[k],points[k+1],points[prev],points[prev+1],'#ff981a',u*10);
+      if(u>.42)line(c,points[k],points[k+1],points[prev],points[prev+1],'#fff6a5',u*4.8);
     }
     c.restore();
-    marble(c,x,y);
+  }
+  function ping(c,h,t){
+    const strong=h.r>=4.5,amount=.52+.48*h.intensity;
+    const pop=Math.sin(PI*Math.sqrt(t)),r=h.r;
+    c.save();c.translate(h.x,h.y);
+    c.globalAlpha=(1-t)*amount;
+    const color=strong?'#ffc76a':'#96ecff';
+    circle(c,0,0,r+Math.sqrt(t)*(strong?14:9),null,color,2.2-1.5*t);
+    if(h.r>2){
+      circle(c,0,0,r+pop*1.8,'#fffde5',color,1.2);
+      const a=Math.atan2(h.ny,h.nx),d=r+pop*(strong?12:8);
+      for(let i of [-1,1]){
+        const x=Math.cos(a+i*1.32),y=Math.sin(a+i*1.32);
+        line(c,x*d,y*d,x*(d+4),y*(d+4),'#fffade',1.75*(1-t));
+      }
+    }
+    c.restore();
+  }
+  function drawBall(c,b,time){
+    const {points,hits,frames}=b.path;
+    const f=b.frame,i=Math.min(frames-1,Math.floor(f)),t=f-i,k=i*2;
+    const dx=points[k+2]-points[k],dy=points[k+3]-points[k+1];
+    const x=points[k]+dx*t,y=points[k+1]+dy*t;
+    const speed=Math.hypot(dx,dy)/b.ms;
+    let angle=Math.atan2(dy,dx),stretch=1+Math.min(.38,speed*speed*.34);
+    for(let n=b.impact-1;n>=0;n--){
+      const h=hits[n],age=time-timeAt(b,h.frame);
+      if(age>190)break;
+      if(age<0)continue;
+      if(h.jelly==null)ping(c,h,age/190);
+      if(n===b.impact-1&&age<110){
+        angle=Math.atan2(h.ny,h.nx);
+        const weight=h.jelly!=null?.26:.19*h.intensity;
+        stretch=1-weight*Math.cos(age*.042)*(1-age/110);
+      }
+    }
+    if(b.power>=0)glitterTrail(c,b,f,i);
+    else streak(c,points,i,b.ms);
+    // Area-preserving squeeze along the contact normal. Keep highlights
+    // upright, including through a change of direction at the top bend.
+    c.save();c.translate(x,y);c.rotate(angle);c.scale(stretch,1/stretch);c.rotate(-angle);
+    if(b.power>=0){
+      rewardBall(c,0,0,b.power,time-timeAt(b,b.powerFrame),b.extra&&b.power>0);
+    }else{
+      if(speed>.52){
+        circle(c,0,0,16,gradient(c.createRadialGradient(0,0,4,0,0,16),['#ffd156b0','#ffd15600']));
+      }
+      marble(c,0,0);
+    }
+    c.restore();
+  }
+  function railFlash(c,side,t){
+    if(t<0||t>=1)return;
+    c.save();
+    if(side){c.translate(W,0);c.scale(-1,1);}
+    const u=Math.min(1,t*1.52);
+    c.globalAlpha=(1-t)*.86;
+    const high=241-165*Math.min(1,u*1.6);
+    c.beginPath();c.moveTo(20,242);c.lineTo(20,high);
+    if(u>.625)c.arc(70,76,50,PI,PI+PI*.5*(u-.625)/.375);
+    c.strokeStyle='#ffcc47';c.lineWidth=10;c.stroke();
+    c.lineWidth=4;c.strokeStyle='#fffad3';c.stroke();
+    if(t>.52){
+      const d=(t-.52)/.48;
+      for(let i=-1;i<=1;i++){
+        const y=26+i*6;
+        line(c,89+16*d,y,94+21*d,y+i*3,'#fff8ac',3-2*d);
+      }
+    }
+    c.restore();
   }
   const scoreTime=760;
   function landEffect(c,i,t,b){
     const x=slots[i],p=b.power<0?null:sweets[b.power];
     c.save();
-    c.globalAlpha=Math.min(1,(1-t)*1.55);
-    const light=p?.shine||'#fff2a2', rim=p?.trim||'#ffca44';
-    const beam=vertical(c,271,64,'#fff9d400',light,rim);
-    c.save();c.globalAlpha*=.84;
-    rect(c,x-15.4,271,30.8,61,3,beam);
-    c.restore();
-    // A short compression, then a spring back up as the score rises.
-    biscuit(c,i,3.5*Math.sin(2*PI*t)*(1-t)**2);
+    const v=pocketPoints(i,b.boost??b.activeBoost),big=v>=10;
+    const light=p?.shine||(big?'#fff699':'#e3ffff'),rim=p?.trim||(big?'#ffb438':'#68cdff');
+    const h=(big?100:69)*(1-.32*t);
+    const head=333-h,beam=vertical(c,head,h,rim+'00',rim+'91',light,rim);
+    c.save();
+    c.globalAlpha=Math.min(1,(1-t)*1.8);
+    rect(c,x-15.4,head,30.8,h,3,beam);
+    for(const sign of [-1,1]){
+      const dx=x+sign*14;
+      line(c,dx,327,dx,324-h*.67*(1-t),light,1.7);
+      line(c,dx-sign*4,304,dx-sign*4,298-h*.54*(1-t),rim,1.3);
+    }
+    circle(c,x,310,29,gradient(c.createRadialGradient(x,310,4,x,310,29),['#ffffff',rim+'00']));
     line(c,x-12,332,x+12,332,'#fffce2',2.7);
+    c.restore();
+    // Draw only one biscuit, even on the first frame of its rebound.
+    biscuit(c,i,4.2*Math.cos(3.6*PI*t)*(1-t)**3);
+    c.globalAlpha=Math.min(1,(1-t)*1.55);
     for(const sign of [-1,1]){
       const dx=sign*(10+7*t);
       spark(c,x+dx,310-25*t+(sign<0?5:-2),5.6*(1-t),'#fffef0');
@@ -692,9 +779,9 @@
       if(t<0||t>=1)continue;
       const value=pocketPoints(b.slot,b.boost??b.activeBoost);
       const x=slots[b.slot],half=value>=100?32:value>=10?24:16;
-      let y=296-25*(1-(1-t)**4)-11*t;
+      let y=290-26*(1-(1-t)**4)-11*t;
       for(const prev of labels){
-        if(Math.abs(x-prev.x)<half+prev.half)y=Math.min(y,prev.y-23);
+        if(Math.abs(x-prev.x)<half+prev.half)y=Math.min(y,prev.y-25);
       }
       labels.push({x,y,half,t,value,power:b.power});
     }
@@ -702,14 +789,14 @@
   }
   function drawScore(c,{x,y,t,value,power}){
     const boost=power===1||power===2;
-    const size=1+.14*Math.sin(PI*Math.min(1,t/.25));
+    const size=1+.19*Math.sin(PI*Math.min(1,t/.22))-.055*Math.sin(PI*Math.max(0,Math.min(1,(t-.22)/.15)));
     const label='+'+value;
     c.save();
     c.translate(x,y);c.scale(size,size);
     c.globalAlpha=Math.min(1,(1-t)*3.8);
     c.textAlign='center';c.textBaseline='middle';
     c.font='900 '+(boost||value>=10?21:18)+'px "Arial Black",Arial,sans-serif';
-    c.strokeStyle=boost?sweets[power].rim:'#193445';
+    c.strokeStyle=boost?sweets[power].rim:'#15122e';
     c.lineWidth=4.5;c.strokeText(label,0,1);
     c.lineWidth=3.8;c.strokeText(label,0,0);
     c.fillStyle=boost||value>=10?'#ffe36f':'#fffef3';
@@ -717,6 +804,22 @@
     c.restore();
   }
 
+  // Keep the collision path intact. A brief impact pause on a full target
+  // affects this marble only. Both rendering and scoring use this same clock.
+  const settle=48;
+  function timeAt(b,frame){
+    let at=frame*b.ms;
+    for(const f of b.stops)if(f<frame)at+=settle;
+    return at;
+  }
+  function frameAt(b,time){
+    for(const f of b.stops){
+      if(time<f*b.ms)break;
+      if(time<=f*b.ms+settle)return f;
+      time-=settle;
+    }
+    return Math.max(0,Math.min(b.path.frames,time/b.ms));
+  }
   function create(canvas){
     const c=canvas.getContext('2d');
     let field, batch, raf=0, dead=false;
@@ -747,11 +850,13 @@
     function paint(game,time){
       base();
       for(let i=0;i<2;i++){
-        const t=(time-(game?.fired[i]??-500))/175;
-        spring(c,i?340:20,t>=0&&t<1?Math.sin(t*PI)*(1-t)*1.6:0);
+        const age=time-(game?.fired[i]??-500),t=age/190;
+        railFlash(c,i,age/315);
+        spring(c,i?340:20,t>=0&&t<1?Math.sin(t*PI*2.2)*(1-t)**2*1.55:0);
       }
       for(let i=0;i<3;i++)candy(c,jellies[i],game?.touches[i],time,counts[i],game?.prizes[i]);
       if(!game){
+        for(let i=0;i<slots.length;i++)biscuit(c,i);
         for(const x of [20,340]){marble(c,x,240);spark(c,x-4,236,4,'white');}
       }
     }
@@ -763,12 +868,12 @@
         const awarded=b.awardAt.includes(contact);
         counts[id]=awarded?0:(counts[id]+1)%6;
         if(awarded){
-          game.prizes[id]=b.start+f*b.ms;
+          game.prizes[id]=b.start+timeAt(b,f);
           if(id===0)b.extra=true;
           if(id>b.power){b.power=id;b.powerFrame=f;}
           if(id===1||id===2)b.activeBoost=Math.max(b.activeBoost,id===2?10:5);
         }
-        try{game.onHit?.(id,b.index,awarded);}catch(error){console.error(error);}
+        try{game.onHit?.(id,b.index,awarded,counts[id]);}catch(error){console.error(error);}
       }
     }
     function land(game,b){
@@ -776,7 +881,7 @@
       advance(game,b,Infinity);
       if(b.landed)return;
       b.landed=true;
-      try{game.onLand?.(b.slot,b.index);}catch(error){console.error(error);}
+      try{game.onLand?.(b.slot,b.index,pocketPoints(b.slot,b.boost??b.activeBoost));}catch(error){console.error(error);}
     }
     function finish(){
       const game=batch;
@@ -801,7 +906,7 @@
           if(!flashes[b.slot]||b.end>flashes[b.slot].end)flashes[b.slot]=b;
           continue;
         }
-        const frame=(elapsed-b.start)/b.ms;
+        const frame=b.frame=frameAt(b,elapsed-b.start);
         if(!b.launched){
           b.launched=true;
           if(elapsed-b.start<105){
@@ -814,10 +919,13 @@
         const list=b.path.hits;
         while(b.impact<list.length&&list[b.impact].frame<=frame){
           const h=list[b.impact++];
-          if(h.jelly!=null)game.touches[h.jelly]={at:b.start+h.frame*b.ms,nx:h.nx,ny:h.ny};
-          else if(h.r>2&&(frame-h.frame)*b.ms<88&&elapsed-b.lastBounce>58){
+          const at=b.start+timeAt(b,h.frame);
+          if(h.jelly!=null){
+            if(!(game.touches[h.jelly]?.at>at))game.touches[h.jelly]={at,nx:h.nx,ny:h.ny};
+          }
+          else if(h.r>2&&elapsed-at<88&&elapsed-b.lastBounce>58){
             b.lastBounce=elapsed;
-            try{game.onBounce?.(b.index,h.intensity);}catch(error){console.error(error);}
+            try{game.onBounce?.(b.index,h.intensity,h.y,h.r>=4.5);}catch(error){console.error(error);}
             if(batch!==game)return;
           }
         }
@@ -829,10 +937,11 @@
       // Draw charged candies last to keep them visible during a group launch.
       for(const charged of [false,true])for(const b of game.drops){
         if(elapsed<b.start)break;
-        if(!b.landed&&(b.power>=0)===charged)drawBall(c,b,(elapsed-b.start)/(b.end-b.start));
+        if(!b.landed&&(b.power>=0)===charged)drawBall(c,b,elapsed-b.start);
       }
       flashes.forEach((b,i)=>{
-        if(b&&elapsed-b.end<460)landEffect(c,i,(elapsed-b.end)/460,b);
+        if(b&&elapsed-b.end<440)landEffect(c,i,(elapsed-b.end)/440,b);
+        else biscuit(c,i);
       });
       for(const label of scoreLabels(game.arrivals,elapsed))drawScore(c,label);
       if(elapsed>=game.duration)finish();
@@ -843,7 +952,7 @@
       if(dead)return Promise.resolve();
       finish();
       if(!requested.length)return Promise.resolve();
-      const interval=requested.length>18?205:requested.length>6?325:495;
+      const interval=requested.length>=5?184:225;
       let duration=0,previousStart=-Infinity;
       const lastHit=jellies.map(()=>-Infinity);
       const drops=requested.map((slot,index)=>{
@@ -853,22 +962,23 @@
         if(!Number.isInteger(choice)||choice<0||choice>=options.length)throw new RangeError('Invalid pinball path');
         side=1-choice%2;
         const path=simulate(options[choice]);
-        const flight=Math.min(2750,Math.max(1820,path.frames*1000/HZ));
+        const flight=Math.min(2110,Math.max(1360,path.frames*780/HZ));
         const ms=flight/path.frames;
-        // Keep each candy's first credited contact in launch order even
-        // when the next path is shorter than the current one.
-        let start=Math.max(index*interval,previousStart+130);
-        for(const {id,frame} of path.jellyHits){
-          start=Math.max(start,lastHit[id]+35-frame*ms);
-        }
-        for(const {id,frame} of path.jellyHits)lastHit[id]=start+frame*ms;
-        previousStart=start;
-        const end=start+flight;
-        duration=Math.max(duration,end+scoreTime);
-        // Older saved plays only identify the first contact with each target.
         const awardAt=event?.awardAt??(event?.awards||[]).map(id=>path.jellyHits.findIndex(h=>h.id===id));
-        return {slot,index,start,end,ms,path,boost:event?.boost,activeBoost:1,side:choice%2,awardAt,
-          power:-1,powerFrame:0,extra:false,impact:0,next:0,landed:false,launched:false,lastBounce:-Infinity};
+        const stops=path.jellyHits.filter((_,k)=>awardAt.includes(k)).map(h=>h.frame);
+        const b={slot,index,ms,path,boost:event?.boost,activeBoost:1,side:choice%2,awardAt,stops,
+          frame:0,power:-1,powerFrame:0,extra:false,impact:0,next:0,landed:false,launched:false,lastBounce:-Infinity};
+        // Keep first credited contacts in release order, including pauses on
+        // earlier targets. Catch up to the cadence after an unusually long arc.
+        let start=Math.max(index*interval,previousStart+140);
+        for(const {id,frame} of path.jellyHits){
+          start=Math.max(start,lastHit[id]+78-timeAt(b,frame));
+        }
+        for(const {id,frame} of path.jellyHits)lastHit[id]=start+timeAt(b,frame);
+        previousStart=b.start=start;
+        b.end=start+flight+stops.length*settle;
+        duration=Math.max(duration,b.end+scoreTime);
+        return b;
       });
       return new Promise(resolve=>{
         const arrivals=[...drops].sort((a,b)=>b.end-a.end||b.index-a.index);
