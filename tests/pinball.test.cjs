@@ -50,6 +50,32 @@ test('All 288 two-sided launches count each target once per ball in the browser 
   }
  }
 });
+test('Each pocket shows the recorded payout, including boosts but excluding extra balls',()=>{
+ const {test:{scoreLabels}}=inspectModule('pinball-board.js','scoreLabels');
+ for(const [slot,points] of [1,2,3,5,10,5,3,2,1].entries()){
+  for(const boost of [1,5,10]){
+   const drop={slot,end:120,boost,activeBoost:1,extra:true};
+   assert.equal(scoreLabels([drop],119).length,0);
+   const [label]=scoreLabels([drop],120);
+   assert.equal(label.value,points*boost);
+   assert.equal(label.x,36+36*slot);
+   assert.equal(scoreLabels([drop],1000).length,0);
+  }
+ }
+});
+test('Separate landings share a lane without replacing each other or hiding a neighbour',()=>{
+ const {test:{scoreLabels}}=inspectModule('pinball-board.js','scoreLabels');
+ const arrivals=[
+  {slot:4,end:400,boost:1},{slot:4,end:368,boost:5},
+  {slot:3,end:345,boost:10},{slot:8,end:340,activeBoost:1}
+ ];
+ const labels=scoreLabels(arrivals,470);
+ assert.deepEqual(Array.from(labels,l=>l.value),[10,50,50,1]);
+ assert.ok(labels[0].y-labels[1].y>=22);
+ assert.ok(labels[1].y-labels[2].y>=22);
+ assert.ok(labels[3].y>labels[1].y);
+ assert.equal(scoreLabels(arrivals,1140).length,1);
+});
 test('The preview and the board use the same nine pockets and server odds',()=>{
  const {payouts}=boardState();
  const src=read('admin-student-preview.js');

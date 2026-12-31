@@ -111,7 +111,6 @@
   ];
   const plans=[[[],[1,2,0],[2],[],[],[0],[],[0],[0],[1],[2],[0],[],[],[0],[0],[0],[],[],[2],[],[2],[],[1,0],[0],[0],[0,2],[],[0],[2],[0],[0]],[[0,2],[0,2],[0],[],[],[1,2],[0],[1,2],[],[1],[],[1],[],[1,2],[0],[1,2],[0],[1,2],[],[],[],[2,0],[],[0],[0],[0],[0,2],[1,2],[0],[2],[0],[1,2]],[[],[2],[],[],[0],[1],[],[1],[0],[1,2],[],[2],[0],[2],[0],[1],[0,2],[],[2],[],[0],[1,2],[],[1],[],[1,2],[0],[2],[],[1,2],[0,2],[2]],[[],[1,2,0],[0,2],[1,2,0],[0],[1],[0],[0],[],[1],[0],[2],[0],[1,2],[0],[1,2,0],[],[2],[0],[2],[0,2],[1,2],[2,1],[0],[],[2],[0,2],[2],[0,2],[2],[0],[]],[[0,2],[2],[1],[1],[],[1],[],[],[1,2],[1],[2,0],[1,2],[0],[],[],[1],[0],[0],[],[],[],[1,2,0],[0],[0],[],[1,2],[0,2],[1,2],[],[2,0],[0],[1]],[[0,2,1],[1],[0,2],[0,2,1],[0],[],[0,2],[1,2],[2],[1,2],[0,2,1],[],[0,2],[1,2],[0,2],[2],[2],[1],[0,2,1],[1,2],[2],[1],[0,2],[1],[2],[0],[0],[],[],[],[0,2],[]],[[0,1,2],[1,2],[1],[],[2],[],[0,2,1],[],[0],[],[],[1],[1],[0,2],[2],[1],[2,1],[],[0,2],[1],[2],[],[2,1],[1],[2],[1,2],[2,1],[],[0],[2],[],[]],[[0,1,2],[],[2],[1,2],[0,2],[1],[],[1,2],[0,2],[1,2],[0,2],[1],[],[],[2,0],[],[1],[],[0,2],[1],[],[1],[0,2],[],[2],[1],[],[],[2],[1],[0,2],[]],[[1],[],[0],[1],[0,2],[1],[0,2],[],[],[1],[],[1],[0],[1,2],[2],[],[1],[1],[0,1],[1],[0,2],[],[1],[1],[0,2,1],[1],[0,2],[1],[0,1],[],[],[1]]];
   const cocoa='#4a3431',cream='#fff6da',berry='#d54a40',honey='#ffc74e';
-  const ink={1:'#477597',2:'#257e78',3:'#6b65a3',5:'#bc4748',10:'#ffbe42'};
   const mix=(a,b,t)=>a+(b-a)*t;
   function gradient(g,colors){
     colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
@@ -357,29 +356,65 @@
     oval(c,x-.4,y-.65,r-.1,r-.8,'#f9ffff');
     circle(c,x-1.5,y-1.8,.9,'#fff');
   }
-  function slotLabel(c,i,flash=0){
-    const x=slots[i], value=payouts[i], color=ink[value];
-    c.save(); c.translate(x,0);
-    if(flash)c.translate(0,-3*Math.sin(flash*PI));
-    // Small wooden number keys, with a shallow painted bevel and one
-    // narrow strip of light along the worn top edge.
-    rect(c,-15.2,303,30.4,31,4.8,'#563e34',cocoa,1.5);
-    rect(c,-15,303,30,28,4.6,flash?'#ffe296':color,cocoa,1.4);
-    line(c,-10,305,10,305,'#fff9db83',1.6);
-    if(value===10){
-      c.save();
-      for(const sign of [-1,1]){
-        c.scale(sign,1);
-        path(c,'M0 303 Q5 294 10 297 Q14 303 0 303Z',berry,cocoa,1.2);
-        c.scale(sign,1);
+  // Piped icing: the rounded tips and uneven curves stay legible at phone size.
+  const icing={
+    1:'M-3.3 -3.1 L.7 -6 V6',
+    2:'M-4 -3.2 Q-3 -6.5 .6 -6 Q5 -5.5 3.4 -1.5 Q2.5 .6 -4.1 5.8 L4.3 5.8',
+    3:'M-3.8 -4.9 Q-.2 -7 2.4 -5.3 Q6 -2.3 -.6 -.2 C6.3 -.6 5.1 8.4 -3.9 5.2',
+    5:'M3.4 -5.8 L-3.1 -5.8 L-3.6 -.2 C5.2 -4.1 6.7 8.9 -3.7 5.1',
+    10:'M-9 -3.2 L-5.7 -6 V6 M1 -1 C1 -8.1 9 -8.3 9 -1 V1 C9 8 1 8.1 1 1 Z'
+  };
+  function biscuit(c,i,press=0){
+    const v=payouts[i], center=v===10;
+    const r=center?15.4:11.5+.56*v;
+    c.save();
+    c.translate(slots[i],316-(center?2:0)+press);
+    // Gingerbread edge and a raised centre. Only the two five-point
+    // biscuits and the centre star are dipped in cranberry icing.
+    const outline='#4e2926';
+    if(center){
+      const shape='M-3 -14 Q0 -20 3 -14 L7 -9 L14 -8 Q20 -7 16 -2 L11 4 L12 11 Q13 17 7 15 L0 12 L-7 15 Q-13 17 -12 11 L-11 4 L-16 -2 Q-20 -7 -14 -8 L-7 -9Z';
+      c.translate(0,2);path(c,shape,'#bb5a26',outline,1.8);
+      c.translate(0,-2);path(c,shape,'#ffbf42',outline,1.6);
+      path(c,'M-14 -5 L-5 -6.6 L0 -14 L5 -6.6 L13 -5',null,'#fff7b8',1.9);
+      oval(c,0,1,12,9.2,'#b32e37');
+      oval(c,0,-.4,11.5,8.6,'#e3493f');
+    }else{
+      circle(c,0,1.8,r,'#a85329',outline,1.65);
+      circle(c,0,0,r,'#ed9b43',outline,1.5);
+      circle(c,0,-.5,r-1.45,'#ffc76b');
+      circle(c,0,.35,r-2.7,v===5?'#c23c3b':'#bb612b');
+      for(let j=0;j<8;j++){
+        const a=(j+.5)*PI/4;
+        circle(c,(r-1.6)*Math.cos(a),(r-1.6)*Math.sin(a),v===5?.9:.65,
+          v===5?'#fff4cb':'#ae5d2a');
       }
-      circle(c,0,302,3,honey,cocoa,1);
-      c.restore();
+      path(c,'M-7 -7.2 Q-4 -10.1 -.5 -10.2',null,'#fff2c1',1.45);
     }
-    c.textAlign='center'; c.textBaseline='middle';
-    c.font='900 18px Arial,sans-serif';
-    c.fillStyle=value===10||flash?cocoa:'#fff9e9';c.fillText(value,0,318.5);
+    if(v<3)c.scale(.93,.93);
+    path(c,icing[v],null,v>=5?'#85242a':'#71381f',5.7);
+    path(c,icing[v],null,'#fffced',3.4);
     c.restore();
+  }
+
+  function pockets(c){
+    // The ice deepens into one continuous trough. Pegs run down to the
+    // bottom rail, leaving each lane open all the way to its biscuit.
+    rect(c,10,268,340,69,0,vertical(c,268,65,'#39788400','#37768686','#265568','#163b50'));
+    for(const x of slots){
+      oval(c,x,331,14,3.6,'#0c283f87');
+      line(c,x-10,333,x+9,333,'#79bace80',1.5);
+    }
+    for(const x of dividers){
+      rect(c,x-2.2,281,4.4,57,2.2,'#6fb7c6','#2f5669',1.2);
+      line(c,x-.65,284,x-.65,327,'#dcfffa',1.9);
+      circle(c,x,281,4.1,'#9bd5e5','#38627a',1.2);
+      oval(c,x-.3,280,3.45,2.65,'#f9ffff');
+    }
+    for(let i=0;i<slots.length;i++)biscuit(c,i);
+    // A drift of snow collects at the foot of the rack.
+    path(c,'M11 332 Q23 329 37 332 T60 332 Q70 330 85 333 Q109 330 127 332 T154 332 Q172 334 193 332 T234 332 Q254 334 278 332 T318 332 Q331 329 350 332 V339 H11Z','#c1e8e9','#315a6a',1);
+    path(c,'M12 332 Q23 329 37 332 T60 332 Q70 330 85 333 Q109 330 127 332 T154 332 Q172 334 193 332 T234 332 Q254 334 278 332 T318 332 Q331 329 348 332',null,'#fffef5',2.25);
   }
   function snowflake(c,x,y,r){
     c.save();c.translate(x,y);c.scale(r/10,r/10);
@@ -430,23 +465,7 @@
     }
     for(const k of kickers)kicker(c,k);
     for(const row of rows)for(const p of row)peg(c,p);
-    rect(c,8,304,344,36,3,'#9a5339',cocoa,2);
-    for(const x of dividers){
-      line(c,x,281,x,303,cocoa,5.9);
-      line(c,x,281,x,303,'#d5874d',3.8);
-      line(c,x-.6,281,x-.6,301,'#ffd07b',1.1);
-      oval(c,x,281,4,3.6,'#d4f2fd','#486273',1);
-      oval(c,x,280,3.3,2.5,'white');
-    }
-    for(let i=0;i<9;i++){
-      const x=slots[i];
-      if(i===4)star(c,x,283,7,honey,'#994d2f',1.2);
-      else{
-        line(c,x-4,283,x,286,ink[payouts[i]],2.4);
-        line(c,x,286,x+4,283,ink[payouts[i]],2.4);
-      }
-      slotLabel(c,i);
-    }
+    pockets(c);
     c.restore();
     for(const d of [-1,1]){
       c.save();if(d<0){c.translate(W,0);c.scale(-1,1);}
@@ -638,20 +657,63 @@
     c.restore();
     marble(c,x,y);
   }
+  const scoreTime=760;
   function landEffect(c,i,t,b){
-    const x=slots[i], y=287-14*t;
-    c.save();c.globalAlpha=Math.min(1,(1-t)*1.7);
-    slotLabel(c,i,1-t);
-    if(b.power>=0){
-      const p=sweets[b.power],size=1-t;
-      for(let n=0;n<7;n++){
-        const a=(n-3)*.43,dx=(11+17*t)*Math.sin(a),dy=(17+26*t)*Math.cos(a);
-        if(n%2===0)chip(c,x+dx,310-dy,5*size,b.power,a);
-        else glint(c,x+dx,310-dy,8*size,p);
-      }
-    }else{
-      star(c,x-13,y-7,5*(1-t),honey,'#ad5721',.8);spark(c,x+13,y-1,4*(1-t),'white');
+    const x=slots[i],p=b.power<0?null:sweets[b.power];
+    c.save();
+    c.globalAlpha=Math.min(1,(1-t)*1.55);
+    const light=p?.shine||'#fff2a2', rim=p?.trim||'#ffca44';
+    const beam=vertical(c,271,64,'#fff9d400',light,rim);
+    c.save();c.globalAlpha*=.84;
+    rect(c,x-15.4,271,30.8,61,3,beam);
+    c.restore();
+    // A short compression, then a spring back up as the score rises.
+    biscuit(c,i,3.5*Math.sin(2*PI*t)*(1-t)**2);
+    line(c,x-12,332,x+12,332,'#fffce2',2.7);
+    for(const sign of [-1,1]){
+      const dx=sign*(10+7*t);
+      spark(c,x+dx,310-25*t+(sign<0?5:-2),5.6*(1-t),'#fffef0');
+      if(p)chip(c,x+sign*(8+19*t),305-46*t+(sign<0?0:9),4.6*(1-t),b.power,t*4*sign);
     }
+    c.restore();
+  }
+
+  // A completed green target gives balls, never extra points. Prefer the
+  // recorded multiplier so a replay agrees with the server's award.
+  function pocketPoints(slot,boost=1){
+    return payouts[slot]*boost;
+  }
+  function scoreLabels(drops,elapsed){
+    const labels=[];
+    // Arrival order differs from launch order. Reserve the lowest position
+    // for the latest ball and lift older labels clear of overlapping text.
+    for(const b of drops){
+      const t=(elapsed-b.end)/scoreTime;
+      if(t<0||t>=1)continue;
+      const value=pocketPoints(b.slot,b.boost??b.activeBoost);
+      const x=slots[b.slot],half=value>=100?32:value>=10?24:16;
+      let y=296-25*(1-(1-t)**4)-11*t;
+      for(const prev of labels){
+        if(Math.abs(x-prev.x)<half+prev.half)y=Math.min(y,prev.y-23);
+      }
+      labels.push({x,y,half,t,value,power:b.power});
+    }
+    return labels;
+  }
+  function drawScore(c,{x,y,t,value,power}){
+    const boost=power===1||power===2;
+    const size=1+.14*Math.sin(PI*Math.min(1,t/.25));
+    const label='+'+value;
+    c.save();
+    c.translate(x,y);c.scale(size,size);
+    c.globalAlpha=Math.min(1,(1-t)*3.8);
+    c.textAlign='center';c.textBaseline='middle';
+    c.font='900 '+(boost||value>=10?21:18)+'px "Arial Black",Arial,sans-serif';
+    c.strokeStyle=boost?sweets[power].rim:'#193445';
+    c.lineWidth=4.5;c.strokeText(label,0,1);
+    c.lineWidth=3.8;c.strokeText(label,0,0);
+    c.fillStyle=boost||value>=10?'#ffe36f':'#fffef3';
+    c.fillText(label,0,0);
     c.restore();
   }
 
@@ -772,6 +834,7 @@
       flashes.forEach((b,i)=>{
         if(b&&elapsed-b.end<460)landEffect(c,i,(elapsed-b.end)/460,b);
       });
+      for(const label of scoreLabels(game.arrivals,elapsed))drawScore(c,label);
       if(elapsed>=game.duration)finish();
       else raf=requestAnimationFrame(tick);
     }
@@ -801,14 +864,15 @@
         for(const {id,frame} of path.jellyHits)lastHit[id]=start+frame*ms;
         previousStart=start;
         const end=start+flight;
-        duration=Math.max(duration,end+460);
+        duration=Math.max(duration,end+scoreTime);
         // Older saved plays only identify the first contact with each target.
         const awardAt=event?.awardAt??(event?.awards||[]).map(id=>path.jellyHits.findIndex(h=>h.id===id));
-        return {slot,index,start,end,ms,path,activeBoost:1,side:choice%2,awardAt,
+        return {slot,index,start,end,ms,path,boost:event?.boost,activeBoost:1,side:choice%2,awardAt,
           power:-1,powerFrame:0,extra:false,impact:0,next:0,landed:false,launched:false,lastBounce:-Infinity};
       });
       return new Promise(resolve=>{
-        batch={drops,onLand,onHit,onLaunch,onBounce,resolve,duration,fired:[],touches:[],prizes:[],start:performance.now()};
+        const arrivals=[...drops].sort((a,b)=>b.end-a.end||b.index-a.index);
+        batch={drops,arrivals,onLand,onHit,onLaunch,onBounce,resolve,duration,fired:[],touches:[],prizes:[],start:performance.now()};
         if(reducedMotion)finish();
         else raf=requestAnimationFrame(tick);
       });

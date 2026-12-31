@@ -139,7 +139,7 @@
     frame=document.createElement('iframe');
     frame.title='가상 학생 앱';
     frame.setAttribute('sandbox','allow-scripts allow-forms');
-    frame.src='/admin-student-preview?v=20261231plinko1';
+    frame.src='/admin-student-preview?v=20270101cookie1';
     host.append(frame);
     timer=setTimeout(()=>{status.textContent='화면을 불러오지 못했어요. 다시 시작을 눌러 주세요.';},15000);
   }
