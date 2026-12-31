@@ -61,3 +61,43 @@ test('Nonconsecutive section numbers and a perfect score are kept intact',()=>{
   assert.deepEqual(r.questions.map(q=>q.misses),[0,0,0,1]);
   assert.equal(r.rows[0].score,4);
 });
+
+test('Each answer follows its question number, while picks follow the original submission order',()=>{
+  const keys = [1,2,3,5].map((correct_answer,i)=>({question_no:numbers[i],correct_answer})).reverse();
+  const second = {...practice,answers:[1,2,3,4],wrong_detail:[{n:24,p:4,a:5}]};
+  const r=compare(group,task,students,[rank],set,numbers,[attempt,second],keys);
+  assert.deepEqual(r.questions.map(q=>q.answer),[1,2,3,5]);
+  assert.deepEqual(r.rows.map(s=>s.picks),[[1,4,3,2],[1,2,3,4]]);
+  assert.deepEqual(r.questions.filter(q=>q.misses>0).map(q=>[q.n,q.answer,...r.rows.map(s=>s.picks[q.i])]),
+    [[22,2,4,2],[24,5,2,4]]);
+  assert.equal(r.questions.some(q=>q.changed),false);
+});
+
+test('Corrected keys do not rewrite historical marks, missing answers and absent students stay distinct',()=>{
+  const row={...attempt,answers:[1,null,3,2],wrong_detail:[{n:24,p:2,a:4}]};
+  const keys=[2,3,3,5].map((correct_answer,i)=>({question_no:numbers[i],correct_answer}));
+  const r=compare(group,task,students,[rank],set,numbers,[row],keys);
+  assert.deepEqual(r.questions.map(q=>q.changed),[true,false,false,true]);
+  assert.deepEqual(r.rows[0].states,['correct','blank','correct','wrong']);
+  assert.deepEqual(r.rows[0].picks,[1,null,3,2]);
+  assert.equal(r.rows[1].source,'missing');
+  assert.equal(r.rows[1].picks,undefined);
+});
+
+test('Passage gaps, missing keys, and old wrong-answer details never shift picks to adjacent items',()=>{
+  const ns=[6,12,13,17];
+  const item={...attempt,study_scope:{question_nos:ns},wrong_questions:[12,17],
+    answers:null,wrong_detail:[{n:17,p:3,a:2},{n:12,p:4,a:1}]};
+  const keys=[{question_no:6,correct_answer:2},{question_no:12,correct_answer:1},{question_no:17,correct_answer:2}];
+  const r=compare(group,task,students,[rank],{...set,section:'section'},ns,[item],keys);
+  assert.deepEqual(r.questions.map(q=>q.answer),[2,1,null,2]);
+  assert.deepEqual(r.rows[0].picks,[null,4,null,3]);
+});
+
+test('Valid keys are shown even before submission and malformed choices are not printed',()=>{
+  const keys=[2,5,3,1].map((correct_answer,i)=>({question_no:numbers[i],correct_answer}));
+  keys.push({question_no:23,correct_answer:4});
+  const r=compare(group,task,students,[],{...set,choice_count:4},numbers,[],keys);
+  assert.deepEqual(r.questions.map(q=>q.answer),[2,null,null,1]);
+  assert.ok(r.rows.every(s=>s.source==='missing'));
+});

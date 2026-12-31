@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="keys-admin.css?v=20261212" />
   <link rel="stylesheet" href="learn-admin.css?v=20261228g" />
   <link rel="stylesheet" href="class-assign.css?v=20261228c" />
-  <link rel="stylesheet" href="admin-compare.css?v=20261231a" />
+  <link rel="stylesheet" href="admin-compare.css?v=20261231b" />
 </head>
 <body class="admin-page">
   <a class="admin-skip-link" href="#adminMain">본문으로 이동</a>
@@ -121,7 +121,7 @@
               <div id="compareSummary"></div>
               <div class="compare-toolbar">
                 <div id="compareFilters" role="group" aria-label="문항 필터"></div>
-                <div class="compare-legend"><span><b>○</b> 정답</span><span><b>×</b> 오답</span><span>— 기록 없음</span></div>
+                <div class="compare-legend"><span>학생이 고른 번호</span><span><b>○</b> 정답</span><span><b>×</b> 오답</span><span>— 기록 없음</span></div>
               </div>
               <div id="compareBody"></div>
               <p id="compareNote"></p>
@@ -703,7 +703,7 @@ Q: 다음 질문
   <script src="admin-nav.js?v=20261231a"></script>
   <script src="class-assign.js?v=20261229c"></script>
   <script src="learn-admin.js?v=20261231a"></script>
-  <script src="admin-compare.js?v=20261231a"></script>
+  <script src="admin-compare.js?v=20261231b"></script>
   <script>
     const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
     window.AdminCompare?.init(sb);

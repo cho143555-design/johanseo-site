@@ -10,6 +10,8 @@
     return validNumbers(ns, numbers.length) && ns.every((n,i) => n === numbers[i]);
   }
 
+  const choice = (value, count) => Number.isInteger(value) && value >= 1 && value <= count ? value : null;
+
   function matchesPractice(row, set, numbers) {
     const s = row.study_scope;
     return row.set_code == null && s?.intent === 'practice' && s.set_code == null && s.parent_id == null &&
@@ -37,10 +39,15 @@
     });
   }
 
-  function compare(group, task, students, ranked, set, numbers, attempts) {
+  function compare(group, task, students, ranked, set, numbers, attempts, keys = []) {
     if (task.class_id !== group.id || set.set_code !== task.set_code ||
         !set.question_count || !validNumbers(numbers, set.question_count)) throw new Error('invalid scope');
     const names = new Map(students.map(s => [s.id, s.name]));
+    const count = set.choice_count === 4 ? 4 : 5;
+    const keyByNumber = new Map();
+    for (const {question_no:n, correct_answer:answer} of keys) {
+      keyByNumber.set(n, keyByNumber.has(n) ? null : choice(answer,count));
+    }
     const targets = new Set(task.student_ids);
     const official = new Map(ranked.filter(r => r.class_id === group.id && r.set_code === task.set_code)
       .map(r => [r.student_id, r]));
@@ -58,17 +65,26 @@
       if (!result && !row) return {...base, source:'missing'};
       const states = row && marks(row, numbers);
       if (!states) return {...base, source:'unavailable', states:numbers.map(() => 'unknown')};
-      return {name:base.name, source:result ? 'official' : 'practice', states, score:row.score};
+      const details = new Map();
+      if (Array.isArray(row.wrong_detail)) {
+        for (const item of row.wrong_detail) if (item) details.set(item.n,item);
+      }
+      const picks = numbers.map((n,i) => choice(row.answers ? row.answers[i] : details.get(n)?.p,count));
+      const gradedKeys = numbers.map((n,i) => states[i] === 'correct' ? picks[i] : choice(details.get(n)?.a,count));
+      return {name:base.name, source:result ? 'official' : 'practice', states, score:row.score, picks, gradedKeys};
     });
-    const questions = numbers.map((n,i) => ({
-      n, i, misses:rows.filter(r => r.states[i] === 'wrong' || r.states[i] === 'blank').length
-    }));
+    const questions = numbers.map((n,i) => {
+      const answer = keyByNumber.get(n) ?? null;
+      const changed = answer != null && rows.some(r => (r.gradedKeys?.[i] != null && r.gradedKeys[i] !== answer) ||
+        (r.states[i] === 'wrong' && r.picks[i] === answer));
+      return {n, i, answer, changed, misses:rows.filter(r => r.states[i] === 'wrong' || r.states[i] === 'blank').length};
+    });
     return {rows, questions};
   }
 
   async function loadReport(client, data, group, task) {
     const {data:set, error} = await client.from('problem_sets')
-      .select('set_code,material,chapter,section,start_no,question_count,created_at')
+      .select('set_code,material,chapter,section,start_no,question_count,choice_count,created_at')
       .eq('set_code', task.set_code).single();
     if (error || !set) throw new Error('missing assignment');
     const read = window.AdminStudyModel.readAll;
@@ -76,7 +92,7 @@
     const assigned = group.student_ids.filter(id => task.student_ids.includes(id));
     const submitted = new Set(ranked.map(r => r.student_id));
     const batches = [];
-    const fields = 'student_id,set_code,created_at,total,score,wrong_questions,answers,study_scope';
+    const fields = 'student_id,set_code,created_at,total,score,wrong_questions,wrong_detail,answers,study_scope';
     for (const practice of [false,true]) {
       if (practice && (!set.chapter || !set.material || !(set.start_no || set.section))) continue;
       const ids = assigned.filter(id => practice ? !submitted.has(id) : submitted.has(id));
@@ -93,12 +109,21 @@
         }));
       }
     }
-    const numberList = set.section
-      ? read(() => client.from('answer_bank').select('question_no',{count:'exact'}).eq('material',set.material)
-        .eq('chapter',set.chapter).eq('section',set.section).order('question_no')).then(rows => rows.map(r => r.question_no))
-      : consecutive(set.start_no ?? 1, set.question_count);
-    const [numbers, ...attempts] = await Promise.all([numberList, ...batches]);
-    return compare(group, task, data.students, ranked, set, numbers, attempts.flat());
+    // Mirror grading: passage sets can have gaps, range tasks use book numbers,
+    // and teacher-authored assignments have a key specific to the set code.
+    const keyRequest = read(() => {
+      const fields = 'question_no,correct_answer';
+      if (!set.section && !(set.chapter && set.start_no)) {
+        return client.from('answer_keys').select(fields,{count:'exact'}).eq('set_code',set.set_code).order('question_no');
+      }
+      const q = client.from('answer_bank').select(fields,{count:'exact'})
+        .eq('material',set.material).eq('chapter',set.chapter);
+      return (set.section ? q.eq('section',set.section) : q.is('section',null)
+        .gte('question_no',set.start_no).lte('question_no',set.start_no + set.question_count - 1)).order('question_no');
+    });
+    const [keys, ...attempts] = await Promise.all([keyRequest, ...batches]);
+    const numbers = set.section ? keys.map(k => k.question_no) : consecutive(set.start_no ?? 1, set.question_count);
+    return compare(group, task, data.students, ranked, set, numbers, attempts.flat(), keys);
   }
 
   const sources = {official:'과제 제출', practice:'개인 연습', missing:'미제출', other:'미배정', unavailable:'확인 필요'};
@@ -137,16 +162,26 @@
       for (let i=0; i<questions.length; i+=columns) {
         const block = questions.slice(i,i+columns);
         const headings = block.map(q => `<th scope="col">${q.n}</th>`).join('');
+        const answers = block.map(q => {
+          const title = q.n + '번 정답 ' + (q.answer ?? '확인 필요') + (q.changed ? ' · 채점 기록과 다름' : '');
+          return `<td title="${title}" aria-label="${title}">${q.answer ?? '?'}${q.changed?'<sup>*</sup>':''}</td>`;
+        }).join('');
         const rows = result.rows.map(r => {
           const cells = block.map(q => {
             const state = r.states[q.i], [symbol, text] = symbols[state];
-            const title = escape(r.name + ' · ' + q.n + '번 ' + (state === 'none' ? sources[r.source] : text));
-            return `<td data-state="${state}" title="${title}" aria-label="${title}">${symbol}</td>`;
+            const pick = r.picks?.[q.i];
+            const graded = state === 'correct' || state === 'wrong';
+            const label = state === 'none' ? sources[r.source] : text;
+            const title = escape(`${r.name} · ${q.n}번 · ${label}` + (graded ? ` · 선택 ${pick ?? '확인 필요'}` : '') +
+              (q.answer ? ` · 정답 ${q.answer}` : ''));
+            const cell = graded ? `<span class="compare-pick">${pick ?? '?'}</span><span class="compare-mark">${symbol}</span>` : symbol;
+            return `<td data-state="${state}" title="${title}" aria-label="${title}">${cell}</td>`;
           }).join('');
           return `<tr><th scope="row">${escape(r.name)}</th>${cells}</tr>`;
         }).join('');
         tables.push(`<table style="--share:${block.length / columns}" aria-label="${block[0].n}번부터 ${block.at(-1).n}번까지">
-          <thead><tr><th scope="col">문항</th>${headings}</tr></thead><tbody>${rows}</tbody></table>`);
+          <thead><tr><th scope="col">문항</th>${headings}</tr></thead>
+          <tbody><tr class="compare-key"><th scope="row">정답</th>${answers}</tr>${rows}</tbody></table>`);
       }
       body.innerHTML = tables.join('') || `<p>${filter==='common'?'두 명 이상이 틀린 문항이 없습니다.':'오답이 없습니다.'}</p>`;
     }
@@ -159,7 +194,9 @@
       if (rows.some(r=>r.source==='official')) notes.push('과제는 반 등수에 반영된 첫 전체 제출 기준입니다.');
       if (rows.some(r=>r.source==='practice')) notes.push('개인 연습은 과제 배정 후 같은 범위를 처음 푼 기록으로, 과제 제출과 등수에 반영되지 않습니다.');
       if (rows.some(r=>r.states.includes('blank'))) notes.push('△ 미응답은 오답에 포함됩니다.');
-      if (rows.some(r=>r.states.includes('unknown'))) notes.push('? 채점 기록을 확인할 수 없는 문항입니다.');
+      if (questions.some(q=>q.changed)) notes.push('* 현재 정답과 채점 기록이 다릅니다. ○·×는 저장된 채점 결과입니다.');
+      if (questions.some(q=>!q.answer) || rows.some(r=>r.states.some((s,i)=>s==='unknown' ||
+        ((s==='wrong'||s==='correct') && !r.picks[i])))) notes.push('? 표시된 답은 확인할 수 없습니다.');
       note.textContent = notes.join(' ');
       filter = 'all';
       filters.innerHTML = Object.entries(labels).map(([k,label]) => {
