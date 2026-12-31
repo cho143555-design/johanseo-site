@@ -247,7 +247,7 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 }
 /* Seasonal entry, kept to the same footprint as the original student shortcut. */
 .pin-entry,.pin-earned{
- background:linear-gradient(90deg,#251d51 1%,#292051d4 42%,#2a1842ab 78%),url("/winter-village.svg") 52% 28% / 100% auto;
+ background:linear-gradient(90deg,#251d51 1%,#28205bd9 36%,#241a42a6 68%,#241a40ce),linear-gradient(to left,transparent 338px,#251d51 482px),url("/winter-village.svg") right 29% / 486px 304px no-repeat,#251d51;
  box-shadow:0 2px 0 #4d3145
 }
 .pin-entry .pin-orb{width:23px;height:23px}
