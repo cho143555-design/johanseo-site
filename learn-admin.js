@@ -138,6 +138,7 @@
     };
     const showSet = (h,connected) => `<div class="la-set"><div class="la-row"><div class="la-wide"><strong>${esc(h.title)}</strong>
       <small>${h.student_ids.filter(id=>c.student_ids.includes(id)).map(id=>esc(studentName(id))).join(' · ')}</small></div>
+      ${connected?`<a href="#admin-compare" data-compare-set="${esc(h.set_code)}">문항별 비교</a>`:''}
       ${command(connected?'unlink':'link',connected?'연결 해제':'반에 연결',h.set_code,connected?'':'la-main')}</div>
       ${connected?board(h):''}</div>`;
     return `<div class="la-box">

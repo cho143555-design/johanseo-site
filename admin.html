@@ -41,6 +41,7 @@
   <link rel="stylesheet" href="keys-admin.css?v=20261212" />
   <link rel="stylesheet" href="learn-admin.css?v=20261228g" />
   <link rel="stylesheet" href="class-assign.css?v=20261228c" />
+  <link rel="stylesheet" href="admin-compare.css?v=20261231a" />
 </head>
 <body class="admin-page">
   <a class="admin-skip-link" href="#adminMain">본문으로 이동</a>
@@ -105,6 +106,27 @@
             <p id="studyStatus" class="study-status" role="status" aria-live="polite">학생을 선택하면 기간별 학습 기록을 볼 수 있어요.</p>
             <div id="studyResults"></div>
           </div>
+
+          <section class="admin-tool-group" id="admin-compare" aria-labelledby="compareTitle" hidden>
+            <div class="compare-heading">
+              <h2 id="compareTitle">반별 과제 비교</h2>
+              <button type="button" class="admin-action" id="compareReload">새로고침</button>
+            </div>
+            <div class="compare-selects">
+              <label>수업 반<select id="compareClass" disabled></select></label>
+              <label>과제<select id="compareTask" disabled></select></label>
+            </div>
+            <p id="compareStatus" role="status"></p>
+            <div id="compareReport" hidden>
+              <div id="compareSummary"></div>
+              <div class="compare-toolbar">
+                <div id="compareFilters" role="group" aria-label="문항 필터"></div>
+                <div class="compare-legend"><span><b>○</b> 정답</span><span><b>×</b> 오답</span><span>— 기록 없음</span></div>
+              </div>
+              <div id="compareBody"></div>
+              <p id="compareNote"></p>
+            </div>
+          </section>
 
           <section class="admin-tool-group" id="admin-learn" aria-labelledby="learnAdminTitle" hidden>
             <div class="la-top">
@@ -678,11 +700,13 @@ Q: 다음 질문
   <script src="keys-admin.js?v=20261212"></script>
   <script src="admin-study-model.js?v=20261212"></script>
   <script src="admin-study.js?v=20261229c"></script>
-  <script src="admin-nav.js?v=20261229goal1"></script>
+  <script src="admin-nav.js?v=20261231a"></script>
   <script src="class-assign.js?v=20261229c"></script>
-  <script src="learn-admin.js?v=20261228g"></script>
+  <script src="learn-admin.js?v=20261231a"></script>
+  <script src="admin-compare.js?v=20261231a"></script>
   <script>
     const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+    window.AdminCompare?.init(sb);
     const $ = (id) => document.getElementById(id);
     const CH_ORDER = ['현대시','고전시가','갈래복합·수필','현대소설','고전산문','극','인문·독서','인문·예술','사회','과학','기술','과학·기술','주제 통합','예술','복합 지문','독서론','미니모의고사 1회','미니모의고사 2회','고전 시가','현대 소설','고전 산문','갈래 복합'];
     const chCmp = (a,b) => {
