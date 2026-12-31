@@ -48,26 +48,8 @@ small,.small{font-size:14px;color:var(--muted);font-weight:500}
 #nav a{min-width:76px;padding:11px 15px;justify-content:center;font-size:16px;font-weight:650;gap:7px;color:var(--muted);border-radius:13px;white-space:nowrap}
 #nav [aria-current]{color:var(--blue);background:var(--ice);font-weight:750}
 #nav .icon{width:20px;height:20px}
-.login{display:grid;grid-template-columns:1.06fr 1fr;max-width:980px;margin:clamp(0px,8vh,100px) auto 0;background:white;border-radius:34px;overflow:hidden;box-shadow:0 24px 90px #3050880c,0 1px 3px #18336206;border:1px solid var(--line)}
+.login{max-width:480px;margin:clamp(0px,8vh,100px) auto 0;background:white;border-radius:34px;overflow:hidden;box-shadow:0 24px 90px #3050880c,0 1px 3px #18336206;border:1px solid var(--line)}
 .scenic{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#e9f4ff,#c3defc);color:#122951}
-.welcome{
- position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);
- align-content:center;align-items:center;gap:12px;min-width:0;padding:10% 10% 8%;
- background:linear-gradient(135deg,#eaf3ff,#d4e6ff);color:#142449
-}
-.welcome::before{
- content:"";position:absolute;inset:0;z-index:-1;
- background-image:linear-gradient(#3764b310 1px,transparent 1px),linear-gradient(90deg,#3764b310 1px,transparent 1px);
- background-size:26px 26px;mask-image:linear-gradient(135deg,transparent 17%,black)
-}
-.welcome-copy p{color:#2956bc;font-size:clamp(19px,2.15vw,24px);font-weight:750;letter-spacing:-.026em;line-height:1.25}
-.welcome-copy h2{font-size:clamp(38px,4.85vw,54px);font-weight:850;letter-spacing:-.06em;line-height:1.2;margin-top:.18em}
-.welcome-copy span{position:relative;display:inline-block}
-.welcome-copy span::after{
- content:"";position:absolute;left:-2%;right:-4%;bottom:-.13em;height:.15em;
- border-top:.07em solid #5282e8;border-radius:50%;transform:rotate(-2deg)
-}
-.welcome img{display:block;justify-self:center;width:74%;height:auto}
 .land{position:absolute;width:100%;height:100%;inset:0;z-index:-2}
 .portrait{position:absolute;right:2.5%;bottom:0;height:97%;width:42%;object-fit:contain;object-position:center bottom;z-index:-1}
 .signin{padding:clamp(28px,4vw,56px);align-self:center}
@@ -183,8 +165,11 @@ figcaption span:nth-child(2):before{border-top:2px dashed #97a7bd}
 .album button{font-size:14px;font-weight:700;color:var(--muted)}
 .album span{display:block;position:relative;aspect-ratio:1;border-radius:20px;background:linear-gradient(150deg,#f7faff,#e8effa);margin-bottom:7px}
 .album .portrait,.medallion .portrait{position:static;width:100%;height:100%;object-fit:contain;padding:5%;display:block}
-.album button:last-child span{background:linear-gradient(145deg,#edfaff,#cde6ff);box-shadow:inset 0 0 0 1px #9dc8f5}
-.album .future:not(:last-child) .portrait{filter:saturate(.78);opacity:.74}
+.album button:last-child:not(.future) span{background:linear-gradient(145deg,#edfaff,#cde6ff);box-shadow:inset 0 0 0 1px #9dc8f5}
+.mystery{display:grid;place-items:center;color:#637da6;font-weight:800;line-height:1}
+.album .future span{container-type:inline-size}
+.album .mystery{height:100%;font-size:clamp(22px,5vw,54px);font-size:48cqi}
+.exhibit .mystery{height:clamp(124px,32dvh,270px);font-size:clamp(68px,18dvh,144px);margin-bottom:16px}
 .album .active{color:var(--blue)}
 .album .active span{background:#d6e8ff;outline:2px solid #3267d5;outline-offset:2px}
 .album .icon{position:absolute;bottom:-2px;right:-2px;padding:3%;width:23%;height:23%;min-width:14px;min-height:14px;color:#455c84;background:white;border-radius:50%;box-shadow:0 1px 4px #1c3e6824;stroke-width:2.4}
@@ -281,12 +266,7 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:780px){
  :root{--gap:16px;--r:21px}
  .shell{max-width:580px}
- .login{grid-template-columns:1fr;border-radius:24px;margin:0 auto;max-width:480px}
- .welcome{grid-template-columns:minmax(0,1fr) 47%;gap:1%;padding:4% 3.5% 5% 6%}
- .welcome::before{background-size:19px 19px}
- .welcome img{width:86%}
- .welcome-copy p{font-size:clamp(13px,4.15vw,22px)}
- .welcome-copy h2{font-size:clamp(19px,6.65vw,35px);margin-top:.22em}
+ .login{border-radius:24px;margin:0 auto}
  .signin{padding:23px clamp(20px,6vw,33px) 26px}
  .signin h1{font-size:22px}
  #studentSession{margin-top:20px!important}
@@ -588,8 +568,6 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
  .ox-choice .tag{padding:5px 7px}
 }
 
-.signin .practice-entry{margin-top:16px;font-size:15px;gap:6px;border-radius:14px;padding-inline:10px}
-.signin .practice-entry:hover{background:#deebff}
 .bar .practice-login{padding-inline:16px;border-radius:12px;background:var(--ice);white-space:nowrap}
 .practice-hint{color:var(--muted);font-size:14px;line-height:1.6;margin:12px 0 20px;text-align:center;word-break:keep-all}
 .practice-summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:16px;margin-bottom:12px}
@@ -704,7 +682,7 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
 .home-grid .panel-title{margin-bottom:6px}
 .work-meta,.work-clear,.pin-help{font-size:14px;color:var(--muted);line-height:1.6}
 .work-meta{margin:6px 0 10px}
-.work-clear,.work-foot,.result-links,.study-links,.study-links a,.pin-help,.answer-entry{display:flex;align-items:center}
+.work-clear,.work-foot,.result-links,.study-links,.study-links a,.answer-entry{display:flex;align-items:center}
 .work-clear{gap:7px;padding:13px 0;color:var(--green)}
 .work-foot,.result-links{justify-content:space-between;gap:5px 12px;flex-wrap:wrap}
 .result-links{margin-top:14px;padding-top:9px;border-top:1px solid var(--line)}
@@ -719,10 +697,7 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
 .study-links a{flex:1;justify-content:center;gap:7px;font-size:15px;background:#eff4fc;color:#244979;min-height:52px;border-radius:13px;font-weight:700}
 .study-links .icon{width:19px;height:19px}
 .study-links a:hover{background:#deebff}
-.signin .study-links{margin-top:8px}
-.signin .study-links a{min-height:46px}
-.pin-help{justify-content:center;margin-top:6px;min-height:44px;font-size:13px}
-.pin-help:hover{text-decoration:underline}
+.pin-help{text-align:center;text-wrap:balance;margin-top:18px;font-size:13px}
 .review-panel .btn,.narrow .panel>.btn.soft.full{margin-top:14px}
 .answer-entry{gap:6px 12px;font-size:15px;min-height:52px;padding:0 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .answer-entry strong{min-width:3.3em}

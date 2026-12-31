@@ -124,19 +124,38 @@ test('A late dashboard response cannot replace the next student’s view',async(
  assert.match(a.html(),/비유와 감각적 심상/);
  assert.doesNotMatch(a.html(),/이전 계정의 기록/);
 });
-test('Ten unique album images, previewing locked levels never awards them',async()=>{
+test('Login only offers sign-in and plain confirmation number help',()=>{
+ const html=readFileSync(join(__dirname,'../app.html'),'utf8');
+ const login=html.match(/<section class="login"[^>]*>([\s\S]*?)<\/section>/)[1];
+ assert.match(login,/id="studentSession"/);
+ assert.match(login,/<p class="pin-help">확인 번호를 모른다면 선생님께 문의해주세요\.<\/p>/);
+ assert.doesNotMatch(login,/<a\b|#literature|#idiom|#sound/);
+});
+test('Album and stage details hide locked images and names until unlocked',async()=>{
  const a=await app('#me');
  assert.equal(a.html().match(/data-click="stage"/g).length,10);
  const names=['1','2','3','4','5','official','6','pearl','hatchling','embrace'];
  for(let j=1;j<=10;j++){
   const asset='scholar-'+names[j-1]+'.webp';
   assert.ok(existsSync(join(__dirname,'../brand',asset)));
-  assert.ok(a.html().includes('/brand/'+asset));
+  assert.equal(a.html().includes('/brand/'+asset),j<=4);
   a.click('stage',String(j));
-  assert.ok(a.dialog().includes('/brand/'+asset));
+  assert.equal(a.dialog().includes('/brand/'+asset),j<=4);
+  if(j>4){
+   assert.doesNotMatch(a.dialog(),/<img|청룡|갓을 쓴/);
+   assert.match(a.dialog(),/>\?<\/b>/);
+   assert.ok(a.dialog().includes('누적 '+(j-1)*5+'P'));
+  }
  }
  assert.doesNotMatch(a.html(),/\[object Object\]|baekho-|undefined/);
- assert.match(a.dialog(),/청룡과 백호/);
+ assert.doesNotMatch(a.html(),/청룡|갓을 쓴|미리보기/);
+ assert.equal(a.html().match(/class="mystery"/g).length,6);
+ const api=literatureAPI();
+ const max=await app('#me',async()=>({...await api('dashboard'),level:10,xp:45}));
+ assert.doesNotMatch(max.html(),/class="mystery"/);
+ for(const name of names)assert.ok(max.html().includes('/brand/scholar-'+name+'.webp'));
+ max.click('stage','10');
+ assert.match(max.dialog(),/청룡과 백호/);
  assert.match(a.html(),/4 \/ 10/);
  await a.jump('#shop');
  assert.match(a.html(),/다음 선물은 Lv. 5/);

@@ -306,6 +306,7 @@ function openQuick(){
  }
  cleanupStudy=window.QuickStudy.mount(content,{kind,signed:!!user,call:studyCall});
 }
+const mystery='<b class="mystery" aria-hidden="true">?</b>';
 function me(){
  const n=lv();
  return `<div class="narrow"><div class="hero scenic">${land}${person(n,true)}<span class="level">${icon('star')} Lv. ${n}</span><h1>${esc(user.name)} 학생</h1>
@@ -313,8 +314,9 @@ function me(){
  <section class="panel level-link">${progress()}${giftLink()}${literatureLink()}</section>
  <section class="panel collection">${panelTitle('백호 성장 앨범','<span class="tag">'+n+' / '+stages.length+'</span>')}
  <div class="album">${stages.map(({name},j)=>{
-  const k=j+1;
-  return `<button type="button" data-click="stage" data-id="${k}" class="${k===n?'active':k>n?'future':''}" aria-label="Lv. ${k} ${name} ${k===n?'현재 레벨':k>n?'미리보기':'달성'}"><span>${person(k)}${k>n?icon('lock'):''}</span>Lv. ${k}</button>`;
+  const k=j+1,locked=k>n;
+  const label=locked?'잠김':name+(k===n?' 현재 레벨':' 달성');
+  return `<button type="button" data-click="stage" data-id="${k}" class="${k===n?'active':locked?'future':''}" aria-label="Lv. ${k} ${label}"><span>${locked?mystery+icon('lock'):person(k)}</span>Lv. ${k}</button>`;
  }).join('')}</div></section>
  <section class="panel links"><a href="#history" class="row"><span class="line">${icon('test')} 제출 기록</span>${icon('next')}</a>
  <button class="row" data-click="logout"><span class="line">${icon('leave')} 로그아웃</span>${icon('next')}</button>
@@ -322,10 +324,12 @@ function me(){
 }
 function showStage(k,unlocked=false){
  if(!Number.isInteger(k)||k<1||k>stages.length)return;
- const n=lv(),preview=k>n;
- const label=unlocked?'레벨 업!':preview?'미리보기':k===n?'현재 레벨':'달성한 레벨';
- const art=`<div class="exhibit ${k===stages.length?'final':''}">${person(k)}<strong>Lv. ${k}</strong><h3>${stages[k-1].name}</h3>
- <p>${unlocked?'수업 시간에 선생님께 선물을 받으세요.':preview?'누적 '+data.thresholds[k-1]+'P에 만나요.':k===stages.length?'최고 레벨을 달성했어요.':label}</p></div>`;
+ const n=lv(),locked=k>n;
+ const label=unlocked?'레벨 업!':k===n?'현재 레벨':'달성한 레벨';
+ const art=locked?
+ `<div class="exhibit">${mystery}<strong>Lv. ${k}</strong><h3>잠김</h3><p>누적 ${data.thresholds[k-1]}P에 만나요.</p></div>`:
+ `<div class="exhibit ${k===stages.length?'final':''}">${person(k)}<strong>Lv. ${k}</strong><h3>${stages[k-1].name}</h3>
+ <p>${unlocked?'수업 시간에 선생님께 선물을 받으세요.':k===stages.length?'최고 레벨을 달성했어요.':label}</p></div>`;
  const nav=unlocked?`<div class="line buttons"><a class="btn soft" href="#gifts">선물 보기</a><button class="btn" data-click="close">결과 확인</button></div>`:
  `<div class="row stage-nav"><button class="i-btn" aria-label="이전 레벨" data-click="stage" data-id="${k-1}" ${k===1?'disabled':''}>${icon('back')}</button><small>${k} / ${stages.length}</small><button class="i-btn" aria-label="다음 레벨" data-click="stage" data-id="${k+1}" ${k===stages.length?'disabled':''}>${icon('next')}</button></div>`;
  message(unlocked?label:'백호 성장 앨범',art,nav);
