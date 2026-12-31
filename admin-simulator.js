@@ -16,7 +16,7 @@
     bookmarks: ['문학 북마크', [2,floors[1],3,5,0], '저장한 문제를 열어 다시 풀어 보세요.'],
     gifts: ['선물과 앨범', [3,floors[2],3,5,0], '선물 기록과 나 탭의 백호 성장 앨범을 확인하세요.'],
     max: ['최고 레벨', [10,floors[9],50,0,5], '모든 백호를 모은 뒤의 성장 앨범을 확인하세요.'],
-    pinball: ['핀볼 100개', [2,floors[1],3,5,100], '한 개씩 발사하거나 최대 10개를 한 번에 사용하세요.'],
+    pinball: ['플링코', [2,floors[1],3,5,100], '공 100개로 시작해요.'],
     quick: ['개념 연습', [1,0,0,0,0], '문제를 풀고 정답과 해설을 확인하세요.'],
     home: ['학생 홈', [1,0,0,0,0], '학생 홈에서 각 메뉴를 직접 열어 보세요.']
   };
@@ -139,7 +139,7 @@
     frame=document.createElement('iframe');
     frame.title='가상 학생 앱';
     frame.setAttribute('sandbox','allow-scripts allow-forms');
-    frame.src='/admin-student-preview?v=20261231spark1';
+    frame.src='/admin-student-preview?v=20261231plinko1';
     host.append(frame);
     timer=setTimeout(()=>{status.textContent='화면을 불러오지 못했어요. 다시 시작을 눌러 주세요.';},15000);
   }

@@ -34,7 +34,7 @@ test('Preview has opaque origin, no outbound API, no student credentials',()=>{
 });
 test('Circular bonus showcase applies the multiplier to its own ball and never re-awards a request',async()=>{
  const {call,hash}=start({mode:'jelly',level:2,submitted:3,xp:600,balls:12});
- assert.equal(hash,'#pinball');
+ assert.equal(hash,'#plinko');
  let xp=600;
  for(let i=0;i<4;i++){
   const request={count:1,request_id:'play'+i};

@@ -110,8 +110,8 @@
     [7164,4905,11834,12915,15598,7861,688,16335,12622,11299,4786,2131,5752,8651,8698,11343,14782,11957,7634,3873,15986,1425,13072,7315,10524,1213,12592,8589,8502,8599,3714,10675]
   ];
   const plans=[[[],[1,2,0],[2],[],[],[0],[],[0],[0],[1],[2],[0],[],[],[0],[0],[0],[],[],[2],[],[2],[],[1,0],[0],[0],[0,2],[],[0],[2],[0],[0]],[[0,2],[0,2],[0],[],[],[1,2],[0],[1,2],[],[1],[],[1],[],[1,2],[0],[1,2],[0],[1,2],[],[],[],[2,0],[],[0],[0],[0],[0,2],[1,2],[0],[2],[0],[1,2]],[[],[2],[],[],[0],[1],[],[1],[0],[1,2],[],[2],[0],[2],[0],[1],[0,2],[],[2],[],[0],[1,2],[],[1],[],[1,2],[0],[2],[],[1,2],[0,2],[2]],[[],[1,2,0],[0,2],[1,2,0],[0],[1],[0],[0],[],[1],[0],[2],[0],[1,2],[0],[1,2,0],[],[2],[0],[2],[0,2],[1,2],[2,1],[0],[],[2],[0,2],[2],[0,2],[2],[0],[]],[[0,2],[2],[1],[1],[],[1],[],[],[1,2],[1],[2,0],[1,2],[0],[],[],[1],[0],[0],[],[],[],[1,2,0],[0],[0],[],[1,2],[0,2],[1,2],[],[2,0],[0],[1]],[[0,2,1],[1],[0,2],[0,2,1],[0],[],[0,2],[1,2],[2],[1,2],[0,2,1],[],[0,2],[1,2],[0,2],[2],[2],[1],[0,2,1],[1,2],[2],[1],[0,2],[1],[2],[0],[0],[],[],[],[0,2],[]],[[0,1,2],[1,2],[1],[],[2],[],[0,2,1],[],[0],[],[],[1],[1],[0,2],[2],[1],[2,1],[],[0,2],[1],[2],[],[2,1],[1],[2],[1,2],[2,1],[],[0],[2],[],[]],[[0,1,2],[],[2],[1,2],[0,2],[1],[],[1,2],[0,2],[1,2],[0,2],[1],[],[],[2,0],[],[1],[],[0,2],[1],[],[1],[0,2],[],[2],[1],[],[],[2],[1],[0,2],[]],[[1],[],[0],[1],[0,2],[1],[0,2],[],[],[1],[],[1],[0],[1,2],[2],[],[1],[1],[0,1],[1],[0,2],[],[1],[1],[0,2,1],[1],[0,2],[1],[0,1],[],[],[1]]];
-  const cocoa='#512e2a',cream='#fff6d8',berry='#ed4b45',fir='#16755d',honey='#ffc644';
-  const ink={1:'#499fd0',2:'#3bae84',3:'#8975cf',5:'#ee555b',10:'#ffba28'};
+  const cocoa='#4a3431',cream='#fff6da',berry='#d54a40',honey='#ffc74e';
+  const ink={1:'#477597',2:'#257e78',3:'#6b65a3',5:'#bc4748',10:'#ffbe42'};
   const mix=(a,b,t)=>a+(b-a)*t;
   function gradient(g,colors){
     colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
@@ -180,17 +180,17 @@
       c.strokeStyle=color;c.lineWidth=width;c.stroke();
     }
     tube(20,29,'#3762783e');
-    tube(20,27,cocoa);tube(20,24,'#b97144');tube(20,20,'#10413c');tube(20,13,'#23665d');
-    tube(20,9,'#297668');tube(15.2,.9,'#81bf9680');
+    tube(20,27,cocoa);tube(20,24,'#b87c57');tube(20,20,'#194c48');tube(20,13,'#286b61');
+    tube(15.2,.9,'#81bf9680');
     for(const x of [9.5,30.5]){
       tube(x,6,cocoa);tube(x,4.4,'#fff2d6');
       c.save();c.lineCap='butt';c.setLineDash([5,7]);tube(x,4.4,berry);c.restore();
       tube(x-.85,.8,'#ffffff94');
     }
-    for(let i=0;i<3;i++)for(let j=0;j<3;j++){
-      const y=100+i*54+j*7;
+    for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+      const y=125+i*91+j*7;
       c.beginPath();c.moveTo(16,y);c.lineTo(20,y-3);c.lineTo(24,y);
-      c.lineWidth=2.2;c.strokeStyle=['#fff8c2','#ffd962','#79b68a'][j];c.stroke();
+      c.lineWidth=2.2;c.strokeStyle=['#b6d9b7','#66a994'][j];c.stroke();
     }
     for(let k=0;k<5;k++){
       const a=k*.245+.21;
@@ -205,7 +205,7 @@
       line(c,x+1,15,x+4,15,cream,1.3);
     }
     for(let j=0;j<3;j++){
-      const x=97+j*8;
+      const x=97+j*7;
       c.beginPath();c.moveTo(x,23);c.lineTo(x+3,26);c.lineTo(x,29);
       c.strokeStyle=['#54a6b5','#69bcc5','#99cfd4'][j];c.lineWidth=2;c.stroke();
     }
@@ -361,29 +361,24 @@
     const x=slots[i], value=payouts[i], color=ink[value];
     c.save(); c.translate(x,0);
     if(flash)c.translate(0,-3*Math.sin(flash*PI));
-    rect(c,-14.5,305,29,28,4,color,cocoa,1.7);
-    rect(c,-13.6,310,27.2,4,0,'#7e30312b');
-    line(c,-11.8,312,-11.8,325,'#ffffff60',1.2);
-    rect(c,-13.6,323,27.2,9,3,'#762b302f');
-    rect(c,-4,304,8,28,0,'#fff4c9ad');
-    rect(c,-15.5,302,31,8,2.7,color,cocoa,1.5);
-    rect(c,-4,302.6,8,6.8,0,cream);
-    line(c,-13,304,13,304,'#ffffff8a',1.2);
-    for(const x of [-10,10])spark(c,x,320,2.5,'#fff8ce8c');
-    if(flash)rect(c,-14,303,28,28,4,'#ffef98');
+    // Small wooden number keys, with a shallow painted bevel and one
+    // narrow strip of light along the worn top edge.
+    rect(c,-15.2,303,30.4,31,4.8,'#563e34',cocoa,1.5);
+    rect(c,-15,303,30,28,4.6,flash?'#ffe296':color,cocoa,1.4);
+    line(c,-10,305,10,305,'#fff9db83',1.6);
     if(value===10){
+      c.save();
       for(const sign of [-1,1]){
-        c.save();c.scale(sign,1);
-        path(c,'M0 302 Q6 292 10 296 Q15 302 0 302Z',berry,cocoa,1.2);
-        line(c,4,300,8,298,'#ffae8b',1.5);
-        c.restore();
+        c.scale(sign,1);
+        path(c,'M0 303 Q5 294 10 297 Q14 303 0 303Z',berry,cocoa,1.2);
+        c.scale(sign,1);
       }
-      circle(c,0,301,3.3,honey,cocoa,1);
+      circle(c,0,302,3,honey,cocoa,1);
+      c.restore();
     }
     c.textAlign='center'; c.textBaseline='middle';
-    c.font='900 18px Arial,sans-serif';c.lineWidth=3;
-    c.strokeStyle=cocoa;c.strokeText(value,0,320.5);
-    c.fillStyle='#fffdf4';c.fillText(value,0,320.5);
+    c.font='900 18px Arial,sans-serif';
+    c.fillStyle=value===10||flash?cocoa:'#fff9e9';c.fillText(value,0,318.5);
     c.restore();
   }
   function snowflake(c,x,y,r){
@@ -410,8 +405,8 @@
   function backdrop(c){
     // Varnished timber with a snowy lip over a frozen pond.
     rect(c,2,5,356,343,25,'#8b4230',cocoa,2.7);
-    rect(c,2,3,356,339,24,vertical(c,3,339,'#ffdd85','#d78447','#b15a37','#edac5c'),cocoa,2);
-    rect(c,5,5,350,334,21,null,'#ffda8e',1.5);
+    rect(c,2,3,356,339,24,'#c28a59',cocoa,2);
+    rect(c,5,5,350,334,21,null,'#ffdd9f',1.5);
     for(let i=0;i<9;i++){
       const x=35+i*35;
       line(c,x,344,x+11+i%4*3,344,'#60262263',1.1);
@@ -419,22 +414,14 @@
     }
     rect(c,10,10,340,327,14,'#7e4533',cocoa,2);
     c.save();
-    rect(c,12,10,336,325,13,vertical(c,10,325,'#7acadd','#b8e8f3','#d5f8fb','#a4dfef','#67bfdf'));
+    rect(c,12,10,336,325,13,vertical(c,10,325,'#99cfd7','#d7f0eb','#b3dde3'));
     c.clip();
-    for(let n=-360;n<720;n+=37){
-      line(c,n,0,n+324,324,'#fff4',.88);
-      line(c,n,0,n-324,324,'#4198be1c',1.1);
-    }
-    // Fine skate marks, frosty reflections and prints beneath the snowballs.
-    oval(c,164,145,135,126,null,'#ffffff55',1.1);
-    oval(c,165,144,135,124,null,'#ffffff52',.8);
-    oval(c,209,161,116,117,null,'#439cc023',1);
-    for(let i=0;i<50;i++){
-      const x=25+i*137%306,y=29+i*67%244;
-      line(c,x,y,x+3+(i*17)%15,y,'#ffffff52',.8+i%3*.45);
-    }
-    for(const a of [[119,48,11],[241,48,11],[55,106,10],[305,106,10],[160,146,10],[200,146,10],[56,216,9],[304,216,9],[178,217,9]])snowflake(c,...a);
-    for(const a of [[41,151,5],[319,151,5],[177,110,5],[121,199,4],[237,199,4],[152,31,4],[212,31,4],[94,81,4],[266,81,4]])spark(c,...a,'#fff');
+    // Quiet ice, with a few broken skate lines rather than a repeating grid.
+    path(c,'M19 68 C59 56 99 88 70 170 S69 272 172 286 M25 71 C68 59 94 93 67 166',null,'#f8fff980',1.2);
+    path(c,'M328 73 Q211 43 207 169 T299 276 M282 76 Q208 92 211 190',null,'#55899822',1.4);
+    path(c,'M37 205Q102 282 254 244 M76 244Q115 261 168 259',null,'#ffffff71',1.2);
+    for(const a of [[123,48,9],[301,116,12],[56,155,7],[242,210,8],[126,231,13]])snowflake(c,...a);
+    for(const a of [[50,90,3],[271,54,4],[228,151,4],[106,191,4],[300,241,4],[141,234,3]])spark(c,...a,'#fff');
     for(const d of [-1,1]){
       c.save();if(d<0){c.translate(W,0);c.scale(-1,1);}
       path(c,'M24 109 Q40 137 35 170 Q31 204 39 220 Q34 266 49 285 L30 279Z','#fff9');
@@ -463,21 +450,15 @@
     c.restore();
     for(const d of [-1,1]){
       c.save();if(d<0){c.translate(W,0);c.scale(-1,1);}
-      // Frost hangs over the upper corners. A string of sweets joins the boughs.
-      path(c,'M4 44 Q1 30 4 20 Q8 3 27 3 H184 V10 Q148 12 132 10 Q125 19 117 11 Q107 14 96 10 Q83 15 65 11 Q57 15 43 12 Q29 14 19 29 Q14 33 12 42 Q8 50 4 44Z','#d4e9f6','#3d5266',1.35);
-      path(c,'M5 39 Q2 7 26 4 H184 V8 Q123 8 113 9 Q103 12 82 8 Q63 12 49 9 Q22 9 8 39 Z','#fffef8');
-      path(c,'M112 9 Q144 36 178 11',null,'#2d6546',2);
-      for(const [x,y,p] of [[124,18,berry],[138,22,'#fcc13c'],[153,22,'#229d7e'],[166,18,berry]]){
-        circle(c,x,y,3,p,cocoa,.9);circle(c,x-1,y-.9,1,'#fff');
-      }
-      pine(c,14,18,1);
-      pine(c,4,337,1);
+      // A snow cap follows the wood frame without covering the ball.
+      path(c,'M4 44 Q1 30 4 20 Q8 3 27 3 H181 V10 Q147 10 139 11 Q122 14 103 10 Q72 13 55 11 Q23 7 16 20 Q11 27 10 39 Q8 48 4 44Z','#d3e5e7','#395465',1.35);
+      path(c,'M5 36 Q2 7 26 4 H181 V8 Q157 10 139 9 Q119 12 99 8 Q71 11 48 9 Q9 5 5 36 Z','#fffef5');
       c.restore();
     }
-    for(const d of [-1,1])pine(c,180,14,d);
-    star(c,180,21,13,'#ffb634',cocoa,1.6);
-    star(c,180,20,9,'#ffe96b',null);
-    spark(c,177,18,4,'#fff');
+    // A single sprig of holly tied to the centre of the snowy rail.
+    for(const d of [-1,1])pine(c,180,13,d);
+    star(c,180,17,10,'#ffbe43',cocoa,1.5);
+    spark(c,178,15,3,'#fff8d5');
   }
   // Rewards share a bright sugar highlight, but each has its own silhouette,
   // trail and confetti so the effect also reads without a numeric tag.
@@ -657,16 +638,10 @@
     c.restore();
     marble(c,x,y);
   }
-  function landEffect(c,i,t,b,single){
+  function landEffect(c,i,t,b){
     const x=slots[i], y=287-14*t;
     c.save();c.globalAlpha=Math.min(1,(1-t)*1.7);
     slotLabel(c,i,1-t);
-    if(single){
-      c.font='900 17px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';
-      const text='+'+(payouts[i]*b.boost);
-      c.lineWidth=3.5;c.strokeStyle=cocoa;c.strokeText(text,x,y);
-      c.fillStyle=b.boost>1?'#ffe767':'#fff';c.fillText(text,x,y);
-    }
     if(b.power>=0){
       const p=sweets[b.power],size=1-t;
       for(let n=0;n<7;n++){
@@ -795,7 +770,7 @@
         if(!b.landed&&(b.power>=0)===charged)drawBall(c,b,(elapsed-b.start)/(b.end-b.start));
       }
       flashes.forEach((b,i)=>{
-        if(b&&elapsed-b.end<460)landEffect(c,i,(elapsed-b.end)/460,b,game.drops.length===1);
+        if(b&&elapsed-b.end<460)landEffect(c,i,(elapsed-b.end)/460,b);
       });
       if(elapsed>=game.duration)finish();
       else raf=requestAnimationFrame(tick);
@@ -826,11 +801,10 @@
         for(const {id,frame} of path.jellyHits)lastHit[id]=start+frame*ms;
         previousStart=start;
         const end=start+flight;
-        const boost=[5,10].includes(event?.boost)?event.boost:1;
         duration=Math.max(duration,end+460);
         // Older saved plays only identify the first contact with each target.
         const awardAt=event?.awardAt??(event?.awards||[]).map(id=>path.jellyHits.findIndex(h=>h.id===id));
-        return {slot,index,start,end,ms,path,boost,activeBoost:1,side:choice%2,awardAt,
+        return {slot,index,start,end,ms,path,activeBoost:1,side:choice%2,awardAt,
           power:-1,powerFrame:0,extra:false,impact:0,next:0,landed:false,launched:false,lastBounce:-Infinity};
       });
       return new Promise(resolve=>{

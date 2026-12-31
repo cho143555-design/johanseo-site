@@ -183,7 +183,7 @@ test('Signed-in literature pays balls, then only a server-confirmed pinball play
   return api(action,body);
  },{Pinball});
  assert.match(a.html(),/문학 퀴즈/);
- assert.match(a.html(),/href="#pinball"/);
+ assert.match(a.html(),/href="#plinko"/);
  await a.jump('#literature');
  assert.match(a.html(),/비유와 감각적 심상/);
  await a.jump('#literature/warmup');
@@ -193,14 +193,14 @@ test('Signed-in literature pays balls, then only a server-confirmed pinball play
  assert.match(a.dialog(),/제출할까요/);
  await a.click('submit','warmup');
  assert.equal(a.el('modal').open,false);
- assert.equal(a.el('toast').textContent,'핀볼 공 3개 획득');
+ assert.equal(a.el('toast').textContent,'플링코 공 3개 획득');
  assert.match(a.html(),/3문항 중 3개 정답/);
  assert.match(a.body(),/청각의 시각화/);
  assert.doesNotMatch(a.html(),/반 등수|반 평균/);
  await a.jump('#me');
  assert.match(a.html(),/누적 19P/);
  assert.doesNotMatch(a.html(),/갓을 쓴 백호/);
- await a.jump('#pinball');
+ await a.jump('#plinko');
  assert.equal(game.data.pinball_balls,3);
  assert.equal(game.data.level,4);
  assert.equal(played,undefined);
@@ -256,7 +256,7 @@ test('Literature retries present only unresolved mistakes, preserve first result
   assert.match(a.body(),/노란 피아노 소리/);
  };
  await submit([2,2,4]);
- assert.equal(a.el('toast').textContent,'핀볼 공 3개 획득');
+ assert.equal(a.el('toast').textContent,'플링코 공 3개 획득');
  a.click('close');
  assert.match(a.html(),/3문항 중 1개 정답/);
  assert.match(page(),/오답 다시 풀기/);
@@ -366,7 +366,7 @@ test('Assigned homework grants 30 balls per submission while leaving the answer 
  await a.graded({set_code:'hw'});
  assert.equal(a.el('modal').open,false);
  assert.match(a.html(),/id="gradeFrame"/);
- assert.equal(a.el('toast').textContent,'핀볼 공 30개 획득');
+ assert.equal(a.el('toast').textContent,'플링코 공 30개 획득');
  await a.jump('#pinball');
  assert.equal(game.data.pinball_balls,30);
  assert.equal(game.data.level,4);
@@ -526,7 +526,7 @@ test('A bookmark follows its original question through grading, review, repeat a
  assert.match(a.body(),/ox-paper ox-source/); // Legacy input only.
  a.answer([1],1);await a.click('passage','0');a.answer([1]);await a.click('passage','1');
  a.send();await a.click('submit','book1');
- assert.equal(a.el('toast').textContent,'핀볼 공 2개 획득');
+ assert.equal(a.el('toast').textContent,'플링코 공 2개 획득');
  await a.click('passage','1');
  assert.match(a.body(),/data-id="book1\/2"[^>]+aria-pressed="true"/);
  for(let round=1;round<=2;round++){
@@ -539,7 +539,7 @@ test('A bookmark follows its original question through grading, review, repeat a
   a.answer([2]);await a.send();
   assert.match(a.html(),/누적 0P/);
   assert.match(a.body(),/해설 내용/);
-  assert.equal(a.el('toast').textContent,round===1?'핀볼 공 1개 획득':'복습을 마쳤어요.');
+  assert.equal(a.el('toast').textContent,round===1?'플링코 공 1개 획득':'복습을 마쳤어요.');
  }
  await a.click('mark','book1/2');
  assert.match(a.html(),/저장한 문항이 없어요/);

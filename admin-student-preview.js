@@ -10,7 +10,7 @@
  const sequence=n=>Array.from({length:n},(_,i)=>i+1);
  const snap=data=>JSON.parse(JSON.stringify(data));
  const user=Object.freeze({id:'sim',name:'가상'});
- const scene={level:'pinball',jelly:'pinball',submit:'grading',review:'book/retry',scores:'scores',gifts:'gifts',max:'me',bookmarks:'literature/bookmarks',quick:'idiom',pinball:'pinball',home:'home'};
+ const scene={level:'plinko',jelly:'plinko',submit:'grading',review:'book/retry',scores:'scores',gifts:'gifts',max:'me',bookmarks:'literature/bookmarks',quick:'idiom',pinball:'plinko',home:'home'};
  const ready=type=>parent.postMessage({type},'*');
  const drills=new Map(),answers=new Map(),historyRows=[],replays=new Map();
  let state,config,submitted,throws=0,mounted=false;

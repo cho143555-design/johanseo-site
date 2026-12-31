@@ -50,13 +50,14 @@ test('All 288 two-sided launches count each target once per ball in the browser 
   }
  }
 });
-test('Visible payouts and odds match the 200-ticket server distribution',()=>{
- const ctx=inspectModule('pinball.js','points,odds,totalOdds');
- const {points,odds,totalOdds}=ctx.test;
- assert.deepEqual([...points],[...boardState().payouts]);
- const tickets=[50,30,14,5,2,5,14,30,50];
- assert.deepEqual([...odds],tickets.map(n=>n/2));
- assert.deepEqual([...totalOdds.matchAll(/(\d+)%/g)].map(m=>Number(m[1])),[50,30,14,5,1]);
+test('The preview and the board use the same nine pockets and server odds',()=>{
+ const {payouts}=boardState();
+ const src=read('admin-student-preview.js');
+ assert.deepEqual(JSON.parse(src.match(/const payouts=(\[[^\]]+\])/)[1]),Array.from(payouts));
+ const limits=JSON.parse(src.match(/limits=(\[[^\]]+\])/)[1]);
+ const sql=read('server/pinball.sql').split('function learning.pinball_slot(')[1].split('$$;')[0];
+ const tickets=[...sql.matchAll(/when ticket<(\d+) then [0-7]/g)].map(m=>Number(m[1])).concat(200);
+ assert.deepEqual(limits,tickets.map(n=>n/2));
 });
 function game(balance,errors=[]){
  const nodes=new Map(),requests=[],animations=[];
@@ -102,7 +103,7 @@ test('At zero balance the game has no paid or local launch',async()=>{
  await verifyEmpty(g);
  assert.equal(g.requests.length+g.animations.length,0);
 });
-test('The last earned ball preserves the displayed award and ends play',async()=>{
+test('The last ball updates the cumulative total without revealing a shot tally',async()=>{
  const g=game(1);
  assert.equal(g.el('.pg-homework').hidden,true);
  assert.equal(g.el('.pg-launch').disabled,false);
@@ -110,7 +111,9 @@ test('The last earned ball preserves the displayed award and ends play',async()=
  await verifyEmpty(g);
  assert.equal(g.requests.length,1);
  assert.deepEqual(g.animations,[4]);
- assert.equal(g.el('.pg-reward b').textContent,'+10P');
+ assert.equal(g.el('.pg-xp span').textContent,'10 / 250P');
+ assert.doesNotMatch(g.root.innerHTML,/국어 핀볼|pg-festival|pg-guide|pg-condition|pg-reward|pg-recap|<h1|<details/);
+ assert.equal(g.el('.pg-notice').textContent,'');
 });
 test('A server balance refresh to zero removes launch controls',async()=>{
  const g=game(2,['보유한 공이 부족해요.']);
