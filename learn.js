@@ -138,7 +138,7 @@ function pinballLink(){
  const balls=data.pinball_balls;
  return `<a href="#pinball" class="pin-entry"><span aria-hidden="true" class="pin-orb"></span>
  <strong>국어 핀볼</strong><span class="pin-hint">한 문제에 공 1개</span>
- <b>${balls?'공 '+balls+'개':'연습하기'}</b>${icon('next')}</a>`;
+ <b>공 ${balls}개</b>${icon('next')}</a>`;
 }
 function awardBalls(n){flash('핀볼 공 '+n+'개 획득')}
 function home(){
@@ -168,6 +168,12 @@ function progress(){
  // Cumulative XP includes every point already earned, even for students
  // whose level was unlocked under an earlier set of thresholds.
  const target=maxed?1:next,done=maxed?1:Math.min(data.xp,target);
+ if(n===1&&data.level2_required){
+  const required=data.level2_required,count=Math.min(required,data.level2_homeworks||0);
+  return `<div class="xp"><div class="row"><strong>Lv. 1 <span>Lv. 2 달성 조건</span></strong><span>누적 ${data.xp}P</span></div>
+   <div class="xp-goals"><div>과제 제출 ${count} / ${required}개<progress aria-label="과제 제출" max="${required}" value="${count}"></progress></div>
+   <div>${done===target?target+'P 달성':done+' / '+target+'P'}<progress aria-label="누적 포인트" max="${target}" value="${done}"></progress></div></div></div>`;
+ }
  return `<div class="xp"><div class="row"><strong>Lv. ${n} <span>${maxed?'최고 레벨':'다음 레벨까지 '+Math.max(0,next-data.xp)+'P'}</span></strong><span>누적 ${data.xp}P</span></div><progress aria-label="레벨 성장" max="${target}" value="${done}"></progress></div>`;
 }
 function giftLink(){
@@ -335,8 +341,9 @@ function showStage(k){
  if(!Number.isInteger(k)||k<1||k>stages.length)return;
  const n=lv(),locked=k>n;
  const label=k===n?'현재 레벨':'달성한 레벨';
+ const goal=k===2&&data.level2_required?'서로 다른 배정 과제 '+data.level2_required+'개 제출과 누적 '+data.thresholds[k-1]+'P가 필요해요.':'누적 '+data.thresholds[k-1]+'P에 만나요.';
  const art=locked?
- `<div class="exhibit">${mystery}<strong>Lv. ${k}</strong><h3>잠김</h3><p>누적 ${data.thresholds[k-1]}P에 만나요.</p></div>`:
+ `<div class="exhibit">${mystery}<strong>Lv. ${k}</strong><h3>잠김</h3><p>${esc(goal)}</p></div>`:
  `<div class="exhibit ${k===stages.length?'final':''}">${person(k)}<strong>Lv. ${k}</strong><h3>${stages[k-1].name}</h3>
  <p>${k===stages.length?'최고 레벨을 달성했어요.':label}</p></div>`;
  const nav=`<div class="row stage-nav"><button class="i-btn" aria-label="이전 레벨" data-click="stage" data-id="${k-1}" ${k===1?'disabled':''}>${icon('back')}</button><small>${k} / ${stages.length}</small><button class="i-btn" aria-label="다음 레벨" data-click="stage" data-id="${k+1}" ${k===stages.length?'disabled':''}>${icon('next')}</button></div>`;
@@ -840,14 +847,15 @@ window.addEventListener('message',async e=>{
   try{
    const fresh=await call('dashboard');
    if(user!==owner||frame!==$('gradeFrame'))return;
-   const previous=data.pinball_balls;
+   const previous=data.pinball_balls,previousLevel=lv();
    data=dashboard(fresh);
    const graded=e.data.practice?null:byCode(e.data.set_code);
    if(graded?.result)followScore(graded);
    refreshAfterGrade=false;
    const earned=data.pinball_balls-previous;
    if(graded&&earned>0){
-    awardBalls(earned);
+    if(lv()>previousLevel)flash('Lv. '+lv()+' 달성 · 핀볼 공 '+earned+'개 획득');
+    else awardBalls(earned);
     const link=$('gradePinball');
     link.innerHTML='공 '+data.pinball_balls+'개로 국어 핀볼 하기 '+icon('next');
     link.hidden=false;

@@ -786,3 +786,22 @@ test('Concept review leads with a short note, switches topics and zooms just the
  a.el('oxTopic').value='2';await a.click('expand-topic');
  assert.match(a.dialog(),/두 번째 &lt;자료&gt;/);assert.doesNotMatch(a.dialog(),/첫 번째 자료|짧은 설명/);
 });
+
+test('Homework and points are separate conditions at level 1. Earlier unlocks remain visible',async()=>{
+ const base=await literatureAPI()('dashboard');
+ const state={...base,level:1,xp:260,level2_homeworks:2,level2_required:3,
+  thresholds:[0,225,500,825,1200,1625,2100,2625,3200,3825],pinball_balls:0};
+ const a=await app('#home',async()=>({...state}));
+ assert.match(a.html(),/공 0개/);
+ assert.doesNotMatch(a.html(),/연습하기|다음 레벨까지 0P/);
+ assert.match(a.html(),/과제 제출 2 \/ 3개/);
+ assert.match(a.html(),/225P 달성/);
+ await a.jump('#me');
+ a.click('stage','2');
+ assert.match(a.dialog(),/배정 과제 3개 제출과 누적 225P/);
+ assert.doesNotMatch(a.dialog(),/scholar-2/);
+ const before=await app('#me',async()=>({...state,level:2,xp:30,level2_homeworks:1}));
+ assert.doesNotMatch(before.html(),/과제 제출 1 \/ 3개/);
+ assert.match(before.html(),/다음 레벨까지 470P/);
+ assert.match(before.html(),/scholar-2/);
+});

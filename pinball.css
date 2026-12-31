@@ -46,6 +46,7 @@ body:has(#content:not([hidden]) .pin-game) {
 .pg-xp {justify-content:space-between;gap:6px;align-items:baseline;flex-wrap:wrap;margin-bottom:7px}
 .pg-xp strong {font-size:19px;color:var(--aqua);font-weight:800;letter-spacing:-.025em}
 .pg-xp span {font-size:14px;color:#d1e3fc}
+.pg-condition {margin-top:6px;font-size:13px;color:#c7dcf7;line-height:1.35}
 .pg-score progress {
   appearance:none;
   margin:0;
@@ -74,7 +75,7 @@ body:has(#content:not([hidden]) .pin-game) {
 .pg-notice {margin:18px 0 15px;text-align:center;line-height:1.45;color:#d9eaff;font-size:15px}
 .pg-notice.pg-up {color:var(--gold);font-weight:740}
 .pg-controls {gap:10px}
-.pg-controls button {
+.pg-controls :is(button,.pg-homework) {
   flex:1;
   min-height:55px;
   padding:10px 5px;
@@ -86,6 +87,7 @@ body:has(#content:not([hidden]) .pin-game) {
   font-size:17px;
   box-shadow:inset 0 1px #ffffff21,0 4px #07152d;
 }
+.pg-controls .pg-homework {display:grid;place-items:center}
 .pg-controls .pg-launch {
   border-color:#fff1a6;
   color:#392409;
@@ -121,11 +123,11 @@ body:has(#content:not([hidden]) .pin-game) {
   .pg-xp span {font-size:13px}
   .pg-reward b {font-size:25px}
   .pg-notice {margin:12px 0;font-size:14px}
-  .pg-controls button {min-height:48px;font-size:16px;border-radius:13px}
+  .pg-controls :is(button,.pg-homework) {min-height:48px;font-size:16px;border-radius:13px}
   .pin-game details {margin-top:8px}
 }
 @media(max-width:930px) and (max-height:685px) {
-  #screen:has(.pin-game) {max-width:clamp(282px,100svh - 237px,418px)}
+  #screen:has(.pin-game) {max-width:clamp(274px,100svh - 263px,418px)}
   .pg-head h1 {font-size:21px}
   .pg-bank {font-size:14px;padding:5px 9px}
 }

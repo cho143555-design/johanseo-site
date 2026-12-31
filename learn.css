@@ -810,3 +810,8 @@ body:has(#content #gradeFrame) #screen{padding:0}
  .pin-entry .pin-hint{display:none}
  .pin-orb{width:23px;height:23px}
 }
+
+.xp-goals{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;font-size:14px;font-weight:650}
+.xp-goals progress{margin-top:6px;height:8px}
+.xp-goals>div:last-child{text-align:right}
+.gift-banner .xp-goals{color:#fff}
