@@ -101,3 +101,46 @@ test('Valid keys are shown even before submission and malformed choices are not 
   assert.deepEqual(r.questions.map(q=>q.answer),[2,null,null,1]);
   assert.ok(r.rows.every(s=>s.source==='missing'));
 });
+
+const {reviewGroups,sharedPick,questionTable} = require('../admin-compare.js');
+test('Shared and individual misses partition the review, with real question numbers and distinct picks',()=>{
+  const result=run([attempt,{...practice,wrong_questions:[21,24],score:2,answers:[3,2,3,5]}]);
+  const {pair,wrong,groups}=reviewGroups(result);
+  assert.equal(pair,true);
+  assert.deepEqual(wrong.map(q=>q.n),[21,22,24]);
+  assert.deepEqual(groups.map(g=>[g.key,...g.items.map(q=>q.n)]),[['common',24],['only0',22],['only1',21]]);
+  assert.equal(sharedPick(result.rows,3),null);
+  const html=questionTable(result.rows,groups[0]);
+  assert.match(html,/data-number="24"/);
+  assert.match(html,/data-student="0".*compare-pick">2</);
+  assert.match(html,/data-student="1".*compare-pick">5</);
+  assert.doesNotMatch(html,/colspan="2"/);
+});
+test('Only identical, known wrong choices get a single combined cell',()=>{
+  const result=run([attempt,practice]);
+  const {groups}=reviewGroups(result);
+  assert.equal(sharedPick(result.rows,0),null);
+  assert.equal(sharedPick(result.rows,3),2);
+  assert.match(questionTable(result.rows,groups[0]),/data-student="both" colspan="2"/);
+  assert.equal(sharedPick(run([{...attempt,answers:null},{...practice,answers:null}]).rows,3),null);
+  assert.equal(sharedPick(run([{...attempt,answers:[1,4,3,null]},practice]).rows,3),null);
+  assert.equal(sharedPick([...result.rows,result.rows[0]],3),null);
+});
+test('When submissions are incomplete, no student gets an exclusive-error label',()=>{
+  for(const result of [run([attempt]),run([practice]),run([{...attempt,wrong_questions:null},practice])]){
+    const review=reviewGroups(result);
+    assert.equal(review.pair,false);
+    assert.ok(!review.groups.some(g=>g.key.startsWith('only')));
+    assert.equal(review.groups.flatMap(g=>g.items).length,review.wrong.length);
+  }
+  assert.deepEqual(reviewGroups(run([],[])).wrong,[]);
+});
+test('No pair-only comparisons in larger classes, and student names are escaped',()=>{
+  const result=run([attempt,practice]);
+  result.rows.push({name:'<name>',states:['correct','correct','correct','wrong'],picks:[1,2,3,2]});
+  const review=reviewGroups(result);
+  assert.equal(review.pair,false);
+  const html=questionTable(result.rows,review.groups[0]);
+  assert.match(html,/&lt;name&gt;/);
+  assert.doesNotMatch(html,/<name>|data-student="both"|둘 다/);
+});

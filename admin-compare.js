@@ -127,10 +127,70 @@
   }
 
   const sources = {official:'과제 제출', practice:'개인 연습', missing:'미제출', other:'미배정', unavailable:'확인 필요'};
-  const symbols = {correct:['○','정답'], wrong:['×','오답'], blank:['△','미응답'], none:['—','기록 없음'], unknown:['?','확인 필요']};
-  const labels = {all:'전체', wrong:'오답', common:'2명 이상 오답'};
+  const symbols = {correct:['✓','정답'], wrong:['×','오답'], blank:['△','미응답'], none:['—','기록 없음'], unknown:['?','확인 필요']};
   const escape = value => String(value).replace(/[&<>"']/g, c =>
     ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+
+  // Only call a question one student's miss if both papers are fully accounted for.
+  function reviewGroups({rows,questions}) {
+    const pair = rows.length === 2 && rows.every(r => r.states.every(s => ['correct','wrong','blank'].includes(s)));
+    const wrong = questions.filter(q => q.misses);
+    const common = wrong.filter(q => q.misses >= 2);
+    const groups = [{key:'common', label:pair?'둘 다':'2명 이상', title:pair?'둘 다 틀림':'2명 이상 오답', items:common}];
+    if (pair) {
+      rows.forEach((r,index) => groups.push({
+        key:'only'+index, label:r.name+'만', title:r.name+'만 틀림',
+        items:wrong.filter(q => q.misses === 1 && r.states[q.i] !== 'correct')
+      }));
+    } else {
+      groups.push({key:'single',title:common.length?'1명 오답':'오답 문항',items:wrong.filter(q => q.misses === 1)});
+    }
+    return {pair, wrong, groups};
+  }
+
+  function sharedPick(rows, i) {
+    if (rows.length !== 2 || !rows.every(r=>r.states[i] === 'wrong')) return null;
+    const first = rows[0].picks[i];
+    return first != null && first === rows[1].picks[i] ? first : null;
+  }
+
+  function responseCells(rows, q) {
+    const same = sharedPick(rows, q.i);
+    if (same != null) {
+      return `<td data-state="wrong" data-student="both" colspan="2" aria-label="${q.n}번 두 학생 모두 ${same}번 선택, 오답">
+        <span class="compare-response"><span aria-hidden="true">×</span> 둘 다 <span class="compare-pick">${same}</span>번</span></td>`;
+    }
+    return rows.map((r,index) => {
+      const state = r.states[q.i], [symbol, text] = symbols[state];
+      const pick = r.picks?.[q.i];
+      const graded = state === 'correct' || state === 'wrong';
+      const label = state === 'none' ? sources[r.source] : text;
+      const title = escape(`${r.name} · ${q.n}번 · ${label}` + (graded ? ` · 선택 ${pick ?? '확인 필요'}` : '') +
+        (q.answer ? ` · 정답 ${q.answer}` : ''));
+      const cell = graded ? `<span class="compare-mark" aria-hidden="true">${symbol}</span><span class="compare-pick">${pick ?? '?'}</span>` : symbol;
+      return `<td data-state="${state}" data-student="${index}" title="${title}" aria-label="${title}"><span class="compare-response">${cell}</span></td>`;
+    }).join('');
+  }
+
+  function questionTable(rows, group) {
+    const {title,items,key} = group;
+    const header = rows.map(r => `<th scope="col">${escape(r.name)}</th>`).join('');
+    const lines = items.map(q => {
+      const label = q.n + '번 정답 ' + (q.answer ?? '확인 필요') + (q.changed ? ' · 채점 기록과 다름' : '');
+      return `<tr data-number="${q.n}"><th scope="row">${q.n}번</th>
+        <td class="compare-key" title="${label}" aria-label="${label}"><b>${q.answer ?? '?'}</b>${q.changed?'<sup>*</sup>':''}</td>
+        ${responseCells(rows,q)}</tr>`;
+    }).join('');
+    return `<div class="compare-section" data-group="${key}">
+      ${title?`<h3>${escape(title)} <span>${items.length}문항</span></h3>`:''}
+      <div class="compare-sheet${rows.length > 3 ? ' compare-wide' : ''}">
+        <table aria-label="${escape(title || (items[0].n+'번부터 '+items.at(-1).n+'번까지'))}" style="--people:${rows.length}">
+          <thead><tr><th scope="col">문항</th><th scope="col">정답</th>${header}</tr></thead>
+          <tbody>${lines}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }
 
   function init(client) {
     const el = id => document.getElementById(id);
@@ -150,40 +210,22 @@
       filters.replaceChildren();
       status.textContent = text;
     };
-    const filtered = key => result.questions.filter(q => q.misses >= ({all:0,wrong:1,common:2})[key]);
-
     function draw() {
       if (!result || !active()) return;
-      const questions = filtered(filter);
-      for (const b of filters.children) b.setAttribute('aria-pressed', String(b.dataset.filter === filter));
-      const width = body.clientWidth;
-      const columns = width >= 680 ? 15 : width >= 440 ? 10 : width >= 284 ? 9 : width >= 246 ? 7 : 5;
-      const tables = [];
-      for (let i=0; i<questions.length; i+=columns) {
-        const block = questions.slice(i,i+columns);
-        const headings = block.map(q => `<th scope="col">${q.n}</th>`).join('');
-        const answers = block.map(q => {
-          const title = q.n + '번 정답 ' + (q.answer ?? '확인 필요') + (q.changed ? ' · 채점 기록과 다름' : '');
-          return `<td title="${title}" aria-label="${title}">${q.answer ?? '?'}${q.changed?'<sup>*</sup>':''}</td>`;
-        }).join('');
-        const rows = result.rows.map(r => {
-          const cells = block.map(q => {
-            const state = r.states[q.i], [symbol, text] = symbols[state];
-            const pick = r.picks?.[q.i];
-            const graded = state === 'correct' || state === 'wrong';
-            const label = state === 'none' ? sources[r.source] : text;
-            const title = escape(`${r.name} · ${q.n}번 · ${label}` + (graded ? ` · 선택 ${pick ?? '확인 필요'}` : '') +
-              (q.answer ? ` · 정답 ${q.answer}` : ''));
-            const cell = graded ? `<span class="compare-pick">${pick ?? '?'}</span><span class="compare-mark">${symbol}</span>` : symbol;
-            return `<td data-state="${state}" title="${title}" aria-label="${title}">${cell}</td>`;
-          }).join('');
-          return `<tr><th scope="row">${escape(r.name)}</th>${cells}</tr>`;
-        }).join('');
-        tables.push(`<table style="--share:${block.length / columns}" aria-label="${block[0].n}번부터 ${block.at(-1).n}번까지">
-          <thead><tr><th scope="col">문항</th>${headings}</tr></thead>
-          <tbody><tr class="compare-key"><th scope="row">정답</th>${answers}</tr>${rows}</tbody></table>`);
+      const {rows, questions, review} = result;
+      for (const b of filters.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.filter === filter));
+      const maxColumns = Math.max(1, Math.min(3, Math.floor((body.clientWidth + 14) / (144 + 68 * rows.length))));
+      let sections;
+      if (filter === 'all') {
+        const count = Math.min(maxColumns, Math.ceil(questions.length / 12));
+        const size = Math.ceil(questions.length / count);
+        sections = [];
+        for (let i=0; i<questions.length; i+=size) sections.push({key:'all',items:questions.slice(i,i+size)});
+      } else {
+        sections = review.groups.filter(g => g.items.length && (filter === 'wrong' || g.key === filter));
       }
-      body.innerHTML = tables.join('') || `<p>${filter==='common'?'두 명 이상이 틀린 문항이 없습니다.':'오답이 없습니다.'}</p>`;
+      body.style.setProperty('--blocks',Math.min(maxColumns,sections.length));
+      body.innerHTML = sections.map(g => questionTable(rows,g)).join('');
     }
 
     function display() {
@@ -194,15 +236,18 @@
       if (rows.some(r=>r.source==='official')) notes.push('과제는 반 등수에 반영된 첫 전체 제출 기준입니다.');
       if (rows.some(r=>r.source==='practice')) notes.push('개인 연습은 과제 배정 후 같은 범위를 처음 푼 기록으로, 과제 제출과 등수에 반영되지 않습니다.');
       if (rows.some(r=>r.states.includes('blank'))) notes.push('△ 미응답은 오답에 포함됩니다.');
-      if (questions.some(q=>q.changed)) notes.push('* 현재 정답과 채점 기록이 다릅니다. ○·×는 저장된 채점 결과입니다.');
+      if (questions.some(q=>q.changed)) notes.push('* 현재 정답과 채점 기록이 다릅니다. ✓·×는 저장된 채점 결과입니다.');
       if (questions.some(q=>!q.answer) || rows.some(r=>r.states.some((s,i)=>s==='unknown' ||
         ((s==='wrong'||s==='correct') && !r.picks[i])))) notes.push('? 표시된 답은 확인할 수 없습니다.');
       note.textContent = notes.join(' ');
-      filter = 'all';
-      filters.innerHTML = Object.entries(labels).map(([k,label]) => {
-        const n=filtered(k).length;
-        return `<button type="button" data-filter="${k}" ${n?'':'disabled'}>${label} <b>${n}</b></button>`;
-      }).join('');
+      const review = reviewGroups(result);
+      result.review = review;
+      filter = review.wrong.length ? 'wrong' : 'all';
+      const button = (key,label,count,title=label) => `<button type="button" aria-label="${escape(title)} ${count}문항" data-filter="${key}" ${count?'':'disabled'}>${escape(label)} <b>${count}</b></button>`;
+      const shortcuts = review.groups.filter(g => g.label && review.wrong.length && (review.pair || g.items.length))
+        .map(g => button(g.key,g.label,g.items.length,g.title)).join('');
+      filters.innerHTML = `<div class="compare-modes">${button('wrong','오답 모아보기',review.wrong.length)}${button('all','전체 문항',questions.length)}</div>
+        ${shortcuts ? `<div class="compare-shortcuts">${shortcuts}</div>` : ''}`;
       status.textContent = '';
       report.hidden = false;
       draw();
@@ -297,6 +342,6 @@
     });
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = {compare,loadReport};
+  if (typeof module === 'object' && module.exports) module.exports = {compare,loadReport,reviewGroups,sharedPick,questionTable};
   else window.AdminCompare = {init};
 })();
