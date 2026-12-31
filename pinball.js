@@ -23,20 +23,21 @@
         <div class="pg-ripple"></div>
         <div class="pg-medal">
           <div class="pg-rise"><i></i><i></i></div>
-          <span>LEVEL UP</span>
+          <span>레벨 업!</span>
           <strong><small>Lv.</small>${level}</strong>
           <b>${level===10?'최고 레벨 달성':'레벨업 선물 획득'}</b>
         </div>
       </div>`;
     const orbit = layer.firstElementChild;
     if (!still) {
-      // Rotate each launch vector before animating the independent gold flecks.
+      // Give each piece of confetti its own direction and speed.
       for (let i=0;i<60;i++) {
         const star = document.createElement('i');
         const type = i%5;
         star.className = 'pg-fleck '+(type===0?'pg-glint':type===1?'pg-streak':'pg-chip');
         const angle = (i*137.508 + Math.random()*10)*Math.PI/180;
         const distance = 56 + Math.random()*68;
+        star.style.setProperty('--paper',['#ffcf53','#ff675b','#46d09c','#fff9cc'][i%4]);
         star.style.setProperty('--dx',(distance*Math.cos(angle)).toFixed(1)+'%');
         star.style.setProperty('--dy',(distance*Math.sin(angle)).toFixed(1)+'%');
         star.style.setProperty('--spin',Math.round(100+Math.random()*420)+'deg');
@@ -66,19 +67,24 @@
     }
     content.innerHTML = `
       <section class="pin-game" aria-label="국어 핀볼">
+        <div class="pg-land" aria-hidden="true">
+          ${Array.from({length:25},(_,i)=>`<i style="left:${(i*43+3)%100}%;animation-delay:-${i*1.73}s;animation-duration:${8+(i*17)%11}s"></i>`).join('')}
+        </div>
         <header class="pg-head">
-          <div class="pg-tools"><a href="#home" aria-label="학습 홈으로"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>홈</a><span class="pg-sound"></span></div>
-          <h1>국어 핀볼</h1>
-          <strong class="pg-bank"><i aria-hidden="true"></i><span></span></strong>
-        </header>
-        <div class="pg-score">
-          <div>
+          <a href="#home" aria-label="학습 홈으로"><svg viewBox="0 0 24 24" aria-hidden="true" width="24" height="24" fill="#fff5cf" stroke="#572f34" stroke-width="1.6" stroke-linejoin="round"><path d="M4 11v10h6v-6h4v6h6V10L12 3Z"/><path d="M1 10 12 1l11 9-2.3 2.8L12 6l-8.8 7Z"/></svg></a>
+          <div class="pg-score">
             <div class="pg-xp"><strong></strong><span></span></div>
             <progress aria-label="레벨 진행률" max="1"></progress>
-            <div class="pg-condition" hidden></div>
           </div>
-          <div class="pg-reward"><span>획득 포인트</span><b></b></div>
+          <strong class="pg-bank"><i aria-hidden="true"></i><span></span></strong>
+          <span class="pg-sound"></span>
+        </header>
+        <div class="pg-festival">
+          <h1>국어 핀볼</h1>
+          <div class="pg-condition" hidden></div>
         </div>
+        <div class="pg-playfield">
+          <div class="pg-reward"><span>획득</span><b></b></div>
         <canvas width="360" height="350" role="img" aria-label="핀볼 게임판. 왼쪽부터 1, 2, 3, 5, 10, 5, 3, 2, 1점"></canvas>
         <div class="pg-jellies" role="group" aria-label="젤리 보너스" hidden>
           ${labels.map((label,i)=>`<div class="pg-jelly pg-j${i}">
@@ -87,8 +93,10 @@
             <em aria-hidden="true">${i===0?'한 번 더!':label+' 달성!'}</em>
           </div>`).join('')}
         </div>
+        </div>
         <div class="pg-feedback">
           <p role="status" class="pg-notice" aria-atomic="true"></p>
+          <p class="pg-recap" role="status" aria-atomic="true" hidden></p>
         </div>
         <div class="pg-controls">
           <a class="pg-homework" href="#book" hidden>과제 보러 가기</a>
@@ -96,9 +104,8 @@
           <button type="button" class="pg-batch" hidden disabled></button>
           <button type="button" class="pg-skip" hidden>결과 바로 보기</button>
         </div>
-        <p class="pg-recap" role="status" aria-atomic="true" hidden></p>
-        <details>
-          <summary>젤리 보너스와 점수별 확률<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <details class="pg-guide">
+          <summary>놀이 방법과 점수<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
           <div class="pg-rules">
             <p>젤리마다 표시된 횟수를 채우면 보너스를 받아요. 한 공이 같은 젤리를 여러 번 맞혀도 한 번만 세요.</p>
             <p><b>공 +1</b>은 공을 한 개 더 줘요. <b>×5</b>와 <b>×10</b>은 횟수를 채운 바로 그 공의 점수에 적용돼요. 한 공이 두 배수를 모두 얻으면 더 큰 배수인 ×10만 적용돼요.</p>
@@ -153,11 +160,11 @@
       batch.textContent = Math.min(50,balls())+'개 한 번에';
     }
     function prompt() {
-      if (!balls()) return '처음 푼 문항마다 공 1개를 받아요.';
+      if (!balls()) return '한 문제를 풀면 공 1개!';
       const s = data.pinball_state;
       if (!s) return '공이 들어간 칸의 점수만큼 포인트를 받아요.';
       const near = labels.filter((_,i)=>s.hits[i]===s.goals[i]-1);
-      return near.length ? near.join(' · ')+' 젤리, 한 번만 더!' : '젤리를 맞혀 보너스를 모아 보세요.';
+      return near.length ? near.join(' · ')+' 한 번만 더!' : '젤리를 맞혀 보세요!';
     }
     function reset() {
       showScore();
@@ -255,16 +262,17 @@
             if (!still && !skip.disabled) {
               fx?.land(slot,boost);
               if (slot===4 || boost>1) {
-                const color = boost===10 ? '#ff72b2' : boost===5 ? '#bb94ff' : '#ffcd42';
+                const color = boost===10 ? '#ef452c' : boost===5 ? '#3f63b4' : '#dd7d11';
                 tally.animate?.([
                   {transform:'scale(1)',color:'#fff'},
-                  {transform:'scale(1.22)',textShadow:'0 0 17px '+color,color:'#fff',offset:.22},
+                  {transform:'scale(1.22)',textShadow:'0 2px 0 '+color,color:'#fff',offset:.22},
                   {transform:'scale(1)',textShadow:'0 0 0 transparent'}
                 ],{duration:540,easing:'ease-out'});
-                el('canvas').animate?.([
-                  {boxShadow:'inset 0 0 0 2px '+color+',0 0 24px '+color},
-                  {boxShadow:'0 18px 42px -8px #01091f99'}
-                ],{duration:540,easing:'ease-out'});
+                el('.pg-reward').animate?.([
+                  {transform:'translateY(0)'},
+                  {transform:'translateY(-5px)',offset:.35},
+                  {transform:'translateY(0)'}
+                ],{duration:380,easing:'ease-out'});
               }
             }
             landed++;

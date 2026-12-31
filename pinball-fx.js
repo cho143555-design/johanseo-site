@@ -1,8 +1,9 @@
-// Short, procedurally synthesized mechanical effects. No samples, background
-// track or sound until a physical gesture has unlocked the audio context.
+// Wooden toys, glass ornaments and brushed snow. Only the launch or sound
+// button can unlock audio. Every effect has a short, self-terminating tail.
 (() => {
  'use strict';
  const key='pinball.sound';
+ const volume=.24;
  let on=true;
  try{on=localStorage.getItem(key)!=='off'}catch{} // sandboxed simulator
  function create(game){
@@ -11,7 +12,6 @@
   if(!Audio||!mount)return;
   const button=document.createElement('button');
   button.type='button';
-  button.style.cssText='width:34px;height:34px;border-radius:50%;color:#bcdcef;background:#163454;border:1px solid #305477;display:grid;place-items:center;';
   mount.append(button);
   let ctx,bus,noise,closed=false;
   const until={};
@@ -25,30 +25,52 @@
    try{
     if(!ctx){
      ctx=new Audio();
-     bus=ctx.createGain();bus.gain.value=.37;bus.connect(ctx.destination);
-     noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.45),ctx.sampleRate);
+     bus=ctx.createGain();bus.gain.value=volume;bus.connect(ctx.destination);
+     noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.8),ctx.sampleRate);
      const wave=noise.getChannelData(0);
      for(let i=0;i<wave.length;i++)wave[i]=Math.random()*2-1;
     }
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
    }catch{on=false;draw()}
   }
-  function sweep(f,to,d,vol,kind='sine',delay=0){
+  // Damped resonances and filtered friction share a smooth attack and decay.
+  // Set every delay on the audio clock so destroy() also stops pending bursts.
+  function strike(f,to,d,vol,delay=0,air=false,attack=.0025){
    const t=ctx.currentTime+delay,g=ctx.createGain();
    let src,p;
-   if(kind==='air'){
+   if(air){
     src=ctx.createBufferSource();src.buffer=noise;
     const filter=ctx.createBiquadFilter();
-    filter.type='bandpass';filter.Q.value=1.5;
+    filter.type='bandpass';filter.Q.value=.87;
     src.connect(filter).connect(g);p=filter.frequency;
    }else{
-    src=ctx.createOscillator();src.type=kind;src.connect(g);p=src.frequency;
+    src=ctx.createOscillator();src.connect(g);p=src.frequency;
    }
    p.setValueAtTime(f,t);p.exponentialRampToValueAtTime(to,t+d);
    g.gain.setValueAtTime(.0001,t);
-   g.gain.exponentialRampToValueAtTime(vol,t+.005);
+   g.gain.linearRampToValueAtTime(vol,t+attack);
    g.gain.exponentialRampToValueAtTime(.0001,t+d);
    g.connect(bus);src.start(t);src.stop(t+d+.008);
+  }
+  function wood(f,vol,delay=0){
+   strike(f,f*.89,.119,vol,delay);
+   strike(f*2.64,f*2.59,.065,vol*.46,delay);
+   strike(f*4.3,f*3.7,.041,vol*.65,delay,true);
+  }
+  // Unequal partials give a light glass tap rather than a pitched chime.
+  function glass(vol,delay=0){
+   const f=1250+Math.random()*670;
+   strike(f,f*.997,.345,vol,delay);
+   strike(f*1.54,f*1.54,.215,vol*.58,delay);
+   strike(f*2.43,f*2.43,.121,vol*.26,delay);
+  }
+  function sparkle(count){
+   strike(1720,860,count>3 ? .62 : .32,.19,0,true,.042);
+   let delay=0;
+   for(let i=0;i<count;i++){
+    glass(.108*(1-.63*i/count),delay);
+    delay+=.036+Math.random()*.105;
+   }
   }
   function sound(label,ms,play){
    if(!on||closed||!ctx||ctx.state!=='running'||document.hidden)return;
@@ -60,26 +82,36 @@
   button.onclick=()=>{
    on=!on;
    try{localStorage.setItem(key,on?'on':'off')}catch{}
-   if(bus)bus.gain.value=on ? .37 : 0;
+   if(bus)bus.gain.value=on ? volume : 0;
    draw();arm();
-   if(on)sound('toggle',30,()=>sweep(500,1200,.13,.18));
+   if(on)sound('toggle',30,()=>glass(.096));
   };
   draw();
   return {
    arm,
-   launch(){sound('launch',150,()=>{sweep(240,48,.14,.39);sweep(440,5200,.24,.43,'air');sweep(190,1100,.105,.13,'triangle')})},
-   bounce(){sound('peg',69,()=>{const f=1090+Math.random()*500;sweep(f,f*.83,.06,.104);sweep(f*2.18,f*2.12,.03,.05)})},
-   hit(id,won){sound(won?'result':'jelly',won?45:92,()=>{
-    const f=[330,450,570][id];
-    sweep(f*1.35,f*.48,.125,.255,'triangle');
-    if(won){sweep(140,50,.24,.4);sweep(600,2400,.29,.22,'triangle',.032);sweep(1300,6700,.30,.51,'air')}
+   launch(){sound('launch',150,()=>{
+    wood(263,.31);
+    wood(404,.17,.034);
+    strike(420,1850,.285,.25,.018,true,.05);
    })},
-   land(slot,boost){sound('land',90,()=>{
-    const big=slot===4||boost>1;
-    sweep(210,65,.13,.26);sweep(1230,1100,.17,.17);
-    if(big){sweep(2650,2360,.31,.16);sweep(970,1430,.23,.15,'triangle',.045)}
+   bounce(){sound('peg',85,()=>wood(490+Math.random()*220,.085))},
+   hit(id,won){sound(won?'result':'jelly',won?90:112,()=>{
+    const f=[435,566,685][id]||435;
+    strike(f,f*.48,.129,.21);
+    strike(f*1.86,f*.95,.062,.06);
+    if(won)sparkle(3);
+    else glass(.047,.018);
    })},
-   level(){sound('level',620,()=>{sweep(145,38,.37,.46);sweep(5400,310,.42,.49,'air');sweep(350,2280,.44,.155,'triangle')})},
+   land(slot,boost){sound('land',112,()=>{
+    wood(282,.265);
+    glass(.075,.024);
+    if(slot===4||boost>1)sparkle(2);
+   })},
+   level(){sound('level',750,()=>{
+    strike(196,126,.34,.28);
+    strike(630,2450,.55,.27,0,true,.103);
+    sparkle(7);
+   })},
    destroy(){closed=true;button.remove();if(ctx)ctx.close().catch(()=>{})}
   };
  }
