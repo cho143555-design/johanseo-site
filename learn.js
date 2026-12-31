@@ -319,8 +319,7 @@ function me(){
   return `<button type="button" data-click="stage" data-id="${k}" class="${k===n?'active':locked?'future':''}" aria-label="Lv. ${k} ${label}"><span>${locked?mystery+icon('lock'):person(k)}</span>Lv. ${k}</button>`;
  }).join('')}</div></section>
  <section class="panel links"><a href="#history" class="row"><span class="line">${icon('test')} 제출 기록</span>${icon('next')}</a>
- <button class="row" data-click="logout"><span class="line">${icon('leave')} 로그아웃</span>${icon('next')}</button>
- <button class="row" data-click="logout-clear"><span class="line">${icon('lock')} 이 탭의 답안 초안도 지우고 로그아웃</span>${icon('next')}</button></section></div>`;
+ <button class="row" data-click="logout"><span class="line">${icon('leave')} 로그아웃</span>${icon('next')}</button></section></div>`;
 }
 function showStage(k,unlocked=false){
  if(!Number.isInteger(k)||k<1||k>stages.length)return;
@@ -1141,8 +1140,6 @@ document.addEventListener('click',e=>{
   return render();
  }
  if(!user)return;
- if(click==='logout-clear')return confirmSubmit('답안 초안도 지울까요?','이 탭에 임시 저장된 내 답안만 삭제해요. 이미 제출한 과제와 성적은 그대로 남아요.','logout-confirm','','지우고 로그아웃');
- if(click==='logout-confirm')return StudentSession.logout({clearDrafts:true});
  if(click==='logout')return StudentSession.logout();
  if(click==='refresh'&&saving)return flash('북마크를 저장하고 있어요.');
  if(click==='refresh'&&canLeave())return refresh();

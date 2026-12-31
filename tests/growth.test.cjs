@@ -89,6 +89,14 @@ test('Private student routes remain protected, regardless of preview query param
   assert.equal(a.el('login').hidden,true);
  }
 });
+test('Profile offers only ordinary sign-out',async()=>{
+ const a=await app('#me');
+ assert.equal(a.html().match(/로그아웃/g)?.length,1);
+ assert.match(a.html(),/data-click="logout"/);
+ await a.click('logout');
+ assert.equal(a.el('login').hidden,false);
+ assert.equal(a.el('modal').open,false);
+});
 test('Signing out closes the open dialog, clears drafts and hides a previous student’s work',async()=>{
  const a=await app('#literature/warmup');
  a.answer([2,1,3]);a.send();
