@@ -18,6 +18,7 @@
     max: ['최고 레벨', [10,floors[9],50,0,5], '모든 백호를 모은 뒤의 성장 앨범을 확인하세요.'],
     pinball: ['플링코', [2,floors[1],3,5,100], '공 100개로 시작해요.'],
     quick: ['개념 연습', [1,0,0,0,0], '문제를 풀고 정답과 해설을 확인하세요.'],
+    spelling: ['맞춤법', [1,0,0,0,0], '한글 맞춤법 100문제를 10문제씩 풀어 보세요.'],
     home: ['학생 홈', [1,0,0,0,0], '학생 홈에서 각 메뉴를 직접 열어 보세요.']
   };
   const svg = path => '<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
@@ -32,6 +33,7 @@
     max:'M4 17 2 7l6 4 4-8 4 8 6-4-2 10ZM5 21h14',
     pinball:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M7 11a5 5 0 0 1 4-4',
     quick:'M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1ZM12 6v14',
+    spelling:'M4 5h9M4 10h6M4 15h4M17 7l3 3-9 9-4 1 1-4Z',
     home:'M3 10 12 3l9 7v10h-6v-7H9v7H3Z'
   };
   const keys = ['level','xp','submitted','wrong','balls'];
@@ -139,7 +141,7 @@
     frame=document.createElement('iframe');
     frame.title='가상 학생 앱';
     frame.setAttribute('sandbox','allow-scripts allow-forms');
-    frame.src='/admin-student-preview?v=20270101frost1';
+    frame.src='/admin-student-preview?v=20270101spell1';
     host.append(frame);
     timer=setTimeout(()=>{status.textContent='화면을 불러오지 못했어요. 다시 시작을 눌러 주세요.';},15000);
   }

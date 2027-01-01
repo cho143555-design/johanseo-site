@@ -29,7 +29,7 @@ begin
  end loop;
  select array_agg(n order by dest) into tally from
    (select learning.pinball_slot(x) dest,count(*)::int n from generate_series(0,199) x group by 1) t;
- if tally is distinct from array[50,30,14,5,2,5,14,30,50] then raise exception 'odds mismatch';end if;
+ if tally is distinct from array[69,14,10,2,10,2,10,14,69] then raise exception 'odds mismatch';end if;
  if learning.level_thresholds() is distinct from thresholds
   then raise exception 'level thresholds';end if;
  -- Each target can advance at most once per ball on all 288 paths.

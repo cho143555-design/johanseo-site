@@ -104,3 +104,40 @@ button.qs-back{padding:0 4px}
  .qs-cue h2{font-size:19px}
  .qs-choice{min-height:44px;padding:7px 10px}
 }
+
+/* Spelling practice uses two choices and a sentence rather than a single term. */
+.study-links:has(a[href="#spelling"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.study-entry .study-links:has(a[href="#spelling"]){grid-template-columns:repeat(4,minmax(0,1fr))}
+.qs-spelling .qs-levels{gap:9px}
+.qs-spelling .qs-level{padding:14px 18px;min-height:74px}
+.qs-spelling .qs-lv{font-size:15px;min-width:43px}
+.qs-spelling .qs-level-body{gap:5px}
+.qs-spelling .qs-level strong{font-size:16px}
+.qs-spelling .qs-cue{padding:30px 22px}
+.qs-spelling .qs-cue h2,.qs-spelling .qs-result h3{
+ font-size:clamp(20px,5.6vw,24px);font-weight:730;line-height:1.65;text-wrap:balance;letter-spacing:-.025em
+}
+.qs-spelling .qs-cue #qs-instruction{font-size:15px;color:#45628c;margin-top:18px;font-weight:540}
+.qs-gap{display:inline-block;vertical-align:-.08em;width:2.65em;height:1.05em;border-radius:5px;background:white;border-bottom:2.5px solid #365fcc}
+.qs-spelling mark{background:#dff5ec;color:#08684f;border-radius:4px;padding:0 .08em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.qs-spelling .qs-choice{font-weight:680;font-size:18px;min-height:62px;touch-action:manipulation}
+.qs-spelling .qs-choice:active{background:#e8f1ff;border-color:#4e78ca}
+.qs-spelling .qs-choice:focus-visible{outline:3px solid #426dba;outline-offset:1px}
+@media(max-width:600px){
+ .study-entry .study-links:has(a[href="#spelling"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .study-entry .study-links:has(a[href="#spelling"]) a{flex-direction:row;gap:7px}
+ .qs-spelling .qs-level{padding:11px 14px;min-height:68px;gap:10px}
+ .qs-spelling .qs-lv{min-width:39px}
+ .qs-spelling .qs-level strong{font-size:15px}
+ .qs-spelling .qs-cue{padding:25px 15px}
+}
+@media(max-width:365px){
+ .qs-spelling .qs-bar{gap:6px}
+ .qs-spelling .qs-back,.qs-spelling .qs-count,.qs-spelling .qs-tag{font-size:13px}
+ .qs-spelling .qs-bar h1{font-size:20px}
+}
+@media(orientation:landscape) and (max-height:500px) and (min-width:520px){
+ .qs-spelling[data-view=play]{grid-template-columns:1.25fr 1fr}
+ .qs-spelling .qs-cue{padding:14px}
+ .qs-spelling .qs-cue h2{font-size:18px}
+}

@@ -4,13 +4,13 @@
  'use strict';
  if(parent===window)return;
  const floor=[0,600,1430,2490,3780,5300,7050,9030,11240,13680];
- const payouts=[1,2,3,5,10,5,3,2,1],limits=[25,40,47,49.5,50.5,53,60,75,100];
+ const payouts=[1,2,3,5,10,5,3,2,1],limits=[34.5,41.5,46.5,47.5,52.5,53.5,58.5,65.5,100];
  const clamp=(a,b,v)=>Math.max(a,Math.min(b,Math.floor(Number(v)||0)));
  const now=()=>new Date().toISOString();
  const sequence=n=>Array.from({length:n},(_,i)=>i+1);
  const snap=data=>JSON.parse(JSON.stringify(data));
  const user=Object.freeze({id:'sim',name:'가상'});
- const scene={level:'plinko',jelly:'plinko',submit:'grading',review:'book/retry',scores:'scores',gifts:'gifts',max:'me',bookmarks:'literature/bookmarks',quick:'idiom',pinball:'plinko',home:'home'};
+ const scene={level:'plinko',jelly:'plinko',submit:'grading',review:'book/retry',scores:'scores',gifts:'gifts',max:'me',bookmarks:'literature/bookmarks',quick:'idiom',spelling:'spelling',pinball:'plinko',home:'home'};
  const ready=type=>parent.postMessage({type},'*');
  const drills=new Map(),answers=new Map(),historyRows=[],replays=new Map();
  let state,config,submitted,throws=0,mounted=false;

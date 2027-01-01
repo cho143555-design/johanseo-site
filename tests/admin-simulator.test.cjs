@@ -87,3 +87,21 @@ test('Simulator caps launches at ten, and uses only points after the existing Lv
  assert.equal(batch.growth.level,10);
  assert.equal(batch.growth.pinball_balls,40+10*batch.events.filter(e=>e.awards.includes(0)).length);
 });
+
+test('Spelling preview tracks corrections separately and pays one ball only on the first answer',async()=>{
+ const {call,hash,preview}=start({mode:'spelling',level:1,xp:0,submitted:0,wrong:0,balls:0});
+ assert.equal(hash,'#spelling');
+ const id='spelling-1-01';
+ preview.registerQuick([{id,key:1}]);
+ for(const pick of [2,1,1]){
+  const r=await call('quick_answer',{kind:'spelling',id,pick});
+  assert.equal(r.correct,pick===1);
+  assert.equal(r.growth.pinball_balls,1);
+  assert.equal(r.growth.xp,0);
+  const {items}=await call('quick_progress',{kind:'spelling'});
+  assert.equal(items.length,1);
+  assert.equal(items[0].id,id);
+  assert.equal(items[0].correct,pick===1);
+ }
+ assert.equal((await call('quick_progress',{kind:'sound'})).items.length,0);
+});

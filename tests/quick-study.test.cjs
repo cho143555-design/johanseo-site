@@ -17,10 +17,13 @@ function setup(opts){
   return root.click({target:{closest:()=>({dataset:{qs,...data}})}});
  }};
 }
-const bank=JSON.parse(src.split('const bank=')[1].split('};')[0].replace(/(idiom|sound):/g,'"$1":').replace(/,\s*]/g,']').replace(/,\s*$/,'')+'}');
-test('Both courses contain three levels of unique, explained, four-choice questions',()=>{
- assert.deepEqual(Object.keys(bank),['idiom','sound']);
- for(const [kind,levels] of Object.entries(bank)){
+const context={window:{}};
+vm.runInNewContext(src.replace('window.QuickStudy=','window.bank=bank;window.QuickStudy='),context);
+const bank=JSON.parse(JSON.stringify(context.window.bank));
+test('Idiom and sound courses retain three levels of unique, explained, four-choice questions',()=>{
+ assert.deepEqual(Object.keys(bank),['idiom','sound','spelling']);
+ for(const kind of ['idiom','sound']){
+  const levels=bank[kind];
   assert.equal(levels.length,3);
   assert.equal(new Set(levels.flat().map(q=>q[0])).size,36);
   for(const rows of levels){
@@ -115,4 +118,28 @@ test('A successful write preserves the feedback element and enables the next act
  assert.match(footer.innerHTML,/다음 문제/);
  await a.click('next');
  assert.match(a.html(),/작심삼일/);
+});
+
+test('100 spelling questions match the server keys and use two distinct choices in context',()=>{
+ const sql=readFileSync(join(__dirname,'..','server','spelling-and-plinko.sql'),'utf8');
+ const keys=new Map([...sql.matchAll(/\('(spelling-\d+-\d\d)',([12])\)/g)].map(m=>[m[1],+m[2]]));
+ assert.equal(keys.size,100);
+ assert.equal(bank.spelling.length,10);
+ const cues=new Set(), answers=new Set();
+ for(const [i,rows] of bank.spelling.entries()){
+  assert.equal(rows.length,10);
+  for(const [j,[cue,stem,options,key,note]] of rows.entries()){
+   assert.equal(cue.split('___').length,2);
+   assert.ok(stem.length&&note.length>20);
+   assert.equal(options.length,2);
+   assert.equal(new Set(options).size,2);
+   assert.equal(keys.get('spelling-'+(i+1)+'-'+String(j+1).padStart(2,'0')),key);
+   cues.add(cue);
+   answers.add(options[key-1]);
+  }
+ }
+ assert.equal(cues.size,100);
+ for(const word of ['든지','던지','되','돼','일일이','결제','결재','지양','지향']){
+  assert.ok([...answers].some(a=>a.includes(word)),word);
+ }
 });

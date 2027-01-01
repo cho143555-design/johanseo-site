@@ -81,8 +81,11 @@ test('The preview and the board use the same nine pockets and server odds',()=>{
  const src=read('admin-student-preview.js');
  assert.deepEqual(JSON.parse(src.match(/const payouts=(\[[^\]]+\])/)[1]),Array.from(payouts));
  const limits=JSON.parse(src.match(/limits=(\[[^\]]+\])/)[1]);
- const sql=read('server/pinball.sql').split('function learning.pinball_slot(')[1].split('$$;')[0];
+ const sql=read('server/spelling-and-plinko.sql').split('function learning.pinball_slot(')[1].split('$$;')[0];
  const tickets=[...sql.matchAll(/when ticket<(\d+) then [0-7]/g)].map(m=>Number(m[1])).concat(200);
+ assert.deepEqual(tickets,[69,83,93,95,105,107,117,131,200]);
+ assert.equal(tickets[4]-tickets[3],10);
+ assert.equal(tickets.reduce((n,t,i)=>n+payouts[i]*(t-(tickets[i-1]||0)),0),374);
  assert.deepEqual(limits,tickets.map(n=>n/2));
 });
 function game(balance,errors=[]){

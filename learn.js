@@ -133,7 +133,7 @@ function rankLine(r,summary=false){
  return r.rank?`<strong>${r.tied?'<em>공동 </em>':''}${r.rank}<em>등</em></strong><span>반 등수${summary?' · '+r.participants+'명 중':''}</span>`:'<strong>—</strong><span>반 등수 없음</span>';
 }
 function studyLinks(withLit=false){
- return `<nav aria-label="개념 연습" class="study-links">${withLit?`<a href="#literature">${icon('book')}문학 퀴즈</a>`:''}<a href="#idiom">${icon('pen')}사자성어</a><a href="#sound">${icon('test')}음운 변동</a></nav>`;
+ return `<nav aria-label="개념 연습" class="study-links">${withLit?`<a href="#literature">${icon('book')}문학 퀴즈</a>`:''}<a href="#spelling">${icon('grade')}맞춤법</a><a href="#idiom">${icon('pen')}사자성어</a><a href="#sound">${icon('test')}음운 변동</a></nav>`;
 }
 function pinballLink(){
  if(!Number.isInteger(data?.pinball_balls))return '';
@@ -317,14 +317,14 @@ async function recordView(id,offset,stamp){
  ${r.correct?`<details class="correct-list" ${wrong.size?'':'open'}><summary>맞힌 문제 ${r.correct}개</summary>${answers.map((a,j)=>wrong.has(nums[j])?'':row(a,j)).join('')}</details>`:''}`:`<p class="work-meta">문항별 답의 번호가 저장되지 않은 이전 기록이에요.</p><p>오답 번호 · ${[...wrong].map(esc).join(', ')||'없음'}</p><p class="work-meta">입력 순서 · ${answers.map(esc).join(' · ')||'기록 없음'}</p>`}</section></div>`;
 }
 let cleanupStudy=null;
-const isQuick=()=>/^#(idiom|sound)$/.test(location.hash);
+const isQuick=()=>/^#(idiom|sound|spelling)$/.test(location.hash);
 function openQuick(){
  const [kind]=route();
  if(!user){
   showLogin();content.hidden=false;$('login').hidden=true;
   $('actions').innerHTML=`<a class="link practice-login" href="#login-${kind}">학생 로그인</a>`;
  }
- document.title=(kind==='sound'?'음운 변동':'사자성어')+' · 조한서 국어';
+ document.title=({spelling:'한글 맞춤법',sound:'음운 변동',idiom:'사자성어'})[kind]+' · 조한서 국어';
  if(!window.QuickStudy){
   content.innerHTML='<div class="panel narrow">문제를 불러오지 못했어요. 새로고침해 주세요.</div>';
   return;
@@ -1125,7 +1125,7 @@ function change(account){
   if(practiceRoute()||isQuick())return render();
   showLogin();return;
  }
- if(/^#login-(literature|idiom|sound)$/.test(location.hash))history.replaceState(null,'',location.hash.replace('login-',''));
+ if(/^#login-(literature|idiom|sound|spelling)$/.test(location.hash))history.replaceState(null,'',location.hash.replace('login-',''));
  shell('home');
  refresh(true);
 }
