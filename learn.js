@@ -133,7 +133,7 @@ function rankLine(r,summary=false){
  return r.rank?`<strong>${r.tied?'<em>공동 </em>':''}${r.rank}<em>등</em></strong><span>반 등수${summary?' · '+r.participants+'명 중':''}</span>`:'<strong>—</strong><span>반 등수 없음</span>';
 }
 function studyLinks(withLit=false){
- return `<nav aria-label="개념 연습" class="study-links">${withLit?`<a href="#literature">${icon('book')}문학 퀴즈</a>`:''}<a href="#spelling">${icon('grade')}맞춤법</a><a href="#idiom">${icon('pen')}사자성어</a><a href="#sound">${icon('test')}음운 변동</a></nav>`;
+ return `<nav aria-label="개념 연습" class="study-links">${withLit?`<a href="#literature">${icon('book')}문학 퀴즈</a>`:''}<a href="#spelling">${icon('grade')}한글 맞춤법</a><a href="#idiom">${icon('pen')}사자성어</a><a href="#sound">${icon('test')}음운 변동</a></nav>`;
 }
 function pinballLink(){
  if(!Number.isInteger(data?.pinball_balls))return '';

@@ -18,7 +18,7 @@
     max: ['최고 레벨', [10,floors[9],50,0,5], '모든 백호를 모은 뒤의 성장 앨범을 확인하세요.'],
     pinball: ['플링코', [2,floors[1],3,5,100], '공 100개로 시작해요.'],
     quick: ['개념 연습', [1,0,0,0,0], '문제를 풀고 정답과 해설을 확인하세요.'],
-    spelling: ['맞춤법', [1,0,0,0,0], '한글 맞춤법 100문제를 10문제씩 풀어 보세요.'],
+    spelling: ['한글 맞춤법', [1,0,0,0,0], '한글 맞춤법 100문제를 10문제씩 풀어 보세요.'],
     home: ['학생 홈', [1,0,0,0,0], '학생 홈에서 각 메뉴를 직접 열어 보세요.']
   };
   const svg = path => '<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
@@ -141,7 +141,7 @@
     frame=document.createElement('iframe');
     frame.title='가상 학생 앱';
     frame.setAttribute('sandbox','allow-scripts allow-forms');
-    frame.src='/admin-student-preview?v=20270101spell1';
+    frame.src='/admin-student-preview?v=20270101spell2';
     host.append(frame);
     timer=setTimeout(()=>{status.textContent='화면을 불러오지 못했어요. 다시 시작을 눌러 주세요.';},15000);
   }
