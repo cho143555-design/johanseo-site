@@ -8,9 +8,9 @@
   const slots=payouts.map((_,i)=>LEFT+STEP*(i+.5));
   const dividers=slots.slice(1).map(x=>x-STEP/2);
   const jellies=[
-    {x:106,y:126,r:19,label:'+10',color:'#3cc596',light:'#c9ffcb',dark:'#136b57'},
-    {x:254,y:126,r:19,label:'×5',color:'#739bfa',light:'#d5faff',dark:'#36549e'},
-    {x:180,y:182,r:20,label:'×10',color:'#ff6970',light:'#ffdbbe',dark:'#a32449'}
+    {x:106,y:126,r:19,label:'+10',color:'#3cc596',light:'#c9ffcb',dark:'#136b57',tint:'#c4ffdf'},
+    {x:254,y:126,r:19,label:'×5',color:'#739bfa',light:'#d5faff',dark:'#36549e',tint:'#e6d6ff'},
+    {x:180,y:182,r:20,label:'×10',color:'#ff6970',light:'#ffdbbe',dark:'#a32449',tint:'#ffc9ea'}
   ];
   const kickers=[
     {x:50,y:185,dx:25,dy:20,r:5},
@@ -243,17 +243,34 @@
     }
     c.restore();
   }
-  // Deform only the artwork. The inward normal from the last collision
-  // defines a local dimple with rounded shoulders, then a damped overshoot.
+  // A contact has two quarter waves: the marble loads the gel, then the
+  // bumper kicks back faster. Once free, only the gel keeps oscillating.
+  const loadTime=62,settle=loadTime+38;
+  const shift=3.7,dent=6.4,squeeze=.27;
+  function springLoad(hit,age){
+    if(!hit||age<0||age>=settle+360)return 0;
+    const force=.78+.22*hit.intensity;
+    if(age<loadTime)return force*Math.sin(PI*.5*age/loadTime);
+    if(age<settle)return force*Math.cos(PI*.5*(age-loadTime)/(settle-loadTime));
+    const t=age-settle;
+    return -force*.76*Math.sin(PI*t/72)*Math.exp(-t/113);
+  }
+  function contactPose(hit,age){
+    const p=springLoad(hit,age);
+    // The squash also shortens the ball radius along the normal. Move
+    // its centre by the same amount so the two surfaces stay in contact.
+    const depth=age<settle?(shift+dent+BALL*squeeze)*p:0;
+    const d=hit.r+BALL-depth;
+    return {x:hit.x+hit.nx*d,y:hit.y+hit.ny*d,stretch:age<settle+72?1-squeeze*p:1};
+  }
   function mochi(c,hit,age){
     const nx=hit?.nx||0,ny=hit?.ny||0;
-    const time=Math.max(0,age-34);
-    const pressure=age<34?.88+.12*Math.sin(age*PI/68):age<720?
-      Math.cos(time*PI/154)*Math.exp(-((time/244)**1.35)):0;
+    const pressure=springLoad(hit,age);
     function offset(dx,dy){
       const dot=dx*nx+dy*ny;
       const face=Math.max(0,dot)**2;
-      return pressure*(12*face*(1-face)-8.3*face**5+1.3*Math.min(0,dot)**2);
+      // Volume squeezed from the contact patch bulges out sideways.
+      return pressure*(3.7*(1-dot*dot)+6*face*(1-face)-dent*face**4-2.6*Math.min(0,dot)**2);
     }
     // The gauge, rim, icing and highlights all sample the same soft surface.
     function arc(r,y,a,b){
@@ -303,15 +320,15 @@
     }
   }
   function candy(c,j,hit,now,count,awardedAt){
-    const {x,y,r,label,color,light,dark}=j;
+    const {x,y,r,label,color,light,dark,tint}=j;
     const age=hit?Math.max(0,now-hit.at):Infinity;
     const shape=mochi(c,hit,age);
     const {pressure,nx,ny}=shape;
     // A repeated physical rebound must not cut the award flash short.
     const full=count===0&&awardedAt!=null&&now-awardedAt<305;
     const pulse=full?1-(now-awardedAt)/305:Math.max(0,1-age/305);
-    c.save();c.translate(x,y);
-    oval(c,-nx*pressure*2,r+6-ny*pressure*2,r+2+pressure*2,5,'#18123694');
+    c.save();c.translate(x-nx*shift*pressure,y-ny*shift*pressure);
+    oval(c,0,r+6+ny*pressure*2,r+2+pressure*2,5,'#18123694');
     if(count===5 || pulse>0){
       const hot=count===5,glow=hot?'#ffd357':color;
       c.save();
@@ -320,6 +337,14 @@
       c.restore();
     }
     gauge(c,r,count,full,pulse,shape);
+    // The rim follows the compressed surface first, then sheds a single
+    // expanding ripple as the ball accelerates away from it.
+    const ripple=(age-loadTime)/188;
+    if(ripple>=0&&ripple<1&&!full){
+      c.save();c.globalAlpha=.85*(1-ripple)**2;
+      shape.disc(r+7.4+13*(1-(1-ripple)**2),0,null,tint,1.2+2.3*(1-ripple));
+      c.restore();
+    }
     if(count===5){
       const a=now*.008;
       spark(c,-19,-19,4.7+1.3*Math.sin(a),'#fff2a5');
@@ -327,27 +352,33 @@
     }
     shape.disc(r-.4,0,dark,'#203348',1.4);
     shape.disc(r-1.8,-1,vertical(c,-r,2*r,light,color,color,dark,color));
+    if(age<settle){
+      c.save();c.globalAlpha=.42*pressure;
+      shape.disc(r-1.8,-1,tint);
+      c.restore();
+    }
     shape.arc(r-4,-.5,3.82,5.32);
     c.strokeStyle='#ffffffb8';c.lineWidth=2.6;c.stroke();
     shape.arc(r-3.7,-.5,1.09,2.03);
     c.strokeStyle=light+'b5';c.lineWidth=1.7;c.stroke();
-    if(age<140){
+    if(age<settle+60){
       const a=Math.atan2(ny,nx);
       shape.arc(r+5.8,0,a-.39,a+.39);
-      c.save();c.globalAlpha=1-age/140;c.strokeStyle='white';c.lineWidth=2.4;c.stroke();c.restore();
+      c.save();c.globalAlpha=1-age/(settle+60);c.strokeStyle='white';c.lineWidth=2.4;c.stroke();c.restore();
     }
     const shine=13+shape.offset(-.6,-.8);
     spark(c,-.6*shine,-.8*shine,3.5,'white');
     // Compress the printed label just enough to keep it inside the dimple.
-    c.translate(-nx*3.5*pressure,-ny*2.25*pressure);
-    c.scale(1-.16*nx*nx*pressure,1-.12*ny*ny*pressure);
+    const axis=Math.atan2(ny,nx);
+    c.translate(-nx*1.6*pressure,-ny*1.6*pressure);
+    c.rotate(axis);c.scale(1-.17*pressure,1+.08*pressure);c.rotate(-axis);
     c.font='900 '+(label==='×5'?18:15.3)+'px Arial,sans-serif';
     c.textAlign='center';c.textBaseline='middle';
     c.strokeStyle=dark;c.lineWidth=3.3;c.strokeText(label,0,.5);
     c.fillStyle='#fffef4';c.fillText(label,0,.5);
     c.restore();
-    if(age<350&&!full){
-      const t=age/350,a=Math.atan2(ny,nx);
+    if(age>=loadTime&&age<loadTime+310&&!full){
+      const t=(age-loadTime)/310,a=Math.atan2(ny,nx);
       c.save();c.globalAlpha=1-t;
       for(let n=-1;n<=1;n++){
         const d=r+8+12*Math.sqrt(t),angle=a+n*.51;
@@ -562,7 +593,8 @@
   function rewardBall(c,x,y,id,age,extra){
     const p=sweets[id],phase=age*.012;
     c.save();c.translate(x,y);
-    const size=1+.14*Math.sin(PI*Math.min(1,age/220))+.035*Math.sin(phase);
+    const size=(1+.14*Math.sin(PI*Math.min(1,age/220))+.035*Math.sin(phase))*
+      (.56+.44*Math.min(1,Math.max(0,age-loadTime)/(settle-loadTime)));
     c.scale(size,size);
     oval(c,1,5,10,6,'#24407344');
     // A soft white halo lifts the candy off the pale ice at phone size.
@@ -627,10 +659,10 @@
     }
     c.restore();
   }
-  function glitterTrail(c,b,f,i){
+  function glitterTrail(c,b,f,i,cutoff){
     const id=b.power,p=sweets[id],points=b.path.points;
     const length=Math.round((id===2?260:220)/b.ms);
-    const from=Math.max(b.powerFrame,i-length);
+    const from=Math.max(b.powerFrame,i-length,cutoff);
     c.save();
     // Layer the ribbon over the exact rebound path, with a tapered white core.
     for(let j=from;j<i;j++){
@@ -653,12 +685,12 @@
     c.restore();
   }
   // A graduated streak through the real bends, with a short bright core.
-  function streak(c,points,i,ms){
-    const length=Math.min(i,Math.ceil(94/ms));
+  function streak(c,points,i,ms,cutoff){
+    const length=Math.min(i-cutoff,Math.ceil(94/ms));
     if(!length)return;
     c.save();
     for(let j=0;j<length;j+=2){
-      const k=(i-j)*2,prev=Math.max(0,k-4),u=1-j/length;
+      const k=(i-j)*2,prev=Math.max(2*cutoff,k-4),u=1-j/length;
       c.globalAlpha=u*.78;
       line(c,points[k],points[k+1],points[prev],points[prev+1],'#ff981a',u*10);
       if(u>.42)line(c,points[k],points[k+1],points[prev],points[prev+1],'#fff6a5',u*4.8);
@@ -686,7 +718,7 @@
     const {points,hits,frames}=b.path;
     const f=b.frame,i=Math.min(frames-1,Math.floor(f)),t=f-i,k=i*2;
     const dx=points[k+2]-points[k],dy=points[k+3]-points[k+1];
-    const x=points[k]+dx*t,y=points[k+1]+dy*t;
+    let x=points[k]+dx*t,y=points[k+1]+dy*t;
     const speed=Math.hypot(dx,dy)/b.ms;
     let angle=Math.atan2(dy,dx),stretch=1+Math.min(.38,speed*speed*.34);
     for(let n=b.impact-1;n>=0;n--){
@@ -694,14 +726,21 @@
       if(age>190)break;
       if(age<0)continue;
       if(h.jelly==null)ping(c,h,age/190);
-      if(n===b.impact-1&&age<110){
+      if(n===b.impact-1&&h.jelly!=null){
         angle=Math.atan2(h.ny,h.nx);
-        const weight=h.jelly!=null?.26:.19*h.intensity;
-        stretch=1-weight*Math.cos(age*.042)*(1-age/110);
+        const pose=contactPose(h,age);
+        if(age<settle){x=pose.x;y=pose.y;}
+        stretch=pose.stretch;
+      }else if(n===b.impact-1&&age<110){
+        angle=Math.atan2(h.ny,h.nx);
+        stretch=1-.19*h.intensity*Math.cos(age*.042)*(1-age/110);
       }
     }
-    if(b.power>=0)glitterTrail(c,b,f,i);
-    else streak(c,points,i,b.ms);
+    // Start a fresh trail on ejection, so the incoming streak never
+    // hangs in space or points through a compressed ball.
+    const cutoff=b.lastSoftFrame||0;
+    if(b.power>=0)glitterTrail(c,b,f,i,cutoff);
+    else streak(c,points,i,b.ms,cutoff);
     // Area-preserving squeeze along the contact normal. Keep highlights
     // upright, including through a change of direction at the top bend.
     c.save();c.translate(x,y);c.rotate(angle);c.scale(stretch,1/stretch);c.rotate(-angle);
@@ -804,9 +843,8 @@
     c.restore();
   }
 
-  // Keep the collision path intact. A brief impact pause on a full target
-  // affects this marble only. Both rendering and scoring use this same clock.
-  const settle=48;
+  // Only the contacting marble switches from its free-flight coordinate
+  // to the spring coordinate. Rendering and scoring use the same clock.
   function timeAt(b,frame){
     let at=frame*b.ms;
     for(const f of b.stops)if(f<frame)at+=settle;
@@ -921,7 +959,8 @@
           const h=list[b.impact++];
           const at=b.start+timeAt(b,h.frame);
           if(h.jelly!=null){
-            if(!(game.touches[h.jelly]?.at>at))game.touches[h.jelly]={at,nx:h.nx,ny:h.ny};
+            b.lastSoftFrame=h.frame;
+            if(!(game.touches[h.jelly]?.at>at))game.touches[h.jelly]={at,nx:h.nx,ny:h.ny,intensity:h.intensity};
           }
           else if(h.r>2&&elapsed-at<88&&elapsed-b.lastBounce>58){
             b.lastBounce=elapsed;
@@ -932,7 +971,8 @@
       }
       paint(game,elapsed);
       game.prizes.forEach((at,id)=>{
-        if(at!=null&&elapsed-at<620)burst(c,id,(elapsed-at)/620);
+        const age=elapsed-at-loadTime;
+        if(at!=null&&age>=0&&age<620)burst(c,id,age/620);
       });
       // Draw charged candies last to keep them visible during a group launch.
       for(const charged of [false,true])for(const b of game.drops){
@@ -955,6 +995,7 @@
       const interval=requested.length>=5?184:225;
       let duration=0,previousStart=-Infinity;
       const lastHit=jellies.map(()=>-Infinity);
+      const occupied=jellies.map(()=>[]);
       const drops=requested.map((slot,index)=>{
         if(!Number.isInteger(slot)||slot<0||slot>8)throw new RangeError('Invalid pinball slot');
         const event=events?.[index],options=seeds[slot];
@@ -965,15 +1006,30 @@
         const flight=Math.min(2110,Math.max(1360,path.frames*780/HZ));
         const ms=flight/path.frames;
         const awardAt=event?.awardAt??(event?.awards||[]).map(id=>path.jellyHits.findIndex(h=>h.id===id));
-        const stops=path.jellyHits.filter((_,k)=>awardAt.includes(k)).map(h=>h.frame);
+        // Every physical touch has compliance. Only path.jellyHits advances
+        // the counters, so re-contacting the same gel never pays twice.
+        const contacts=path.hits.filter(h=>h.jelly!=null);
+        const stops=contacts.map(h=>h.frame);
         const b={slot,index,ms,path,boost:event?.boost,activeBoost:1,side:choice%2,awardAt,stops,
           frame:0,power:-1,powerFrame:0,extra:false,impact:0,next:0,landed:false,launched:false,lastBounce:-Infinity};
         // Keep first credited contacts in release order, including pauses on
         // earlier targets. Catch up to the cadence after an unusually long arc.
         let start=Math.max(index*interval,previousStart+140);
         for(const {id,frame} of path.jellyHits){
-          start=Math.max(start,lastHit[id]+78-timeAt(b,frame));
+          start=Math.max(start,lastHit[id]+settle-timeAt(b,frame));
         }
+        // A later rebound may share a target with a different marble.
+        // Shift the release into the first gap where each spring is free.
+        const conflicts=[];
+        for(const h of contacts){
+          const offset=timeAt(b,h.frame);
+          for(const at of occupied[h.jelly])conflicts.push(at-offset);
+        }
+        for(const centre of conflicts.sort((a,b)=>a-b)){
+          if(start<=centre-settle)break;
+          start=Math.max(start,centre+settle);
+        }
+        for(const h of contacts)occupied[h.jelly].push(start+timeAt(b,h.frame));
         for(const {id,frame} of path.jellyHits)lastHit[id]=start+timeAt(b,frame);
         previousStart=b.start=start;
         b.end=start+flight+stops.length*settle;

@@ -123,11 +123,18 @@ const workQueue=()=>[...upcoming(),...ordered().filter(remaining),...pending().f
 const actionURL=i=>i.kind!=='homework'?toItem(i):!i.result?'#grading/'+codeURL(i):remaining(i)?'#grading/'+codeURL(i)+'/retry':toItem(i);
 const deadline=i=>i.due_at?due(i.due_at)+(overdue(i)?' 기한 지남 · 제출 가능':' 마감'):'기한 없음';
 const stampDate=t=>new Date(t).toLocaleDateString('ko-KR',{year:'numeric',timeZone:'Asia/Seoul'})+' '+due(t);
-function taskRow(i){
+function taskRow(i,target=toItem(i)){
  const r=i.result,n=remaining(i);
- return `<a href="${toItem(i)}" class="task work-row"><span class="bubble ${i.kind}">${icon(r?n?'refresh':'check':kindIcon[i.kind])}</span><span class="grow"><small>${subject(i)}</small><strong>${esc(i.title)}</strong>
+ return `<a href="${target}" class="task work-row"><span class="bubble ${i.kind}">${icon(r?n?'refresh':'check':kindIcon[i.kind])}</span><span class="grow"><small>${subject(i)}</small><strong>${esc(i.title)}</strong>
  <small class="deadline ${!r&&overdue(i)?'late':''}">${r?day(r.submitted_at||i.date)+' 제출'+(r.rank?' · '+(r.tied?'공동 ':'')+r.rank+'등 / '+r.participants+'명':''):deadline(i)}</small></span>
  <span class="trailing">${r?`<strong>${esc(r.score)}점</strong><small class="${n?'retry-ink':'solved-ink'}">${n?'오답 '+n+'개':i.review?.retry?'복습 완료':'완료'}</small>`:`<strong>${esc(i.count)}문항</strong><small>미제출</small>`}</span>${icon('next')}</a>`;
+}
+function practiceRow(i){
+ const n=remaining(i);
+ if(!n||i.kind!=='homework')return taskRow(i);
+ return `<a href="${actionURL(i)}" class="task retry-task">
+ <span class="grow"><strong>${esc(i.title)}</strong><small>${subject(i)} · 오답 ${n}문항</small></span>
+ <span class="btn">다시 풀기 ${icon('arrow')}</span></a>`;
 }
 function rankLine(r,summary=false){
  return r.rank?`<strong>${r.tied?'<em>공동 </em>':''}${r.rank}<em>등</em></strong><span>반 등수${summary?' · '+r.participants+'명 중':''}</span>`:'<strong>—</strong><span>반 등수 없음</span>';
@@ -163,7 +170,7 @@ function personalHome(){
 function home(){
  if(data.personal)return personalHome();
  const todo=workQueue(),last=ordered()[0],n=lv(),first=todo[0],retry=todo.filter(remaining).length;
- const shortcuts=[['grade','과제 채점','#grading'],['refresh','오답 복습','#book/retry'],['pen','질문하기','#ask'],['test','제출 기록','#history']];
+ const shortcuts=[['grade','과제 채점','#grading'],['refresh','오답 복습','#book/retry'],['pen','질문하기','#ask']];
  return `<h1 class="sr">학습 홈</h1><div class="home-grid">
  <div class="hero scenic">${land}${person(n,true)}<a class="level" href="#me">${icon('star')} Lv. ${n} ${icon('next')}</a>
  <h2>${esc(user.name)+' 학생,'}<br>${todo.length?`<span>${todo.length}개</span> 남았어요`:'국어 1등급을 향하여!'}</h2>
@@ -171,7 +178,7 @@ function home(){
  <div class="shortcuts">${shortcuts.map(([k,label,url])=>`<a href="${url}"><span class="bubble">${icon(k)}</span>${label}</a>`).join('')}</div>
  ${pinballLink()}
  <section class="panel pending">${panelTitle('할 일 <span class="count">'+todo.length+'</span>',link('#book','전체 과제'))}
- ${todo.length?`<p class="work-meta">미제출 ${todo.length-retry}건 · 오답 복습 ${retry}건</p>`+todo.slice(0,3).map(taskRow).join(''):`<div class="work-clear">${icon('check')} 남은 과제와 오답이 없어요.</div>`}</section>
+ ${todo.length?`<p class="work-meta">미제출 ${todo.length-retry}건 · 오답 복습 ${retry}건</p>`+todo.slice(0,3).map(practiceRow).join(''):`<div class="work-clear">${icon('check')} 남은 과제와 오답이 없어요.</div>`}</section>
  <section class="panel latest">${panelTitle('최근 성적',link('#scores','성적 추이'))}
  ${last?`<a href="#scores/${codeURL(last)}" class="latest-score"><small>${subject(last)} · ${day(last.result.submitted_at||last.date)}</small><h3>${esc(last.title)}</h3><div class="stats"><div><strong>${last.result.score}<em>점</em></strong><span>첫 점수</span></div>${last.class_id?`<div>${rankLine(last.result,true)}</div>`:`<div><strong>${remaining(last)}<em>개</em></strong><span>남은 오답</span></div>`}</div></a>`:empty('scores','첫 성적을 기다리고 있어요','배정 과제를 제출하면 이곳에 표시돼요.')}</section>
  <section class="panel study-entry">${panelTitle('개념 연습')}${studyLinks(true)}</section>
@@ -204,10 +211,13 @@ function list(tab){
  const status=i=>!i.result?'todo':remaining(i)?'retry':'done';
  const rows=all.filter(i=>filter==='all'||filter===status(i));
  const labels={all:'전체',todo:'미제출',retry:'오답 복습',done:'완료'};
- const hints={all:'배정된 과제가 없어요.',todo:'미제출 과제가 없어요.',retry:'남은 오답이 없어요.',done:'완료한 과제가 없어요.'};
+ const hints={all:'배정된 과제가 없어요.',todo:'미제출 과제가 없어요.',done:'완료한 과제가 없어요.'};
+ if(filter==='retry')return `<div class="narrow work-list">
+ <div class="line crumb"><a class="i-btn" aria-label="과제 목록" href="#book">${icon('back')}</a><h1>틀린 문제 다시 풀기</h1></div>
+ <section class="panel retry-list">${rows.map(practiceRow).join('')||`<div class="work-clear">${icon('check')} 남은 오답이 없어요.</div>`}</section></div>`;
  const filters=Object.fromEntries(Object.entries(labels).map(([k,v])=>[k,v+' <b>'+(k==='all'?all:all.filter(i=>status(i)===k)).length+'</b>']));
- return `<div class="narrow work-list"><div class="row"><h1>과제</h1>${link('#history','제출 기록')}</div>
- ${tabs('filter',filter,filters)}<section class="panel">${rows.map(taskRow).join('')||empty('book',hints[filter],filter==='retry'?'배정 과제에서 틀린 문제만 모아 보여요.':'아래에서 교재를 골라 연습할 수 있어요.')}</section>
+ return `<div class="narrow work-list"><h1>과제</h1>
+ ${tabs('filter',filter,filters)}<section class="panel">${rows.map(practiceRow).join('')||empty('book',hints[filter],'아래에서 교재를 골라 연습할 수 있어요.')}</section>
  <div class="work-foot">${link('#grading','교재 선택 · 개인 연습')}${link('#ask','질문하기')}</div></div>`;
 }
 function tabs(action,selected,options){
@@ -246,6 +256,7 @@ function graph(items,focus){
 let trendStart=0,trendClass;
 function scores(){
  const choices=[...data.classes],results=ordered();
+ const details=i=>i.kind==='homework'?'#history/'+codeURL(i):toItem(i);
  if(data.items.some(i=>!i.class_id))choices.push({id:'',name:'개인 과제'});
  if(!choices.some(c=>c.id===scoreGroup)){
   scoreGroup=results[0]?.class_id??choices[0]?.id??null;
@@ -264,27 +275,23 @@ function scores(){
  const delta=focus&&all[pos+1]?Math.round((focus.result.score-all[pos+1].result.score)*10)/10:null;
  return `<div class="narrow work-scores"><div class="row score-title"><h1>내 성적</h1>${picker}</div>
  ${items.length?`<section class="panel"><div class="row"><h2>첫 제출 점수</h2><small>${start?'선택한 과제 포함':'최근'} ${items.length}회</small></div>
- ${graph(items,focus)}<div aria-live="polite"><a class="row chart-task" href="${toItem(focus)}"><strong>${esc(focus.title)}</strong>${icon('next')}</a>
+ ${graph(items,focus)}<div aria-live="polite"><a class="row chart-task" href="${details(focus)}"><strong>${esc(focus.title)}</strong>${icon('next')}</a>
  <p class="work-meta">${due(submitted(focus))} 제출${delta==null?'':' · 직전 과제 대비 '+(delta>0?'+':'')+delta+'점'}</p>${stats(focus)}
- <div class="result-links">${link(toItem(focus),'채점 결과')}${remaining(focus)?link(actionURL(focus),'오답 '+remaining(focus)+'개 풀기'):link('#history/'+codeURL(focus),'풀이 기록')}</div></div></section>
- <section class="panel">${panelTitle('과제별 성적',link('#history','제출 기록'))}${all.map(taskRow).join('')}</section>`:`<section class="panel">${empty('scores','아직 성적이 없어요','배정 과제를 제출하면 첫 점수가 표시돼요.')}<div class="result-links">${link('#book','과제 열기')}${link('#history','개인 연습 · 제출 기록')}</div></section>`}
+ ${remaining(focus)?`<div class="result-links">${link(actionURL(focus),'틀린 문제 다시 풀기')}</div>`:''}</div></section>
+ <section class="panel">${panelTitle('과제별 성적')}${all.map(i=>taskRow(i,details(i))).join('')}</section>`:`<section class="panel">${empty('scores','아직 성적이 없어요','배정 과제를 제출하면 첫 점수가 표시돼요.')}<div class="result-links">${link('#book','과제 열기')}</div></section>`}
  </div>`;
 }
 function literatureLink(){
  return `<a href="#literature" class="row lit-link"><span class="line">${icon('star')} 문학 개념어 퀴즈</span><span class="line">${litProgress()}문항 ${icon('next')}</span></a>`;
 }
 function assignment(i){
- const r=i.result,q=i.review,n=remaining(i),code=codeURL(i);
+ const r=i.result,n=remaining(i);
  return `<div class="narrow assignment">
  <div class="line crumb"><a class="i-btn" aria-label="과제" href="#book">${icon('back')}</a><strong>${subject(i)}</strong></div><h1>${esc(i.title)}</h1>
- <p class="subtitle">${esc(i.count)}문항 · ${r?due(submitted(i))+' 첫 제출':deadline(i)}</p>
- ${!r?`<a class="btn full" href="${actionURL(i)}">답안 입력 ${icon('arrow')}</a>`:`<section class="panel">
- <div class="row"><h2>첫 제출 성적</h2><small>${r.total}문항 중 ${r.correct}개 정답</small></div>${stats(i)}
- <div class="result-links">${link('#scores/'+code,'성적 변화')}${link('#history/'+code,'제출 기록')}</div></section>
- <section class="panel review-panel"><div class="row"><h2>${n?'남은 오답 '+n+'개':q?.retry?'오답 복습 완료':'모두 맞혔어요'}</h2>${q?link('#record/'+q.id,'최근 답안'):''}</div>
- ${q?.retry?`<p class="work-meta">최근 복습 · ${due(q.submitted_at)} · ${q.total}문항 중 ${q.correct}개 정답</p>`:''}
- ${n?`<a class="btn full" href="${actionURL(i)}">오답만 다시 풀기 ${icon('arrow')}</a>`:''}
- </section>`}</div>`;
+ ${!r?`<p class="subtitle">${esc(i.count)}문항 · ${deadline(i)}</p>
+ <a class="btn full" href="${actionURL(i)}">답안 입력 ${icon('arrow')}</a>`:n?
+ `<p class="subtitle">남은 오답 ${n}문항</p><a class="btn full" href="${actionURL(i)}">틀린 문제 다시 풀기 ${icon('arrow')}</a>`:
+ `<div class="panel work-clear">${icon('check')} ${i.review?.retry?'오답 복습을 마쳤어요.':'모두 맞혔어요.'}</div>`}</div>`;
 }
 const recordKind=r=>r.retry?'오답 복습':r.intent==='practice'?'개인 연습':r.set_code?'배정 과제':'이전 채점';
 async function historyView(code,mode,stamp){
@@ -294,7 +301,7 @@ async function historyView(code,mode,stamp){
  content.innerHTML='<p class="panel narrow" role="status">제출 기록을 불러오고 있어요.</p>';
  const {rows}=await call('work_history',{code,offset});
  if(stamp!==version)return;
- content.innerHTML=`<div class="narrow"><div class="row"><h1>제출 기록</h1>${code?link('#history','전체 기록'):link('#book','과제')}</div>
+ content.innerHTML=`<div class="narrow"><div class="line crumb"><a class="i-btn" href="${code?'#history':'#me'}" aria-label="${code?'전체 기록':'나로 이동'}">${icon('back')}</a><h1>제출 기록</h1></div>
  ${back?`<a class="link" href="${toItem(back)}">${esc(back.title)} ${icon('next')}</a>`:''}
  <section class="panel">${rows.slice(0,20).map(r=>`<a class="task work-row" href="#record/${r.id}/${offset}/${encodeURIComponent(code)}"><span class="grow"><small>${recordKind(r)} · ${stampDate(r.submitted_at)}</small><strong>${esc(r.title||'채점 기록')}</strong></span><span class="trailing"><strong>${r.correct} / ${r.total}</strong><small>정답 수</small></span>${icon('next')}</a>`).join('')||empty('test','제출 기록이 없어요','답안을 제출하면 기록을 확인할 수 있어요.')}</section>
  <div class="work-foot">${offset?link(jump(Math.max(0,offset-20)),'더 최근 기록'):''}${rows.length>20?link(jump(offset+20),'이전 기록'):''}</div></div>`;
@@ -347,6 +354,9 @@ function me(){
  return `<div class="narrow"><div class="hero scenic">${land}${person(n,true)}<span class="level">${icon('star')} Lv. ${n}</span><h1>${esc(user.name)} 학생</h1>
  <p>${esc(data.classes.map(c=>c.name).join(' · ')||'조한서 국어')}</p></div>
  ${data.personal?`<section class="panel links"><a href="#personal" class="row"><span class="line">${icon('book')}${esc(data.personal.title)} 문제 풀기</span>${icon('next')}</a></section>`:''}
+ <section class="panel links">
+ <a href="#scores" class="row"><span class="line">${icon('scores')} 성적 변화</span>${icon('next')}</a>
+ <a href="#history" class="row"><span class="line">${icon('test')} 제출 기록</span>${icon('next')}</a></section>
  ${pinballLink()}
  <section class="panel level-link">${progress()}${giftLink()}${literatureLink()}</section>
  <section class="panel collection">${panelTitle('백호 성장 앨범','<span class="tag">'+n+' / '+stages.length+'</span>')}
@@ -355,7 +365,7 @@ function me(){
   const label=locked?'잠김':name+(k===n?' 현재 레벨':' 달성');
   return `<button type="button" data-click="stage" data-id="${k}" class="${k===n?'active':locked?'future':''}" aria-label="Lv. ${k} ${label}"><span>${locked?mystery+icon('lock'):person(k)}</span>Lv. ${k}</button>`;
  }).join('')}</div></section>
- <section class="panel links"><a href="#history" class="row"><span class="line">${icon('test')} 제출 기록</span>${icon('next')}</a>
+ <section class="panel links">
  <button class="row" data-click="logout"><span class="line">${icon('leave')} 로그아웃</span>${icon('next')}</button></section></div>`;
 }
 function showStage(k){
@@ -374,7 +384,7 @@ function gifts(){
  const n=lv();
  return `<div class="narrow"><div class="line"><a class="i-btn" href="#me" aria-label="나로 이동">${icon('back')}</a><h1>레벨업 선물</h1></div>
  <section class="panel gift-banner"><div class="line">${icon('gift')}<h2>${waiting()?'받을 선물 '+waiting()+'개':n===stages.length?'모든 선물을 받았어요':'다음 선물은 Lv. '+(n+1)}</h2></div>
- <p>레벨이 오를 때마다 수업 시간에 선물 증정 🎁</p>
+ <p>수업시간에 선물 증정!</p>
  ${progress()}</section>
  <section class="panel"><h2>선물 기록</h2>
  ${data.gifts.map(g=>`<div class="task"><span class="medallion">${person(g.level)}</span><div class="grow"><strong>Lv. ${g.level} 달성</strong><small>${day(g.earned_at)} 달성${g.delivered_at?' · '+day(g.delivered_at)+' 수령':''}</small></div><span class="tag ${g.delivered_at?'right':''}">${g.delivered_at?'수령 완료':'수령 대기'}</span></div>`).join('')||empty('gift','아직 받은 선물이 없어요','문제를 풀고 플링코로 포인트를 모아 보세요.')}
@@ -848,13 +858,14 @@ function grading(code,ask,mode){
  }
  const ref=decodeURIComponentSafe(route()[3]||'');
  const related=ask&&code&&/^\d+$/.test(mode)?'&submission='+encodeURIComponent(code)+'&question='+encodeURIComponent(mode)+(ref&&byCode(ref)?'&set='+encodeURIComponent(ref):''):'';
- const target='/homework?embedded=1'+(ask?related+'#askFold':code?'&set='+encodeURIComponent(code)+(mode==='retry'?'&retry=1':''):'');
+ const retry=!ask&&mode==='retry';
+ const target='/homework?embedded=1&v=20270102review1'+(ask?related+'#askFold':code?'&set='+encodeURIComponent(code)+(retry?'&retry=1':''):'');
  gradingHash=location.hash;
- const heading=ask?'질문하기':mode==='retry'?'오답 복습':'과제 채점';
+ const heading=ask?'질문하기':retry?'틀린 문제 다시 풀기':'과제 채점';
  document.title=heading+' · 조한서 국어';
  content.innerHTML=`<section class="grading" aria-labelledby="gradingTitle">
- <div class="row grade-top"><div class="line"><a href="${related?'#record/'+encodeURIComponent(code):'#book'}" class="i-btn" aria-label="${related?'제출 기록':'과제 목록'}">${icon('back')}</a><h1 id="gradingTitle">${heading}</h1></div>
- ${link(ask?'#grading':'#ask',ask?'과제 채점':'질문하기')}</div>
+ <div class="row grade-top"><div class="line"><a href="${related?'#record/'+encodeURIComponent(code):retry?'#book/retry':'#book'}" class="i-btn" aria-label="${related?'제출 기록':retry?'오답 목록':'과제 목록'}">${icon('back')}</a><h1 id="gradingTitle">${heading}</h1></div>
+ ${retry?'':link(ask?'#grading':'#ask',ask?'과제 채점':'질문하기')}</div>
  <a id="gradePinball" class="pin-earned" href="#plinko" hidden></a>
  <div class="grade-pane"><p role="status" id="gradeStatus">학습 정보를 확인하고 있어요.</p>
  <iframe id="gradeFrame" title="${heading}" src="${esc(target)}"></iframe></div></section>`;
@@ -1055,7 +1066,7 @@ async function render(scroll=true){
  gradingHash='';
  task=null;
  const item=page==='literature'?data.literature.find(v=>v.id===arg):page==='item'&&getItem(decodeURIComponentSafe(arg));
- const tab=page==='literature'||isQuick()?'home':item?(item.result?'scores':group(item)==='pen'?'test':group(item)):({personal:data.personal?'personal':'home',plinko:'home',pinball:'home',history:'book',record:'book',grading:'book',ask:'book',quiz:'test',shop:'me',gifts:'me',all:'home'})[page]||page||'home';
+ const tab=page==='literature'||isQuick()?'home':item?(item.kind==='homework'?'book':item.result?'scores':group(item)==='pen'?'test':group(item)):({personal:data.personal?'personal':'home',plinko:'home',pinball:'home',history:'me',record:'me',grading:'book',ask:'book',quiz:'test',shop:'me',gifts:'me',all:'home'})[page]||page||'home';
  shell(tab);
  if(scroll){window.scrollTo(0,0);$('screen').focus({preventScroll:true})}
  if(item?.result&&page!=='literature')followScore(item);

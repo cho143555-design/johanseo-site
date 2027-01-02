@@ -5,7 +5,7 @@
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let clearCelebration;
 
-  // One transient, non-interactive layer for both the game and the grading page.
+  // One tap-to-dismiss layer shared by grading and Plinko.
   function celebrate(level) {
     clearCelebration?.();
     if (!Number.isInteger(level) || level < 2 || level > 10 || typeof document==='undefined') return;
@@ -13,44 +13,94 @@
     const layer = document.createElement('div');
     layer.className = 'pg-levelup';
     layer.setAttribute('role','status');
-    layer.setAttribute('aria-label','레벨 '+level+' 달성');
+    layer.setAttribute('aria-label','레벨 '+level+' 달성. 수업시간에 선물 증정!');
+    // Both entry points use the live playfield scenery, even outside the game.
     layer.innerHTML = `
-      <div class="pg-orbit" aria-hidden="true">
-        <div class="pg-ripple"></div>
-        <div class="pg-medal">
-          <div class="pg-rise"><i></i><i></i></div>
-          <span>레벨 업!</span>
-          <strong><small>Lv.</small>${level}</strong>
-          <b>${level===10?'최고 레벨 달성':'레벨업 선물 획득'}</b>
+      <div class="pg-land" aria-hidden="true"></div>
+      <div class="pg-prize" aria-hidden="true">
+        <div class="pg-halo"></div>
+        <svg class="pg-present" viewBox="0 0 340 320" fill="none" stroke="var(--pl-ink)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+          <defs>
+            <linearGradient id="pg-foil" x2="0" y2="1">
+              <stop stop-color="#fff7b4"/><stop offset=".28" stop-color="var(--pl-light)"/>
+              <stop offset=".72" stop-color="var(--pl-gold)"/><stop offset="1" stop-color="#f28c3a"/>
+            </linearGradient>
+            <linearGradient id="pg-paper" x2=".1" y2="1">
+              <stop stop-color="var(--pl-wrap-hi)"/><stop offset="1" stop-color="var(--pl-wrap)"/>
+            </linearGradient>
+            <radialGradient id="pg-magic">
+              <stop stop-color="#fffde0"/><stop offset=".4" stop-color="var(--pl-light)" stop-opacity=".72"/>
+              <stop offset="1" stop-color="var(--pl-gold)" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="171" cy="301" rx="84" ry="8" fill="var(--pl-ink)" opacity=".45" stroke="none"/>
+          <g class="pg-parcel">
+            <path d="M97 207L157 188Q161 187 166 188L244 202L253 275Q253 280 248 282L190 299Q185 301 179 300L110 288Q104 287 104 281Z" fill="url(#pg-paper)"/>
+            <path d="M97 207L157 188Q161 187 166 188L244 202L185 222Z" fill="var(--pl-wrap-deep)"/>
+            <path d="M105 207L162 191L188 198L184 216Z" fill="var(--pl-wrap)" stroke="none"/>
+            <path d="M120 208Q158 181 225 207L184 221Z" fill="var(--pl-light)" stroke="none"/>
+            <g class="pg-beam" stroke="none">
+              <path d="M150 220L88 127L178 200L189 87L198 201L256 133L213 215Z" fill="var(--pl-light)" opacity=".52"/>
+              <ellipse cx="177" cy="204" rx="108" ry="72" fill="url(#pg-magic)"/>
+            </g>
+            <path d="M97 207L185 222L190 297Q186 301 179 300L110 288Q104 287 104 281Z" fill="url(#pg-paper)"/>
+            <path d="M185 222L244 202L253 275Q253 280 248 282L190 299Z" fill="var(--pl-wrap-deep)"/>
+            <path d="M105 213L177 226M107 219L109 250" stroke="var(--pl-wrap-shine)" stroke-width="3.5"/>
+            <path d="M108 274L188 287L249 268L250 278L188 297L108 285Z" fill="var(--pl-ink)" opacity=".18" stroke="none"/>
+            <path d="M128 213L153 217L159 296L134 292Z" fill="url(#pg-foil)" stroke-width="3"/>
+            <path d="M134 219L138 273" stroke="#fff7b5" stroke-width="3"/>
+            <path d="M205 216L224 209L233 287L213 293Z" fill="var(--pl-gold)" stroke-width="3"/>
+            <path d="M210 218L214 259" stroke="var(--pl-light)" stroke-width="3"/>
+            <g fill="#fff5d6" stroke="none">
+              <path d="M117 235Q118 245 125 246Q118 248 118 257Q116 248 110 247Q116 245 117 235M170 248Q172 260 180 262Q172 263 171 275Q169 265 162 263Q169 260 170 248Z"/>
+              <circle cx="173" cy="238" r="3.3"/><circle cx="120" cy="273" r="3.1"/><circle cx="238" cy="248" r="2.8"/><circle cx="201" cy="274" r="3"/>
+            </g>
+          </g>
+          <g class="pg-box-top">
+            <path d="M89 186L156 166Q161 164 166 165L250 180L254 205L186 227L92 210Z" fill="url(#pg-paper)"/>
+            <path d="M89 186L183 202L250 180L254 205L186 227L92 210Z" fill="var(--pl-wrap-deep)"/>
+            <path d="M89 186L183 202L186 227L92 210Z" fill="url(#pg-paper)"/>
+            <path d="M95 192L176 206" stroke="var(--pl-wrap-shine)" stroke-width="3"/>
+            <path d="M207 194L228 187L231 212L210 219Z" fill="var(--pl-gold)" stroke-width="3"/>
+            <path d="M121 192L149 196L152 221L124 216Z" fill="url(#pg-foil)" stroke-width="3"/>
+            <path d="M166 183L130 193L107 188L155 176L144 166L167 165L191 181L228 187L207 194Z" fill="var(--pl-gold)" stroke-width="3"/>
+            <path d="M172 180C106 190 88 153 108 139C127 126 157 148 172 180Z" fill="url(#pg-foil)"/>
+            <path d="M160 177Q123 164 116 172C104 156 128 146 160 177Z" fill="#de6f35" stroke-width="2.8"/>
+            <path d="M167 179C180 138 206 121 224 141C244 164 197 182 167 179Z" fill="url(#pg-foil)"/>
+            <path d="M182 171C200 152 218 148 219 161Q207 172 182 171Z" fill="#de6f35" stroke-width="2.8"/>
+            <path d="M156 166Q163 161 174 164Q182 165 181 176L178 185Q175 189 161 187Q153 186 154 178Z" fill="url(#pg-foil)"/>
+            <path d="M111 146Q122 137 138 147M199 143Q211 134 218 143M161 171L167 169" stroke="#fffad5" stroke-width="4"/>
+          </g>
+        </svg>
+        <div class="pg-promotion">
+          <span>${level===10?'최고 레벨 달성!':'레벨 업!'}</span>
+          <strong><small>Lv.</small> ${level}</strong>
         </div>
+        <b class="pg-gift-text">수업시간에 선물 증정!</b>
       </div>`;
-    const orbit = layer.firstElementChild;
+    const prize = layer.querySelector('.pg-prize');
     if (!still) {
-      // Give each piece of confetti its own direction and speed.
-      for (let i=0;i<60;i++) {
-        const star = document.createElement('i');
-        const type = i%5;
-        star.className = 'pg-fleck '+(type===0?'pg-glint':type===1?'pg-streak':'pg-chip');
-        const angle = (i*137.508 + Math.random()*10)*Math.PI/180;
-        const distance = 56 + Math.random()*68;
-        star.style.setProperty('--paper',['#ffcf53','#ff675b','#46d09c','#fff9cc'][i%4]);
-        star.style.setProperty('--dx',(distance*Math.cos(angle)).toFixed(1)+'%');
-        star.style.setProperty('--dy',(distance*Math.sin(angle)).toFixed(1)+'%');
-        star.style.setProperty('--spin',Math.round(100+Math.random()*420)+'deg');
-        star.style.setProperty('--delay',Math.round(70+Math.random()*370)+'ms');
-        star.style.setProperty('--time',Math.round(1000+Math.random()*940)+'ms');
-        orbit.append(star);
-      }
+      // Small hand-placed glints frame the number, clear of the text.
+      const stars = [[13,26,18],[86,18,14],[76,7,7],[90,48,24],[10,50,7],
+        [76,54,12],[65,48,8],[23,11,10],[33,47,9],[81,80,13],[20,86,10],[47,56,17]];
+      stars.forEach(([x,y,size],i)=>{
+        const spark = document.createElement('i');
+        spark.className='pg-spark';
+        spark.style.cssText='left:'+x+'%;top:'+y+'%;width:'+(size/3.4)+'%;--delay:'+(385+i%5*86)+'ms';
+        prize.append(spark);
+      });
     }
+    layer.addEventListener('click',clear);
     document.body.append(layer);
     function clear() {
       clearTimeout(timer);
+      layer.removeEventListener('click',clear);
       layer.remove();
       window.removeEventListener('hashchange',clear);
       window.removeEventListener('pagehide',clear);
       if (clearCelebration===clear) clearCelebration = null;
     }
-    const timer = setTimeout(clear,2500);
+    const timer = setTimeout(clear,3100);
     window.addEventListener('hashchange',clear);
     window.addEventListener('pagehide',clear);
     clearCelebration = clear;

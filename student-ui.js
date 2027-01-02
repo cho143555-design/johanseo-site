@@ -11,9 +11,9 @@
     'studentContent','studentSession','omr','chooseExercise','loadMessage','retryLoad',
     'hwAssignments','hwAssignmentList','sectionOpen','setOpen','activeSelection','changeExercise','modeLabel',
     'restorePanel','restoreText','restoreDraft','deleteDraft','draftMessage','answerHelp','hwProgress',
-    'jumpMissing','progressLabel','progressCount','submittedAnswers','answerReview','wrongQuestions',
+    'jumpMissing','progressLabel','progressCount','askNumbers','wrongQuestions',
     'correctQuestions','correctNumbers','clearQuestion','questionScope','reasonReceipt','goFeedback',
-    'officialSubmit','confirmName','submitScope','scoreLink','historyLink'
+    'officialSubmit','confirmName','submitScope','scoreLink'
   ];
   if (!S?.mount || !S.catalog || !S.withSession || !M?.exercise || !Reasons?.fields ||
       !window.PpajakReasoningCore?.isTarget || hooks.some(id => !$(id)) || typeof loadMockParts !== 'function') {
@@ -79,7 +79,7 @@
     ASK_DONE = originalPrompt.done;
     applyAskBox(mock && ASK_MOCK ? ASK_MOCK : ASK_NORMAL);
     renderMockExamples(mock);
-    if (mock && ASK_MOCK) $('askFold').open = true;
+    if (mock && ASK_MOCK && !sheet?.result?.wrong_questions?.length) $('askFold').open = true;
   }
   function goToHelp() {
     const id = location.hash.slice(1);
@@ -375,7 +375,7 @@
       const completed = ['retry','submitted'].includes(assignedSet?.status) || !!assignedSet?.retry_parent;
       const latest = assignedSet?.retry_parent;
       if (lastWrong && (!latest?.submission_id || !latest.wrong_questions?.length))
-        throw Error('지금 다시 풀 오답이 없어요. 제출 기록에서 최근 결과를 확인해 주세요.');
+        throw Error('지금 다시 풀 오답이 없어요.');
       const recent = resume && read(recentKey());
       const saved = recent && read(recent.key);
       const wantedParent = resume ? saved?.parent : lastWrong ? latest : null;
@@ -411,7 +411,7 @@
       $('hwStanding').hidden = true;
       $('hwClassRank').replaceChildren();
     }
-    $('submittedAnswers').open = false; $('answerReview').replaceChildren();
+    $('askNumbers').hidden = true;
     $('correctQuestions').open = false;
     $('wrongQuestions').replaceChildren(); $('correctNumbers').replaceChildren();
     selectedChip = null; askingNo = null;
@@ -469,7 +469,7 @@
       parent ? '오답 복습은 첫 제출 점수에 영향을 주지 않아요.' : '첫 제출 점수가 성적에 반영돼요.');
     set('submitBtn',parent ? '오답 복습 채점하기' : practice ? '개인 연습 채점하기' : '과제 제출하고 채점하기');
     set('studentSelection',ex.label); set('progressLabel',ex.label);
-    set('studentAnswerTitle',parent ? '오답 다시 풀기' : '답안 입력');
+    set('studentAnswerTitle',parent ? '틀린 문제 다시 풀기' : '답안 입력');
     $('answerHelp').hidden = !required;
     set('answerHelp',parent ? '처음 판단에서 놓친 점과 지금 고른 답의 근거를 적어 주세요.' :
       '각 문항의 답을 고르고 선택한 근거를 짧게 적어 주세요.');
@@ -493,7 +493,9 @@
         group.append(btn);
       }
       row.append(qno,group);
-      if (required) Reasons.fields(row,n,parent,s.reasons[n]);
+      // A new attempt gets only the retry flag and its own unfinished draft.
+      // The saved first answer remains available for the teacher's report.
+      if (required) Reasons.fields(row,n,!!parent,s.reasons[n]);
       fragment.append(row);
     });
     omr.append(fragment);
@@ -656,7 +658,7 @@
       showResult(s);
       notify('grading-refresh',{practice:s.practice,set_code:s.practice ? null : response.set_code,
         submission_id:response.submission_id});
-      showStanding(s);
+      if (!s.parent && !s.result.wrong_questions.length) showStanding(s);
       if (profile && !s.practice && response.set_code) S.refresh().catch(() => {});
     } catch (err) {
       if (s === sheet) {
@@ -711,7 +713,6 @@
     step(3); display('omrWrap',false); inform(''); $('hwProgress').hidden = true;
     set('modeLabel',s.mode + ' 완료');
     set('resultTitle',s.parent ? '이번 복습 정답 수' : s.practice ? '개인 연습 정답 수' : '첫 제출 정답 수');
-    $('historyLink').href = '/app#history' + (s.practice || !s.result.set_code ? '' : '/' + encodeURIComponent(s.result.set_code));
     $('scoreLabel').replaceChildren(String(score),element('span','',' / ' + total));
     set('studentWrongCount',wrong.length ? '오답 ' + wrong.length + '개' : '모두 정답');
     $('studentWrongCount').classList.toggle('is-perfect',!wrong.length);
@@ -723,16 +724,14 @@
       set('wrongList','오답 · ' + missed.slice(0,5).join(', ') + rest);
     }
     $('retryBtn').hidden = !wrong.length;
-    $('reasonReceipt').hidden = !s.required;
+    $('againBtn').hidden = !!wrong.length;
+    $('reasonReceipt').hidden = !s.required || !!wrong.length;
+    $('askNumbers').hidden = false;
+    if (wrong.length && !$('askText').value.trim()) $('askFold').open = false;
     $('correctQuestions').hidden = wrong.length === total;
     $('correctQuestions').open = !wrong.length;
-    for (const [i,{question_no:n,is_plus}] of s.rows.entries()) {
+    for (const {question_no:n,is_plus} of s.rows) {
       const correct = !wrong.includes(n);
-      const item = element('div',correct ? '' : 'review-wrong');
-      const questionNo = is_plus ? '이감+' : n + '번';
-      item.append(element('span','',questionNo),element('strong','',['①','②','③','④','⑤'][s.answers[i]-1]),
-        element('span','',correct ? '정답' : '오답'));
-      $('answerReview').append(item);
       const chip = element('button','question-number',is_plus ? '이감+' : String(n));
       chip.type = 'button'; chip.setAttribute('aria-pressed','false');
       chip.setAttribute('aria-label',(is_plus ? '이감+' : n + '번') + ' 질문하기');

@@ -36,7 +36,7 @@
     .note-card .no { font-family:var(--serif); font-weight:800; color:var(--jumuk); margin-right:8px; }
     .note-card .aside { display:block; margin-top:8px; font-size:13px; color:var(--ink-soft); }
   </style>
-  <link rel="stylesheet" href="admin-page.css?v=20270102pin1" />
+  <link rel="stylesheet" href="admin-page.css?v=20270102roster" />
   <link rel="stylesheet" href="editorial.css?v=20261212e" />
   <link rel="stylesheet" href="keys-admin.css?v=20261212" />
   <link rel="stylesheet" href="learn-admin.css?v=20261228g" />
@@ -710,7 +710,7 @@ Q: 다음 질문
   <script src="admin-study.js?v=20261229c"></script>
   <script src="admin-nav.js?v=20270101study1"></script>
   <script src="admin-personal.js?v=20270101frost1"></script>
-  <script src="admin-simulator.js?v=20270101spell2"></script>
+  <script src="admin-simulator.js?v=20270102gift1"></script>
   <script src="class-assign.js?v=20261229c"></script>
   <script src="learn-admin.js?v=20261231a"></script>
   <script src="admin-compare.js?v=20261231c"></script>
@@ -921,7 +921,7 @@ Q: 다음 질문
       location.hash="studyDashboard";
       window.AdminStudyDashboard.latestPeriod();
     });
-    // Keep numbers out of the shared roster. A reveal reads only the chosen row.
+    // Keep numbers out of the shared roster and admin events.
     function firstFreePin(rows) {
       const used=new Set(rows.map(row=>row.pin));
       for(let n=1;n<=9999;n++){
@@ -930,63 +930,39 @@ Q: 다음 질문
       }
       return "";
     }
-    let suggestedPin="", revealedButton=null, hidePinTimer;
+    let suggestedPin="", rosterClosed=false;
     function suggestPin(code) {
       suggestedPin=code;
       $("nextPin").textContent=code?"다음 추천 번호 "+code:"추천 가능한 번호 없음";
       $("useNextPin").textContent=code?"추천 "+code+" 사용":"";
       $("useNextPin").hidden=!code;
     }
-    function hideStudentPin(){
-      clearTimeout(hidePinTimer);
-      if(!revealedButton)return;
-      revealedButton.textContent="확인번호 보기";
-      revealedButton.setAttribute("aria-pressed","false");
-      revealedButton=null;
-    }
-    async function revealStudentPin(btn,id){
-      const hide=btn===revealedButton;
-      hideStudentPin();
-      if(hide)return;
-      revealedButton=btn;
-      btn.textContent="조회 중…";
-      try {
-        const {data,error}=await sb.from("students").select("pin").eq("id",id).single();
-        if(revealedButton!==btn || !btn.isConnected)return;
-        if(error||!/^\d{4}$/.test(data?.pin||""))throw new Error();
-        btn.textContent=data.pin+" · 숨기기";
-        btn.setAttribute("aria-pressed","true");
-        hidePinTimer=setTimeout(hideStudentPin,15000);
-      }catch(_){
-        if(revealedButton!==btn)return;
-        hideStudentPin();
-        toast("확인번호를 읽지 못했습니다. 명단을 새로고침해 주세요.");
-      }
-    }
-    $("stuList").closest("details").addEventListener("toggle",event=>{
-      if(!event.target.open)hideStudentPin();
-    });
-    document.addEventListener("admin:page",hideStudentPin);
-    document.addEventListener("visibilitychange",()=>{if(document.hidden)hideStudentPin()});
-    window.addEventListener("pagehide",hideStudentPin);
-    window.addEventListener("blur",hideStudentPin);
-    document.addEventListener("admin:signout",()=>{
-      hideStudentPin();
+    function clearStudentCodes(){
+      rosterClosed=true;
+      $("includeArchived").onchange=null;
+      $("stuList").replaceChildren();
       $("pinDialog").close();
       $("pinEntry").value="";
       suggestPin("");
       $("nextPin").textContent="";
-    });
+    }
+    document.addEventListener("admin:signout",clearStudentCodes);
+    window.addEventListener("pagehide",clearStudentCodes);
+    window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
     async function loadStudents() {
       try {
         const rows=await AM.readAll(()=>sb.from("students").select("id,name,materials,pin,archived_at",{count:"exact"}).order("name").order("id"));
+        if(rosterClosed)return;
         suggestPin(firstFreePin(rows));
         roster=rows.map(({pin,...row})=>({...row,has_pin:!!pin}));
         students=roster.filter(r=>!r.archived_at);
+        const codes=rows.map(row=>/^\d{4}$/.test(row.pin||"")?row.pin:"");
+        $("includeArchived").onchange=()=>renderRoster(codes);
+        renderRoster(codes);
         rosterReady=true;
       } catch (_) {
         $("sumStudents").textContent='—';
-        hideStudentPin();
+        $("includeArchived").onchange=null;
         suggestPin("");
         $("nextPin").textContent="추천 번호 조회 실패";
         $("stuList").textContent="학생 명단을 읽지 못했습니다. 새로고침해 주세요.";
@@ -995,33 +971,29 @@ Q: 다음 질문
       }
       $("sumStudents").textContent=students.length+'명';
       $("rpRoster").innerHTML=roster.map(s=>`<option value="${adminEsc(s.name)}"></option>`).join("");
-      renderRoster();
       fillBkStudents();
       document.dispatchEvent(new CustomEvent("admin:roster"));
       renderChips();
       updateRosterChoices();
     }
-    function renderRoster() {
-      hideStudentPin();
+    function renderRoster(codes) {
       const all=$("includeArchived").checked;
       $("stuList").innerHTML=roster.map((s,i)=>{
         if (s.archived_at&&!all) return "";
         const btn=(action,label,warn=false)=>`<button type="button" class="admin-action${warn?' warn':''}" data-roster="${i}" data-action="${action}">${label}</button>`;
-        return `<div class="admin-student-row"><strong>${adminEsc(s.name)}</strong>
-          <span class="student-pin-cell">${s.archived_at?'수업 종료':''}
-            ${s.has_pin?btn('reveal','확인번호 보기'):(s.archived_at?'':'확인번호 미설정')}</span>
+        return `<div class="admin-student-row">
+          <div class="student-pin-cell"><strong>${adminEsc(s.name)}</strong>
+            ${codes[i]?`<span class="student-pin-code">확인번호 <b>${codes[i]}</b></span>`:'<span>확인번호 미설정</span>'}
+            ${s.archived_at?'<span>수업 종료</span>':''}</div>
           <div class="admin-actions">${s.archived_at?btn('restore','수업 재개'):btn('pin',s.has_pin?'번호 재설정':'번호 설정')+btn('books','교재 '+(s.materials||[]).length+'종')+btn('archive','수업 종료',true)}</div></div>`;
       }).join("") || '<p class="mini">수업 중인 학생이 없습니다.</p>';
     }
-    $("includeArchived").addEventListener("change",renderRoster);
     $("stuList").addEventListener("click",async event=>{
       const btn=event.target.closest("button[data-roster]");
       if (!btn||btn.disabled) return;
       const st=roster[+btn.dataset.roster];
       if (!st) return;
       const action=btn.dataset.action;
-      if (action==="reveal") return revealStudentPin(btn,st.id);
-      hideStudentPin();
       if (action==="pin") return window.setPin(st.id,st.name);
       if (action==="books") return window.setBooks(st.id);
       if(action!=="archive"&&action!=="restore")return;
@@ -1441,7 +1413,6 @@ Q: 다음 질문
       $("pinEntry").focus();
     });
     window.setPin = (id,name)=>{
-      hideStudentPin();
       const dlg=$("pinDialog"),student=roster.find(row=>row.id===id);
       const fresh=rosterReady&&student&&!student.has_pin;
       $("pinTitle").textContent=name+" 학생 확인번호";

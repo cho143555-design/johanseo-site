@@ -691,6 +691,13 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
 .work-row .trailing strong{font-size:17px}
 .work-row .retry-ink,.work-row .late{color:#a64921;font-weight:650}
 .work-row .solved-ink{color:var(--green)}
+.retry-list .task:first-child{padding-top:2px}
+.retry-task small{margin-top:5px}
+.retry-task .btn{flex:none;white-space:nowrap;gap:5px;min-height:44px}
+.retry-task .btn .icon{width:16px;height:16px}
+.retry-task:hover .btn{background:var(--blue)}
+.work-clear.panel{justify-content:center;min-height:80px}
+.crumb>h1{color:var(--ink);font-size:clamp(21px,5vw,27px)}
 .work-list .switch b{color:inherit;font-size:13px}
 .work-list .switch button{min-height:46px}
 .study-links{gap:8px;min-width:0}
@@ -698,7 +705,7 @@ dialog.plate-view .dialog-top{margin-bottom:3px}
 .study-links .icon{width:19px;height:19px}
 .study-links a:hover{background:#deebff}
 .pin-help{text-align:center;text-wrap:balance;margin-top:18px;font-size:13px}
-.review-panel .btn,.narrow .panel>.btn.soft.full{margin-top:14px}
+.narrow .panel>.btn.soft.full{margin-top:14px}
 .answer-entry{gap:6px 12px;font-size:15px;min-height:52px;padding:0 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .answer-entry strong{min-width:3.3em}
 .answer-entry span{flex:1;color:var(--muted)}

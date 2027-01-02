@@ -67,8 +67,7 @@
    picked=2;course.remaining=1;course.result={total:1,correct:0,score:0,submitted_at:now()};state.bookmarks.push(mark);
   }
   Object.assign(state,growth());
-  const route=mode==='review'&&(!submitted||!wrong)?(submitted?'item/hw'+submitted:'book'):scene[mode];
-  history.replaceState(null,'','#'+route);
+  history.replaceState(null,'','#'+scene[mode]);
  }
  // The simulator showcases +10 balls, then 3P ×5, then 10P ×10 via actual board
  // trajectories. The student RPC always draws its own pockets and paths.
@@ -156,15 +155,15 @@
    };return;
   }
   const item=state.items.find(i=>i.id===code)||state.items.find(i=>!i.result);
-  if(!item||item.result&&mode!=='retry'){
-   root.innerHTML='<div class="narrow"><section class="panel"><h2>제출을 마쳤어요.</h2><a class="btn full" href="#history">제출 기록 보기</a></section></div>';return;
+  if(!item||item.result&&(mode!=='retry'||!item.review?.remaining)){
+   root.innerHTML='<div class="narrow"><section class="panel"><h2>제출을 마쳤어요.</h2><a class="btn full" href="#book">과제 목록</a></section></div>';return;
   }
   const retry=!!item.result,total=retry?item.review.remaining:45;
   const n=retry?0:config.wrong;
-  root.innerHTML=`<div class="narrow"><a class="link" href="#book">← 과제 목록</a><h1>${retry?'오답 복습':'과제 제출'}</h1>
+  root.innerHTML=`<div class="narrow"><a class="link" href="${retry?'#book/retry':'#book'}">← ${retry?'오답 목록':'과제 목록'}</a><h1>${retry?'틀린 문제 다시 풀기':'과제 제출'}</h1>
    <section class="panel"><span class="tag">가상 답안</span><h2 style="margin:14px 0">${item.title}</h2>
-   <p>${total}문항 중 ${total-n}개 정답 · 오답 ${n}개</p>
-   <p class="work-meta">${retry?'오답을 모두 맞힌 뒤의 화면을 확인해 보세요. 첫 점수는 그대로 유지돼요.':'설정한 오답 수에 맞춰 답안을 준비했어요. 실제 기록에는 남지 않아요.'}</p>
+   ${retry?`<p class="work-meta">오답 ${total}문항</p>`:`<p>${total}문항 중 ${total-n}개 정답 · 오답 ${n}개</p>
+   <p class="work-meta">설정한 오답 수에 맞춰 답안을 준비했어요. 실제 기록에는 남지 않아요.</p>`}
    <button class="btn full" type="button">${retry?'복습 완료하기':'과제 제출하기'}</button></section></div>`;
   root.querySelector('button').onclick=ev=>{
    ev.currentTarget.disabled=true;

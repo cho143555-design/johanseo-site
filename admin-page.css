@@ -196,8 +196,12 @@
 .admin-page .admin-action.warn { color:var(--adm-red); }
 .admin-page .admin-action:disabled { opacity:.6; }
 .admin-page .admin-student-row { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; border-top:1px solid var(--line); padding-block:.75rem; width:100%; }
-.admin-page .admin-student-row > strong { flex:1 1 7rem; overflow-wrap:anywhere; }
-.admin-page .admin-student-row > span { font-size:.8rem; color:var(--ink-soft); }
+.admin-page .student-pin-cell { flex:1 1 auto; min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:.45rem .65rem; }
+.admin-page .student-pin-cell strong { overflow-wrap:anywhere; }
+.admin-page .student-pin-cell span { white-space:nowrap; font-size:.8rem; color:var(--ink-soft); }
+.admin-page .student-pin-cell .student-pin-code { display:inline-flex; align-items:center; gap:.45rem; padding:.22rem .55rem; border-radius:.5rem; color:#345e9a; background:#eef5ff; }
+.admin-page .student-pin-code b { font-size:.95rem; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.06em; color:var(--adm-navy); }
+@media print { .admin-page .student-pin-cell .student-pin-code { display:none; } }
 .admin-page .admin-student-row > .admin-actions { display:flex; flex-wrap:wrap; gap:.4rem; }
 .admin-page .admin-bad { color:var(--adm-red); }
 .admin-page .admin-ok { color:var(--adm-green); }
@@ -285,9 +289,6 @@
 
 .admin-page .roster-pin-note { display:flex; flex-wrap:wrap; gap:.4rem .8rem; align-items:center; margin:.8rem 0 1rem; color:var(--ink-soft); font-size:.84rem; line-height:1.55; }
 .admin-page .roster-pin-note strong { font-variant-numeric:tabular-nums; padding:.35rem .65rem; color:var(--adm-blue); background:#eef5ff; border-radius:.5rem; white-space:nowrap; }
-.admin-page .student-pin-cell { display:inline-flex; align-items:center; gap:.55rem; }
-.admin-page .student-pin-cell button { color:var(--adm-blue); border-color:transparent; background:#f3f7fd; font-variant-numeric:tabular-nums; min-width:7rem; }
-.admin-page .student-pin-cell button[aria-pressed=true] { color:var(--adm-navy); border-color:#91afdc; background:#e7f1ff; font-weight:700; }
 #pinDialog .pin-input-row { display:flex; align-items:center; gap:.5rem; }
 #pinEntry { flex:1; min-width:0; font-size:1.15rem; font-weight:650; letter-spacing:.13em; font-variant-numeric:tabular-nums; }
 #useNextPin { font-weight:600; color:var(--adm-blue); padding-inline:.6rem; }

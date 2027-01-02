@@ -141,27 +141,12 @@
             <div id="hwClassRank" role="status" aria-live="polite" aria-atomic="true"></div>
             <a id="scoreLink" href="/app#scores" target="_top">내 성적 보기 <span aria-hidden="true">→</span></a>
           </div>
-          <a class="hw-history" id="historyLink" href="/app#history" target="_top">제출 기록 보기 <span aria-hidden="true">→</span></a>
           <div class="wrong-list" id="wrongList"></div>
           <p class="hw-message" id="reasonReceipt" hidden>선택 근거가 함께 저장됐어요. 근거는 선생님이 따로 확인해요.</p>
           <div class="hw-actions">
-            <button type="button" class="btn jumuk" id="retryBtn">오답만 다시 풀기</button>
+            <button type="button" class="btn jumuk" id="retryBtn">틀린 문제 다시 풀기</button>
             <button type="button" class="btn ghost" id="againBtn">전체 연습하기</button>
           </div>
-          <details class="submitted-answers" id="submittedAnswers">
-            <summary>내가 제출한 답 보기</summary>
-            <div id="answerReview"></div>
-          </details>
-          <section class="ask-questions" aria-labelledby="questionTitle">
-            <h3 id="questionTitle">문항별 질문</h3>
-            <p class="hw-message">번호를 누르면 해당 문항에 대해 질문할 수 있어요.</p>
-            <div id="wrongQuestions" class="question-buttons" role="group" aria-label="틀린 문항"></div>
-            <details id="correctQuestions">
-              <summary>맞힌 문항도 질문하기</summary>
-              <div id="correctNumbers" class="question-buttons"></div>
-            </details>
-            <button type="button" id="goFeedback" class="hw-link">공통 오답 복습 안내 →</button>
-          </section>
         </div>
       </div>
 
@@ -190,6 +175,15 @@
                 <summary id="askExTitle">이렇게 쓰면 돼 — 우수 예시 보기</summary>
                 <div class="ex-cards" id="askExCards"></div>
               </details>
+              <section class="ask-questions" id="askNumbers" aria-labelledby="questionTitle" hidden>
+                <h3 id="questionTitle">질문할 문항 선택</h3>
+                <div id="wrongQuestions" class="question-buttons" role="group" aria-label="틀린 문항"></div>
+                <details id="correctQuestions">
+                  <summary>맞힌 문항도 질문하기</summary>
+                  <div id="correctNumbers" class="question-buttons"></div>
+                </details>
+                <button type="button" id="goFeedback" class="hw-link">공통 오답 복습 안내 →</button>
+              </section>
               <label class="hw-sr" for="askText">질문 내용</label>
               <p id="questionScope" class="hw-message" aria-live="polite"></p>
               <button type="button" id="clearQuestion" class="hw-link" hidden>문항 선택 해제</button>
@@ -328,9 +322,9 @@
       const list = data.content.replace(/\r/g,"").split("\n").map(t => t.trim()).filter(Boolean).slice(0, 20);
       if (list.length) MOCK_PARTS = Array.from(new Set(list));
     }
-    // ── 질문 접이식 위치 전환: 채점 전엔 도구 묶음, 채점 후엔 결과 안 ──
+    // Keep the question tools below the result while there are problems to retry.
     const askHome = () => {
-      if ($("result").classList.contains("show")) $("result").append($("askFold"));
+      if ($("result").classList.contains("show") && $("retryBtn").hidden) $("result").append($("askFold"));
       else document.querySelector(".tool-stack").insertBefore($("askFold"), $("guideDetails"));
     };
     new MutationObserver(askHome).observe($("result"), { attributes: true, attributeFilter: ["class"] });
@@ -416,6 +410,6 @@
     }
 
   </script>
-  <script src="student-ui.js?v=20261230flow1"></script>
+  <script src="student-ui.js?v=20270102review1"></script>
 </body>
 </html>

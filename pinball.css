@@ -1,5 +1,16 @@
+/* One palette and scene for Plinko, homework celebrations and the simulator.
+   Change the season here. The parcel uses the same two control colors. */
+:root{
+  --pl-art:url("/plinko-winter.svg");
+  --pl-night:#363677;--pl-ink:#241738;
+  --pl-wash:linear-gradient(180deg,#191043bf,#39257888 22%,#3a26745c 36%,#35297499 83%,#292058c6);
+  --pl-glow:#c187ed4f;
+  --pl-gold:#ffb73b;--pl-light:#ffdf68;
+  --pl-wrap:#168e83;--pl-wrap-hi:#39bfa3;--pl-wrap-deep:#106564;--pl-wrap-shine:#98efcd;
+  --pl-flakes:1;
+}
 /* The playfield and the two controls form one group. Keep the sky open. */
-body:has(#content:not([hidden]) .pin-game){background:#2b2e60}
+body:has(#content:not([hidden]) .pin-game){background:var(--pl-night)}
 body:has(#content:not([hidden]) .pin-game) :is(.top,#nav){display:none}
 body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;padding:0}
 .pin-game{
@@ -19,9 +30,9 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 .pg-land{
   position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
   background:
-    radial-gradient(ellipse at 50% 29%,#c187ed4f,transparent 33%),
-    linear-gradient(180deg,#191043bf,#39257888 22%,#3a26745c 36%,#35297499 83%,#292058c6),
-    #363677 url("/plinko-winter.svg") center/100% 100% no-repeat;
+    radial-gradient(ellipse at 50% 29%,var(--pl-glow),transparent 33%),
+    var(--pl-wash),
+    var(--pl-night) var(--pl-art) center/100% 100% no-repeat;
   background-blend-mode:screen,multiply,normal
 }
 .pg-land::before,.pg-land::after{
@@ -43,7 +54,7 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 }
 @media(prefers-reduced-motion:no-preference){
   .pg-land::after{
-    inset:-221px -60px 0;
+    inset:-221px -60px 0;opacity:var(--pl-flakes);
     background:
       radial-gradient(circle at 10% 30%,#fff9da99 1.2px,transparent 1.9px),
       radial-gradient(circle at 37% 80%,#fffaf272 1px,transparent 1.6px),
@@ -110,13 +121,13 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
   flex:1;display:grid;place-items:center;max-width:300px;padding:0 6px;
   border:2.5px solid #1b1732;border-radius:17px;line-height:1.1;
   font-size:clamp(16px,2.08svh,20px);letter-spacing:-.035em;font-weight:820;
-  color:#fffef5;background:linear-gradient(#39bfa3,#168e83 47%,#14796f 49%,#148573);
+  color:#fffef5;background:linear-gradient(var(--pl-wrap-hi),var(--pl-wrap) 47%,#14796f 49%,#148573);
   text-shadow:0 2px #0d514b,1px 0 #0d514b,-1px 0 #0d514b,0 -1px #0d514b;
-  box-shadow:inset 0 3px #98efcd,inset 0 -3px #136360,0 4px #142243,0 7px #24204033;
+  box-shadow:inset 0 3px var(--pl-wrap-shine),inset 0 -3px #136360,0 4px #142243,0 7px #24204033;
   touch-action:manipulation
 }
 .pg-controls :is(.pg-launch,.pg-homework){
-  background:linear-gradient(#ffdf68,#ffc443 47%,#ffac31 49%,#ffb73b);
+  background:linear-gradient(var(--pl-light),#ffc443 47%,#ffac31 49%,var(--pl-gold));
   color:#48232a;text-shadow:0 1.4px #ffea8a;
   box-shadow:inset 0 3px #fff8b6,inset 0 -3px #e68431,0 4px #47263c,0 7px #24204033
 }
@@ -165,38 +176,80 @@ body:has(#content:not([hidden]) .pin-game) #screen{width:100%;max-width:none;pad
 .pin-entry b{color:#ffe09e;font-weight:800}
 .pin-entry strong{color:#fffaf0;font-weight:820}
 
-/* The same short, non-blocking celebration follows an assignment or a game. */
-.pg-levelup{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:35;overflow:hidden;isolation:isolate;
- background:#171a4294;animation:pg-level-fade 2.5s ease both}
-.pg-orbit{width:min(61vw,46vh,277px);aspect-ratio:1;position:relative;isolation:isolate;font-size:min(6.1vw,4.6vh,27.7px)}
-.pg-orbit::before{content:"";position:absolute;inset:-58%;
- background:repeating-conic-gradient(#fff5be85 0 4deg,transparent 6deg 20deg);mask-image:radial-gradient(circle,#000,transparent 66%);
- animation:pg-spin 30s linear infinite}
-.pg-medal{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
- color:#fff2c1;border-radius:50%;background:repeating-conic-gradient(#ffe19d 0 7deg,#fff0b9 7deg 14deg);
- border:.16em solid #663431;box-shadow:inset 0 0 0 .12em #ffde77,inset 0 0 0 .46em #267158,inset 0 0 0 .54em #724032,0 .17em #3e2735;
- animation:pg-medal-in .66s cubic-bezier(.2,.9,.28,1.18) both}
-.pg-medal::before{content:"";position:absolute;inset:-6%;border-radius:50%;border:.11em dashed #ffe9a7;animation:pg-spin 18s linear infinite}
-.pg-medal::after{content:"";position:absolute;top:-15%;width:115%;aspect-ratio:326/110;background:url("/winter-ribbon.svg") center/contain no-repeat}
-.pg-medal span{position:absolute;top:-3%;z-index:1;font-weight:920;font-size:1.16em;letter-spacing:-.055em;
- text-shadow:0 2px #61212a;paint-order:stroke fill;-webkit-text-stroke:.14em #692530}
-.pg-rise{display:none}
-.pg-medal strong{
- color:#ffc73d;font-size:3.26em;line-height:1;letter-spacing:-.07em;font-weight:950;margin-top:.27em;padding-right:.06em;
- paint-order:stroke fill;-webkit-text-stroke:.09em #6c3025;
- filter:drop-shadow(0 .052em #ab432a);animation:pg-number-in .7s .09s cubic-bezier(.18,1,.38,1.24) both
+/* The level opens out of the gift, then the player returns to the same screen. */
+.pg-levelup{
+  position:fixed;inset:0;display:grid;place-items:center;z-index:90;overflow:hidden;
+  isolation:isolate;animation:pg-show 3.1s both;touch-action:manipulation;
+  color:#fffaf0;font-family:inherit;letter-spacing:-.035em
 }
-.pg-medal small{font-size:.48em;color:#ffcf5c;-webkit-text-stroke:.115em #6c3025;padding-right:.16em;filter:none;letter-spacing:-.065em}
-.pg-medal b{font-size:.69em;color:#663023;margin-top:.75em;letter-spacing:-.04em;font-weight:900}
-.pg-fleck{position:absolute;inset:0;z-index:-1;animation:pg-scatter var(--time) var(--delay) cubic-bezier(.14,.66,.3,1) both}
-.pg-fleck::before{content:"";position:absolute;top:48%;left:48%;width:.22em;height:.44em;border-radius:16%;background:var(--paper)}
-.pg-glint::before{width:.75em;height:.75em;background:#ffdf76;clip-path:polygon(50% 0%,62% 34%,100% 38%,72% 61%,81% 100%,50% 77%,19% 100%,28% 61%,0 38%,38% 34%)}
-@keyframes pg-level-fade{0%{opacity:0}7%,80%{opacity:1}100%{opacity:0}}
-@keyframes pg-medal-in{from{opacity:.2;transform:scale(.48)}to{opacity:1;transform:scale(1)}}
-@keyframes pg-number-in{0%{transform:scale(.17);opacity:0}35%{opacity:1}78%{transform:scale(1.12)}100%{transform:scale(1)}}
-@keyframes pg-spin{to{transform:rotate(1turn)}}
-@keyframes pg-scatter{0%{transform:translate(0,0) rotate(0);opacity:0}18%,71%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) translateY(22%) rotate(var(--spin));opacity:0}}
+.pg-levelup::before{content:"";position:absolute;inset:0;z-index:0;
+  background:linear-gradient(180deg,transparent 2%,var(--pl-night) 45%,var(--pl-ink) 82%,transparent 108%);opacity:.82}
+.pg-prize{
+  position:relative;isolation:isolate;z-index:1;aspect-ratio:340/386;width:min(96vw,72svh,410px);
+  font-size:min(9.6vw,7.2svh,41px);text-align:center;line-height:1;user-select:none
+}
+.pg-halo{position:absolute;inset:-5% -18% 1%;
+  background:radial-gradient(closest-side,var(--pl-glow) 20%,transparent 100%);
+  animation:pg-flare .95s .33s both}
+.pg-halo::before{content:"";position:absolute;inset:0;
+  background:repeating-conic-gradient(from -8deg,#ffebb737 0deg,transparent 8deg 24deg);
+  mask-image:radial-gradient(closest-side,black,transparent);
+  animation:pg-drift 16s linear infinite}
+.pg-present{position:absolute;left:0;top:0;width:100%;overflow:visible;
+  filter:drop-shadow(0 .08em .025em #110d3538);animation:pg-unbox .86s cubic-bezier(.28,.7,.32,1) both;transform-origin:50% 92%}
+.pg-box-top{transform-origin:170px 193px;animation:pg-open .66s .38s cubic-bezier(.21,.75,.33,1) both}
+.pg-beam{animation:pg-light .75s .38s both}
+.pg-promotion,.pg-gift-text{position:absolute;width:100%;left:0;white-space:nowrap}
+.pg-promotion{top:2%;text-shadow:0 .075em .06em var(--pl-ink);animation:pg-reveal .64s .61s cubic-bezier(.22,.86,.36,1) both}
+.pg-promotion span{display:block;font-weight:850;letter-spacing:-.03em;font-size:.69em;line-height:1.2;color:var(--pl-light)}
+.pg-promotion strong{display:block;color:#fff9da;font-weight:950;font-size:2.6em;line-height:1.08;
+  font-family:Pretendard,"Arial Black",system-ui,sans-serif;letter-spacing:-.03em;
+  paint-order:stroke fill;-webkit-text-stroke:.072em var(--pl-ink);text-shadow:0 .043em var(--pl-gold),0 .075em var(--pl-ink);
+  margin-left:-.04em;word-spacing:-.18em}
+.pg-promotion small{font-size:.49em;letter-spacing:-.035em;color:inherit;-webkit-text-stroke:.11em var(--pl-ink);text-shadow:0 .062em var(--pl-gold),0 .112em var(--pl-ink);vertical-align:.035em}
+.pg-gift-text{top:85%;font-weight:850;font-size:.68em;line-height:1.3;letter-spacing:-.05em;
+  text-shadow:0 .08em .06em var(--pl-ink),0 .14em .7em var(--pl-ink);
+  animation:pg-announce .4s .86s both}
+.pg-spark{
+  position:absolute;aspect-ratio:.78;transform:translate(-50%,-50%);pointer-events:none;
+  animation:pg-sparkle 1.18s var(--delay) ease-in-out infinite alternate both
+}
+.pg-spark::before{content:"";position:absolute;inset:0;background:var(--pl-light);
+  clip-path:polygon(50% 0,61% 36%,70% 42%,100% 50%,68% 59%,59% 68%,50% 100%,41% 67%,32% 58%,0 50%,34% 40%,41% 31%)}
+.pg-spark:nth-child(even)::before{background:#fffbe3}
+@keyframes pg-show{0%,100%{opacity:0}6%,87%{opacity:1}}
+@keyframes pg-unbox{
+  0%{transform:translateY(28%) scale(.53);opacity:0}
+  25%{transform:translateY(-4%) scale(1.03);opacity:1}
+  43%{transform:scale(1.09,.82)}
+  57%{transform:translateY(-2%) scale(.96,1.08)}
+  76%{transform:scale(1.04,.94)}
+  100%{transform:none}
+}
+@keyframes pg-open{
+  0%{transform:none}
+  40%{transform:translate(-76px,-60px) rotate(-41deg) scale(.86)}
+  74%{transform:translate(-97px,15px) rotate(-62deg) scale(.76)}
+  100%{transform:translate(-96px,8px) rotate(-49deg) scale(.76)}
+}
+@keyframes pg-light{0%{opacity:0}22%{opacity:1}100%{opacity:.48}}
+@keyframes pg-reveal{
+  0%{transform:translateY(115%) scale(.12);opacity:0}
+  28%{opacity:1}
+  61%{transform:translateY(-4%) scale(1.07)}
+  82%{transform:translateY(2%) scale(.975)}
+  100%{transform:none}
+}
+@keyframes pg-flare{0%{transform:scale(.1);opacity:0}50%{opacity:1}100%{transform:scale(1);opacity:.8}}
+@keyframes pg-drift{to{transform:rotate(1turn)}}
+@keyframes pg-sparkle{
+  0%{transform:translate(-50%,50%) scale(.1) rotate(-32deg);opacity:0}
+  34%{opacity:1;transform:translate(-50%,-45%) scale(1.08)}
+  100%{transform:translate(-50%,-88%) scale(.65) rotate(16deg);opacity:.62}
+}
+@keyframes pg-announce{from{opacity:0;transform:translateY(.55em)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){
  .pg-levelup,.pg-levelup *,.pg-levelup *::before,.pg-levelup *::after{animation:none!important}
- .pg-orbit::before,.pg-fleck{display:none}
+ .pg-box-top{transform:translate(-96px,8px) rotate(-49deg) scale(.76)}
+ .pg-beam{opacity:.48}
 }
