@@ -17,6 +17,7 @@
   const originalTools = [...tools.children].filter(node => node.matches('details.faq-item'));
   const groupedTools = new Set();
   const navigation = [{ id: 'studyDashboard', name: '학생별 현황' }];
+  if (document.getElementById('admin-quizzes')) navigation.push({ id: 'admin-quizzes', name: '퀴즈 현황' });
   if (document.getElementById('admin-compare')) navigation.push({ id: 'admin-compare', name: '반별 과제 비교' });
   if (document.getElementById('admin-simulator')) navigation.push({ id: 'admin-simulator', name: '학생 시뮬레이터' });
   if (document.getElementById('admin-personal')) navigation.push({ id: 'admin-personal', name: '개인 학습' });

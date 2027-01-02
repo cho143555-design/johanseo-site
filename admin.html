@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="admin-personal.css?v=20270101frost1" />
   <link rel="stylesheet" href="admin-simulator.css?v=20270101frost1" />
   <link rel="stylesheet" href="admin-compare.css?v=20261231c" />
+  <link rel="stylesheet" href="admin-quizzes.css?v=20270102quiz1" />
 </head>
 <body class="admin-page">
   <a class="admin-skip-link" href="#adminMain">본문으로 이동</a>
@@ -103,12 +104,31 @@
                 <button type="button" data-period="last30" aria-pressed="false">최근 30일</button>
                 <button type="button" id="studyLatest" title="마지막 채점 또는 질문 기록까지 30일간 조회">마지막 기록까지 30일</button>
                 <span class="study-zone">한국 시간 기준</span>
+                <a href="#admin-quizzes" id="studyQuizLink">선택 학생 퀴즈 보기 →</a>
               </div>
             </form>
             <p id="studyStatus" class="study-status" role="status" aria-live="polite">학생을 선택하면 기간별 학습 기록을 볼 수 있어요.</p>
             <div id="studyResults"></div>
           </div>
 
+          <section class="admin-tool-group" id="admin-quizzes" aria-labelledby="quizTitle" hidden>
+            <div class="admin-group-heading">
+              <h2 id="quizTitle">퀴즈 현황</h2>
+              <p>학생 이름을 누르면 단원별 진도와 오답 번호를 볼 수 있어요.</p>
+            </div>
+            <div class="q-tools">
+              <input type="search" id="quizSearch" autocomplete="off" placeholder="학생 이름 검색" aria-label="학생 이름 검색">
+              <select id="quizClass" aria-label="반 선택"><option value="">전체 반</option></select>
+              <select id="quizOrder" aria-label="정렬 기준">
+                <option value="latest">최근 학습순</option><option value="name">이름순</option>
+                <option value="attempted">많이 푼 순</option><option value="wrong">오답 많은 순</option>
+              </select>
+              <button type="button" id="quizRefresh" class="admin-action">새로고침</button>
+            </div>
+            <p id="quizStatus" role="status"></p>
+            <div id="quizResults"></div>
+            <p id="quizNote" hidden>같은 문제를 다시 풀어도 진도에는 한 번만 반영합니다. * 첫 답이 남아 있는 문항만 첫 정답률에 반영했습니다. 학습 시각은 한국 시간 기준입니다.</p>
+          </section>
           <section class="admin-tool-group" id="admin-compare" aria-labelledby="compareTitle" hidden>
             <div class="compare-heading">
               <h2 id="compareTitle">반별 과제 비교</h2>
@@ -708,7 +728,9 @@ Q: 다음 질문
   <script src="keys-admin.js?v=20261212"></script>
   <script src="admin-study-model.js?v=20261212"></script>
   <script src="admin-study.js?v=20270102blank1"></script>
-  <script src="admin-nav.js?v=20270101study1"></script>
+  <script src="admin-nav.js?v=20270102quiz1"></script>
+  <script src="quiz-model.js?v=20270102quiz1"></script>
+  <script src="admin-quizzes.js?v=20270102quiz1"></script>
   <script src="admin-personal.js?v=20270101frost1"></script>
   <script src="admin-simulator.js?v=20270102blank1"></script>
   <script src="class-assign.js?v=20261229c"></script>
