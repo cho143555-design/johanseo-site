@@ -1,28 +1,9 @@
 (function (factory) {
   'use strict';
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else window.QuizModel = factory();
-})(function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./literature-catalog.js'));
+  else window.QuizModel = factory(window.LiteratureCatalog);
+})(function (catalog) {
   'use strict';
-
-  // Match student-side labels and chapter order without loading the quiz banks.
-  // tests/quiz-model.test.cjs checks the two catalogs against the student app.
-  const oxOutline=[
-   ['시의 구성 요소','화자, 청자, 대상','대화, 독백, 말을 건네는 방식','대화와 독백'],
-   ['강조법','반복과 점층','반복','대비','점층'],
-   ['변화법','설의와 연쇄','역설과 반어','설의, 영탄','도치, 연쇄','역설, 반어'],
-   ['구체화','비유와 상징','비유, 상징','이미지'],
-   ['시상 전개 방식','시상 전개 방식'],
-   ['세계 인식','상황','객관적 상관물'],
-   ['자아의 반응','극복과 성찰','지향과 비판','극복','성찰','지향','비판, 연민, 공감, 기대'],
-   ['사건과 갈등','사건과 갈등'],
-   ['정서와 태도','정서와 태도, 의지','정서와 태도','지향, 성찰','비판, 체념 및 도피'],
-   ['시점','시점'],
-   ['제시 방식과 인물','제시 방식, 인물'],
-   ['문체와 표현','문체, 표현'],
-   ['구성과 배경','구성, 배경'],
-   ['극 문학과 시나리오','극, 시나리오','극 문학']
-  ];
   const courses={
    spelling:{title:'한글 맞춤법',labels:["자주 헷갈리는 말", "대화할 때 쓰는 표현", "틀리기 쉬운 낱말", "이와 히, 율과 률", "뜻이 다른 동사", "문맥에 맞는 표현", "비슷한 소리, 다른 뜻", "소리와 다른 표기", "띄어쓰기", "생활 속 낱말과 외래어"]},
    idiom:{title:'사자성어',labels:['일상 속 기본 표현','헷갈리는 표현','작품 속 정서와 태도']},
@@ -58,29 +39,12 @@
 
   const group = (title, units) => ({title, units, ...sum(units)});
 
-  // Number rounds within a chapter exactly as learn.js does, interleaving
-  // both workbooks. A new topic remains visible even before it is classified.
   function literatureGroups(units) {
-    const groups = [], topics = new Map();
-    for (const row of units) {
-      const topic = row.title.split(' · ')[2] || row.title;
-      if (!topics.has(topic)) topics.set(topic, []);
-      topics.get(topic).push(row);
-    }
-    function add(title, order) {
-      const items = [];
-      for (const topic of order) {
-        for (const row of topics.get(topic) || []) {
-          row.title = (items.length + 1) + '회 · ' + topic;
-          items.push(row);
-        }
-        topics.delete(topic);
-      }
-      if (items.length) groups.push(group(title, items));
-    }
-    for (const [title, ...order] of oxOutline) add(title, order);
-    for (const topic of topics.keys()) add(topic, [topic]);
-    return groups;
+    const {groups,titles} = catalog.index(units);
+    return groups.map(({name,items})=>group(name,items.map(row=>{
+      const {round,topic}=titles.get(row.id);
+      return {...row,title:round+' · '+topic};
+    })));
   }
 
   function subject(kind, units) {

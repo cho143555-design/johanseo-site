@@ -18,7 +18,7 @@
  const quiz={number:1,sheet:['poem'],prompt:'미리보기 문항\n사람이 아닌 대상에 사람의 행동을 부여하고 있다.',options:['O','X'],answer:1,explanation:'해설',notes:['solution']};
  const packet=(picked)=>({questions:[picked?{...quiz,picked}:quiz],plates:{poem:{text:passage},solution:{text:'골목이 잠에서 깨어 기지개를 켠다는 표현에서 의인법을 확인할 수 있어요.'}}});
  const mark={id:'poem',number:1,prompt:quiz.prompt};
- const course={id:'poem',title:'문학개념어 · 1 · 비유와 상징',count:1,kind:'literature',remaining:0,revision:0,result:null};
+ const course={id:'poem',title:'문학개념어 · 1 · 의인법',count:1,kind:'literature',remaining:0,revision:0,result:null};
  let picked=0;
  function promote(){
   if(state.level===1&&submitted<3)return;

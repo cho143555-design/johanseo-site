@@ -394,47 +394,20 @@ function gifts(){
 // both sources by topic and use the same order in the syllabus and reader.
 const isBook=i=>/^문학개념어(?: 체화서)? · /.test(i?.title||'');
 let reading=null;
-const oxOutline=[
- ['시의 구성 요소','화자, 청자, 대상','대화, 독백, 말을 건네는 방식','대화와 독백'],
- ['강조법','반복과 점층','반복','대비','점층'],
- ['변화법','설의와 연쇄','역설과 반어','설의, 영탄','도치, 연쇄','역설, 반어'],
- ['구체화','비유와 상징','비유, 상징','이미지'],
- ['시상 전개 방식','시상 전개 방식'],
- ['세계 인식','상황','객관적 상관물'],
- ['자아의 반응','극복과 성찰','지향과 비판','극복','성찰','지향','비판, 연민, 공감, 기대'],
- ['사건과 갈등','사건과 갈등'],
- ['정서와 태도','정서와 태도, 의지','정서와 태도','지향, 성찰','비판, 체념 및 도피'],
- ['시점','시점'],
- ['제시 방식과 인물','제시 방식, 인물'],
- ['문체와 표현','문체, 표현'],
- ['구성과 배경','구성, 배경'],
- ['극 문학과 시나리오','극, 시나리오','극 문학']
-];
 const oxIndexes=new WeakMap();
 function oxIndex(rows=data.literature){
  if(oxIndexes.has(rows))return oxIndexes.get(rows);
- const topics=new Map(),groups=[],titles=new Map();
- for(const i of rows.filter(isBook)){
-  const topic=i.title.split(' · ')[2]||i.title;
-  if(!topics.has(topic))topics.set(topic,[]);
-  topics.get(topic).push(i);
+ const books=rows.filter(isBook);
+ let index;
+ if(window.LiteratureCatalog){
+  index=window.LiteratureCatalog.index(books);
+ }else{
+  // Keep the reader usable even if a cached page is missing the catalog.
+  const titles=new Map(),name='문학 개념어',chapter='01';
+  books.forEach((row,j)=>titles.set(row.id,{topic:row.title.split(' · ')[2]||row.title,name,chapter,round:(j+1)+'회'}));
+  index={titles,groups:books.length?[{name,chapter,items:books}]:[],rows:books};
  }
- function add(name,topicsInOrder){
-  const items=[];
-  const chapter=String(groups.length+1).padStart(2,'0');
-  for(const topic of topicsInOrder){
-   for(const i of topics.get(topic)||[]){
-    items.push(i);
-    titles.set(i.id,{topic,chapter,round:items.length+'회'});
-   }
-   topics.delete(topic);
-  }
-  if(items.length)groups.push({chapter,name,items});
- }
- for(const [name,...topicsInOrder] of oxOutline)add(name,topicsInOrder);
- // Keep future topics visible before the outline is updated.
- for(const topic of topics.keys())add(topic,[topic]);
- const index={groups,titles,rows:groups.length?groups.flatMap(g=>g.items):rows};
+ if(!books.length)index.rows=rows;
  oxIndexes.set(rows,index);
  return index;
 }
@@ -461,7 +434,7 @@ function oxLibrary(){
  <p class="ox-intro"><strong>평가원 기출문제</strong>로 공부하는 <strong>문학 개념어</strong></p></header>
  <section class="hero scenic practice">${land}${person(3,true)}
  <span class="level">${icon('book')} ${litProgress(rows)}문항</span>
- <h2>${current?esc(c.topic):'모두 맞혔어요'}</h2>
+ <h2>${current?esc(c.name||c.topic):'모두 맞혔어요'}</h2>
  ${current?`<a class="btn" href="${practiceURL(current)}">${misses(current)?'오답 다시 풀기':drafts.has(current.id)?'이어서 풀기':esc(c.round)+' 시작하기'} ${icon('arrow')}</a>`:guest?'':link('#me','내 성장 보기')}</section>
  ${guest?'<p class="practice-hint">로그인하고 풀면 학습 기록이 남고 플링코 공을 받아요.</p>':`<a class="row ox-saved" href="#literature/bookmarks"><span class="line">${icon('bookmark')}북마크</span><span class="line">${data.bookmarks?.length||0}문항 ${icon('next')}</span></a>`}
  ${wrong.length?`<details class="panel syllabus"><summary>다시 풀 오답 · ${wrong.reduce((s,i)=>s+misses(i),0)}문항</summary>${wrong.map(i=>setLine(i,true)).join('')}</details>`:''}
@@ -534,7 +507,7 @@ async function toggleMark(btn,key){
 function markFrame(i,review){
  const c=bookTitle(i);
  return `<div class="narrow ox-reader"><div class="line crumb"><a class="i-btn" href="${markHome}" aria-label="북마크 목록">${icon('back')}</a><strong>북마크 복습 · ${esc(c.chapter)}단원 · ${esc(c.round)}</strong></div>
- <h1>${esc(c.topic)}</h1>${review?`<a href="#me" class="panel progress-link">${progress()}</a>`:''}<div id="body"><p class="panel" role="status">문제를 불러오고 있어요.</p></div></div>`;
+ <h1>${esc(c.name||c.topic)}</h1>${review?`<a href="#me" class="panel progress-link">${progress()}</a>`:''}<div id="body"><p class="panel" role="status">문제를 불러오고 있어요.</p></div></div>`;
 }
 async function openMark(id,n,stamp){
  const m=findMark(id,n),i=m&&markSet(m);
@@ -609,6 +582,19 @@ function platesHTML(keys,label,style,zoom=false){
 function zoomButton(section,label){
  return `<button type="button" class="link ox-expand" data-click="expand-${section}" aria-label="${label} 크게 보기">크게 보기 ${icon('next')}</button>`;
 }
+function guideForQuestion(q,j){
+ const items=window.LiteratureGuide?.forQuestion(reading.i.id,q,j+1);
+ if(!items?.length)return '';
+ const lines=items.map(({name,meaning,example})=>
+   `<div class="lit-entry"><div><strong>${esc(name)}</strong> ${esc(meaning)}</div>
+    <div class="lit-example">${esc(example)}</div></div>`).join('');
+ const compare=items.some(x=>x.name==='설의법'||x.name==='영탄법')?
+   `<details class="lit-compare"><summary>설의법과 영탄법은 어떻게 다를까?</summary>
+    <div>설의법은 물음에 담긴 뜻을, 영탄법은 감정이 터져 나오는 말투를 살펴봐요. 둘이 함께 쓰일 수도 있어요.</div>
+    <div>‘아, 이 풍경을 어찌 잊으랴!’에서 ‘어찌 잊으랴’는 잊지 못한다는 뜻을 강조하고, ‘아’는 벅찬 마음을 드러내요.</div>
+   </details>`:'';
+ return `<section class="lit-guide" aria-label="문항 개념 풀이">${lines}${compare}</section>`;
+}
 function oxChoice(q,j,buttons){
  const {review}=reading;
  const [sourceLabel,...lines]=q.prompt.split('\n');
@@ -617,6 +603,7 @@ function oxChoice(q,j,buttons){
  return `<fieldset class="ox-choice" id="pick-${j}" tabindex="-1" aria-describedby="statement-${j}"><legend class="sr">${esc(label)}</legend>
   <div class="row"><span class="ox-index">${esc(label)}</span>${review?`<span class="tag ${ok?'right':'wrong'}">${ok?'정답':'오답'}</span>`:''}${markButton(reading.i.id,Number(q.number)||j+1)}</div>
   <p id="statement-${j}">${window.TextbookReader.textHTML(lines.join('\n'))}</p>
+  ${review?'':guideForQuestion(q,j)}
   ${review?`<div class="ox-verdict">내 답 <b class="${ok?'right':'wrong'}">${esc(q.options[q.picked-1])}</b>정답 <b>${esc(q.options[q.answer-1])}</b></div>`:
   `<div class="answer-row"><div class="ox-choices">${q.options.map((o,k)=>`<label><input type="radio" name="answer${j}" value="${k+1}" ${task.answers[j]===k+1?'checked':''} required><span>${esc(o)}</span></label>`).join('')}</div>${buttons}</div>`}
   ${review?`<aside><div class="row"><h3>${esc(explanation)}</h3>${zoomButton('notes','해설')}</div>${platesHTML(q.notes,explanation,'ox-note')}</aside>`:''}
@@ -655,11 +642,12 @@ function showProblem(index,scroll=true){
  const form=review?'div':'form id="attempt" novalidate';
  const reference=bookLabel(q.reference);
  const more=review&&q.concept?.length?conceptPanel(q,reference):'';
+ const info=bookTitle(i);
  const buttons=`<div class="ox-step">${index?`<button type="button" class="btn soft" data-click="passage" data-id="${index-1}" aria-label="이전 문제">${icon('back')}<span>이전</span></button>`:''}
  ${!last?`<button type="button" class="btn" data-click="passage" data-id="${index+1}">다음 문제 ${icon('next')}</button>`:bookmark?(review?afterMark(bookmark):`<button class="btn">채점하기 ${icon('check')}</button>`):review?litContinue(i):`<button class="btn">채점하기 ${icon('arrow')}</button>`}</div>`;
  const compact=review?'':`<div class="quick-head">
    <a class="i-btn" href="${bookmark?markHome:'#literature'}" aria-label="${bookmark?'북마크':'문학 퀴즈'} 목록">${icon('back')}</a>
-   <h2 tabindex="-1" id="quickTitle">${esc(bookTitle(i).topic)}</h2>
+   <h2 tabindex="-1" id="quickTitle">${esc(info.name||info.topic)}</h2>
    <span class="quick-count" aria-live="polite">${index+1} / ${questions.length}</span>
    <button type="button" class="i-btn" aria-label="작품 크게 보기" data-click="expand-page">${icon('zoomIn')}</button>
    ${markButton(i.id,Number(q.number)||index+1)}
@@ -730,7 +718,7 @@ function literature(){
 function litTitle(i){
  if(isBook(i)){
   const c=bookTitle(i);
-  return `<div class="line crumb"><a class="i-btn" href="#literature" aria-label="문학 퀴즈 목록">${icon('back')}</a><strong>문학 개념어 · ${esc(c.chapter)}단원 · ${esc(c.round)}</strong></div><h1>${esc(c.topic)}</h1>`;
+  return `<div class="line crumb"><a class="i-btn" href="#literature" aria-label="문학 퀴즈 목록">${icon('back')}</a><strong>문학 개념어 · ${esc(c.chapter)}단원 · ${esc(c.round)}</strong></div><h1>${esc(c.name||c.topic)}</h1>`;
  }
  return `<div class="line crumb"><a class="i-btn" aria-label="문학 퀴즈 목록" href="#literature">${icon('back')}</a><strong>문학 개념어 퀴즈</strong></div><h1>${esc(i.title)}</h1>`;
 }

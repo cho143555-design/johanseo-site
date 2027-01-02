@@ -12,7 +12,10 @@ test('quiz catalogs match the student app', () => {
     return src.slice(start, src.indexOf(';', start)).replace(/\s+/g, ' ');
   }
   assert.equal(catalog('quiz-model.js','courses'), catalog('quick-study.js','courses'));
-  assert.equal(catalog('quiz-model.js','oxOutline'), catalog('learn.js','oxOutline'));
+  for(const page of ['app.html','admin.html','admin-student-preview.html']) {
+    const html = readFileSync(join(__dirname, '..', page), 'utf8');
+    assert.match(html, /literature-catalog\.js[\s\S]+(?:quiz-model|learn)\.js/);
+  }
 });
 
 const students = [
