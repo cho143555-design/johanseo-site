@@ -30,9 +30,35 @@ function cleanPartTimes(raw){
   return n?out:null;
 }
 const timePairs=times=>Object.entries(times||{}).sort(([a],[b])=>a.localeCompare(b));
+// Choosing the exact assigned pages in the book picker is still practice.
+// Match only for notifying the teacher, never for credit, rank or retry state.
+async function assignedTitle(db,row){
+  const scope=row.study_scope;
+  if(row.set_code && scope.intent==='assigned')return row.label;
+  if(scope.intent!=='practice')return null;
+  let query=db.from('problem_sets').select('set_code,title');
+  if(scope.practice_code)query=query.eq('set_code',scope.practice_code);
+  else{
+    if(!scope.material||!scope.chapter)return null;
+    query=query.eq('material',scope.material).eq('chapter',scope.chapter);
+    if(scope.section)query=query.eq('section',scope.section);
+    else if(scope.start_no!=null && scope.end_no!=null){
+      query=query.is('section',null).eq('start_no',scope.start_no)
+        .eq('question_count',scope.end_no-scope.start_no+1);
+    }else return null;
+  }
+  const sets=result(await query);
+  if(!sets.length)return null;
+  const targets=result(await db.from('assignment_targets').select('set_code')
+    .eq('student_name',row.student_name).in('set_code',sets.map(s=>s.set_code)));
+  const mine=sets.filter(s=>targets.some(t=>t.set_code===s.set_code));
+  if(!mine.length)return null;
+  return mine.length===1?mine[0].title:row.label;
+}
+
 // Use only the verified account, assigned title and server-computed outcomes.
 // Never serialize the submission, choices, key, notes, PINs or session data.
-function homeworkAlert(row){
+function homeworkAlert(row,assignedLabel){
   const {question_nos,parent_id}=row.study_scope;
   const wrong=new Set(row.wrong_questions);
   const skipped=row.answers.filter(a=>a===0).length;
@@ -48,24 +74,37 @@ function homeworkAlert(row){
   for(let i=0;i<cells.length;i+=columns)lines.push(cells.slice(i,i+columns).join('  '));
   const clean=value=>value.replace(/[\p{Cc}\p{Cf}]/gu,' ').replace(/\s+/g,' ').trim().replace(/@/g,'＠');
   const name=clean(row.student_name).replace(/[\\`*_~|<>\[\]()#]/g,'\\$&');
-  const title=clean(parent_id?row.label.replace(/ · 오답 재풀이$/,''):row.label);
+  const title=clean(parent_id?assignedLabel.replace(/ · 오답 재풀이$/,''):assignedLabel);
+  const mode=row.study_scope.intent==='practice'
+    ?(parent_id?'배정 범위 · 연습 재풀이':'배정 범위 · 개인 연습')
+    :(parent_id?'오답 재풀이':'과제 제출');
+  const heading=`**${name}** · ${mode} · **${row.score}/${row.total}**`;
+  const url='https://johanseo.com/admin#subFilter';
+  const description=summary+'\n\n'+lines.join('\n');
+  // Keep the whole grid visible even when Discord link previews are disabled.
+  const content=[heading,'`'+title.replace(/`/g,'ʼ')+'`',description,'<'+url+'>'].join('\n');
+  if(content.length<=2000)return {content};
   return {
-    content:`**${name}** · ${parent_id?'오답 재풀이':'과제 제출'} · **${row.score}/${row.total}**`,
+    content:heading,
     embeds:[{
       title:(title.length>256?[...title].slice(0,125).join('')+'…':title)||'과제 제출 기록',
-      url:'https://johanseo.com/admin#subFilter',
-      description:summary+'\n\n'+lines.join('\n'),
+      url,description,
       color:wrong.size?0x4273c4:0x26956f
     }]
   };
 }
 
-async function notifyDiscord(row){
+async function notifyDiscord(db,row){
   const url=Deno.env.get("DISCORD_WEBHOOK_URL");
   if(!url)return;
   try{
-    const payload=row?.set_code && row.study_scope.intent==='assigned'
-      ?homeworkAlert(row)
+    let title=null;
+    if(row){
+      try{title=await assignedTitle(db,row);}
+      catch{console.warn('Discord assignment lookup unavailable');}
+    }
+    const payload=title
+      ?homeworkAlert(row,title)
       :{content:(row?"새 답안이 제출되었습니다.":"새 질문이 도착했습니다.")+"\nhttps://johanseo.com/admin"};
     const hook=new URL(url);
     hook.searchParams.set("wait","true");
@@ -83,7 +122,9 @@ async function notifyDiscord(row){
       }
     }
     if(!reply.ok)console.warn("Discord notification declined",reply.status);
+    else if(title)console.info("Discord homework notification accepted",reply.status);
     if(!reply.bodyUsed)await reply.body?.cancel();
+    return reply.ok;
   }catch{ console.warn("Discord notification unavailable"); }
 }
 
@@ -102,7 +143,7 @@ async function fetchKeys(db,scope){
   return data.map(r=>({no:r.question_no,answer:r.correct_answer,plus:r.is_plus}));
 }
 
-// Selecting a book is always private practice. Only a specifically opened
+// Selecting a book is always practice. Only a specifically opened
 // assigned set may affect class standings or earn homework credit.
 async function exercise(db,body,student){
   const scope={material:null,chapter:null,section:null,start_no:null,end_no:null,set_code:null};
@@ -230,7 +271,7 @@ Deno.serve(async req=>{
           time,question_no+'번',sub.answers[index]===0?'미응답':'내 답 '+sub.answers[index]+'번'].filter(Boolean).join(' · ');
       }
       result(await db.from("questions").insert({student_id,student_name,label,question,submission_id,question_no}));
-      await notifyDiscord(null);
+      await notifyDiscord(db,null);
       return json({ok:true});
     }
     const answers=body.answers;
@@ -279,7 +320,7 @@ Deno.serve(async req=>{
       if(error.code==='P0001')fail(409,'이미 제출했거나 배정 상태가 바뀌었어요. 과제 목록에서 최근 결과를 확인해 주세요.');
       throw error;
     }
-    await notifyDiscord(row);
+    await notifyDiscord(db,row);
     return receipt(row);
   }catch(err){
     return err?.status>=400&&err.status<500?json({error:err.message},err.status):

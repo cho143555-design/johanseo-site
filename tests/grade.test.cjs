@@ -232,9 +232,9 @@ test('non-contiguous assigned questions preserve reasons, plus metadata and grad
   assert.deepEqual(await grade(retry),response);
   assert.equal(db.submissions[1].reasoning.items[0].first_reason,'initial');
   assert.equal(notifications.length,2);
-  assert.match(notifications[0].embeds[0].description,/03✅  08❌$/);
+  assert.match(notifications[0].content,/03✅  08❌\n/);
   assert.match(notifications[1].content,/오답 재풀이/);
-  assert.match(notifications[1].embeds[0].description,/\n\n08✅$/);
+  assert.match(notifications[1].content,/\n\n08✅\n/);
   assert.doesNotMatch(JSON.stringify(notifications),/yes|initial|again|missed|first_reason|wrong_detail/);
 });
 
@@ -253,10 +253,10 @@ test('assigned homework sends one complete, aligned Discord card with only verif
   const [notice]=notifications;
   assert.deepEqual(notice.allowed_mentions,{parse:[]});
   assert.match(notice.content,/student-A.*과제 제출.*41\/45/);
-  const [card]=notice.embeds;
-  assert.equal(card.title,'모의고사 2회');
-  assert.equal(card.url,'https://johanseo.com/admin#subFilter');
-  const [summary,grid]=card.description.split('\n\n');
+  assert.equal(notice.embeds,undefined);
+  assert.ok(notice.content.includes('모의고사 2회'));
+  assert.ok(notice.content.endsWith('<https://johanseo.com/admin#subFilter>'));
+  const summary=notice.content.split('\n')[2],grid=notice.content.split('\n').slice(4,-1).join('\n');
   assert.equal(summary,'✅ 정답 41　❌ 오답 1　⚪ 미응답 3');
   assert.equal(grid.split('\n').length,9);
   assert.deepEqual(grid.split(/\s+/),answers.map((n,i)=>String(i+1).padStart(2,'0')+(n===0?'⚪':n===2?'✅':'❌')));
@@ -267,7 +267,53 @@ test('assigned homework sends one complete, aligned Discord card with only verif
   await grade(attempt({set_code:request.set_code,practice:true,answers}));
   assert.equal(notifications.length,2);
   assert.equal(notifications[1].embeds,undefined);
-  assert.doesNotMatch(JSON.stringify(notifications[1]),/student-A|모의고사|41\/45/);
+  assert.match(notifications[1].content,/student-A.*배정 범위 · 개인 연습.*41\/45/);
+  assert.doesNotMatch(notifications[1].content,/과제 제출/);
+});
+
+test('book picker matches the exact 45-question homework, preserves practice status and original retry numbers',async()=>{
+  const {grade,attempt,assign,db,notifications}=fixture();
+  const details={material:'test book',chapter:'2회'};
+  assign('hw-2',0,{...details,title:'배정한 모의고사',start_no:1,question_count:45});
+  db.answer_bank=Array.from({length:45},(_,i)=>({...details,section:null,question_no:i+1,correct_answer:1}));
+  const answers=Array(45).fill(1);
+  answers.fill(0,5,27);
+  for(const n of [5,35,40])answers[n-1]=2;
+  const body=attempt({...details,start_no:1,end_no:45,practice:true,answers});
+  const result=await grade(body);
+  assert.equal(result.status,200);
+  assert.equal(result.data.set_code,null);
+  assert.equal(result.data.practice,true);
+  assert.deepEqual(await grade(body),result);
+  assert.equal(notifications.length,1);
+  const {content}=notifications[0];
+  assert.match(content,/student-A.*배정 범위 · 개인 연습.*20\/45/);
+  assert.match(content,/배정한 모의고사/);
+  assert.match(content,/정답 20.*오답 3.*미응답 22/);
+  assert.equal(content.match(/\d+(?:✅|❌|⚪)/gu).length,45);
+  assert.match(content,/05❌\n06⚪/);
+  assert.match(content,/27⚪  28✅/);
+  assert.match(content,/45✅/);
+  assert.equal(db.submissions[0].study_scope.intent,'practice');
+  const retry=attempt({...details,start_no:1,end_no:45,practice:true,
+    retry_questions:result.data.wrong_questions,parent_id:result.data.submission_id,answers:Array(25).fill(1)});
+  assert.equal((await grade(retry)).status,200);
+  assert.match(notifications[1].content,/연습 재풀이.*25\/25/);
+  assert.match(notifications[1].content,/27✅  35✅  40✅/);
+  assert.doesNotMatch(notifications[1].content,/01✅|28✅/);
+});
+
+test('practice with another student’s assignment or a partial overlap stays generic, exact sections match',async()=>{
+  const {grade,attempt,assign,notifications}=fixture();
+  assign('range',1);
+  assign('larger',0,{question_count:4});
+  assign('shifted',0,{start_no:6});
+  assign('section',0,{section:'unit',start_no:null});
+  assert.equal((await grade(attempt({practice:true}))).status,200);
+  assert.equal(notifications[0].content,'새 답안이 제출되었습니다.\nhttps://johanseo.com/admin');
+  assert.equal((await grade(attempt({...section,practice:true,answers:[0,4]}))).status,200);
+  assert.match(notifications[1].content,/03⚪  08✅/);
+  assert.match(notifications[1].content,/개인 연습/);
 });
 
 test('200 large question numbers fit one embed with no mention or title injection',async()=>{
