@@ -30,15 +30,61 @@ function cleanPartTimes(raw){
   return n?out:null;
 }
 const timePairs=times=>Object.entries(times||{}).sort(([a],[b])=>a.localeCompare(b));
-// Do not forward user input, scores, answers, student identifiers or assignment titles.
-async function notifyDiscord(question=false){
+// Use only the verified account, assigned title and server-computed outcomes.
+// Never serialize the submission, choices, key, notes, PINs or session data.
+function homeworkAlert(row){
+  const {question_nos,parent_id}=row.study_scope;
+  const wrong=new Set(row.wrong_questions);
+  const skipped=row.answers.filter(a=>a===0).length;
+  const summary=`✅ 정답 ${row.score}　❌ 오답 ${wrong.size-skipped}　⚪ 미응답 ${skipped}`;
+  const cells=question_nos.map((n,i)=>{
+    const mark=row.answers[i]===0?'⚪':wrong.has(n)?'❌':'✅';
+    return String(n).padStart(2,'0')+mark;
+  });
+  // Up to 200 questions. Keep even long, nonsequential numbers readable on mobile.
+  const width=Math.max(...question_nos.map(n=>String(n).length));
+  const columns=width<=2?5:width<=4?4:width<=6?3:2;
+  const lines=[];
+  for(let i=0;i<cells.length;i+=columns)lines.push(cells.slice(i,i+columns).join('  '));
+  const clean=value=>value.replace(/[\p{Cc}\p{Cf}]/gu,' ').replace(/\s+/g,' ').trim().replace(/@/g,'＠');
+  const name=clean(row.student_name).replace(/[\\`*_~|<>\[\]()#]/g,'\\$&');
+  const title=clean(parent_id?row.label.replace(/ · 오답 재풀이$/,''):row.label);
+  return {
+    content:`**${name}** · ${parent_id?'오답 재풀이':'과제 제출'} · **${row.score}/${row.total}**`,
+    embeds:[{
+      title:(title.length>256?[...title].slice(0,125).join('')+'…':title)||'과제 제출 기록',
+      url:'https://johanseo.com/admin#subFilter',
+      description:summary+'\n\n'+lines.join('\n'),
+      color:wrong.size?0x4273c4:0x26956f
+    }]
+  };
+}
+
+async function notifyDiscord(row){
   const url=Deno.env.get("DISCORD_WEBHOOK_URL");
   if(!url)return;
-  const content=(question?"새 질문이 도착했습니다.":"새 답안이 제출되었습니다.")+"\nhttps://johanseo.com/admin";
   try{
-    await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},
-      signal:AbortSignal.timeout(4000),body:JSON.stringify({content,allowed_mentions:{parse:[]}})});
-  }catch{ /* A webhook failure does not invalidate a committed submission. */ }
+    const payload=row?.set_code && row.study_scope.intent==='assigned'
+      ?homeworkAlert(row)
+      :{content:(row?"새 답안이 제출되었습니다.":"새 질문이 도착했습니다.")+"\nhttps://johanseo.com/admin"};
+    const hook=new URL(url);
+    hook.searchParams.set("wait","true");
+    const signal=AbortSignal.timeout(4000);
+    const body=JSON.stringify({...payload,allowed_mentions:{parse:[]}});
+    const post=()=>fetch(hook,{method:"POST",headers:{"Content-Type":"application/json"},redirect:"error",signal,body});
+    let reply=await post();
+    // Only retry an explicit short rate limit. A timeout may already have delivered.
+    if(reply.status===429){
+      const seconds=Number(reply.headers.get('Retry-After'));
+      if(seconds>0 && seconds<=2){
+        await reply.body?.cancel();
+        await new Promise(resolve=>setTimeout(resolve,Math.ceil(seconds*1000)));
+        if(!signal.aborted)reply=await post();
+      }
+    }
+    if(!reply.ok)console.warn("Discord notification declined",reply.status);
+    if(!reply.bodyUsed)await reply.body?.cancel();
+  }catch{ console.warn("Discord notification unavailable"); }
 }
 
 async function fetchKeys(db,scope){
@@ -184,7 +230,7 @@ Deno.serve(async req=>{
           time,question_no+'번',sub.answers[index]===0?'미응답':'내 답 '+sub.answers[index]+'번'].filter(Boolean).join(' · ');
       }
       result(await db.from("questions").insert({student_id,student_name,label,question,submission_id,question_no}));
-      await notifyDiscord(true);
+      await notifyDiscord(null);
       return json({ok:true});
     }
     const answers=body.answers;
@@ -233,7 +279,7 @@ Deno.serve(async req=>{
       if(error.code==='P0001')fail(409,'이미 제출했거나 배정 상태가 바뀌었어요. 과제 목록에서 최근 결과를 확인해 주세요.');
       throw error;
     }
-    await notifyDiscord();
+    await notifyDiscord(row);
     return receipt(row);
   }catch(err){
     return err?.status>=400&&err.status<500?json({error:err.message},err.status):

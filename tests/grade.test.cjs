@@ -14,7 +14,7 @@ const section={...general,section:'unit'};
 const range={...general,start_no:5,end_no:6};
 const targeted=require('../reasoning-core.js').BOOKS[0];
 
-function fixture(){
+function fixture(webhook=()=>new Response()){
   const users=['student-A','student-B','student-C'].map((name,i)=>({
     id:uuid(),name,pin:i===2?null:'present',archived_at:null,session_token:token()
   }));
@@ -84,8 +84,8 @@ function fixture(){
     let callback;
     const ctx=vm.createContext({
       Deno:{serve(fn){callback=fn;},env:{get:k=>k==='DISCORD_WEBHOOK_URL'?'https://example.invalid':k==='SUPABASE_SERVICE_ROLE_KEY'?service:undefined}},
-      crypto,TextEncoder,Request,Response,AbortSignal,
-      fetch:async(_,opts)=>{notifications.push(JSON.parse(opts.body));return new Response();},
+      crypto,TextEncoder,Request,Response,AbortSignal,URL,setTimeout,
+      fetch:async(url,opts)=>{notifications.push(JSON.parse(opts.body));return webhook(url,opts);},
       createClient:()=>({from})
     });
     vm.runInContext(['session.js','reasoning-core.js',file].map(source).join('\n'),ctx);
@@ -143,6 +143,7 @@ test('concurrent duplicates commit once, returning a stable receipt with one pri
   for(const data of notifications){
     assert.match(data.content,/https:\/\/johanseo\.com\/admin/);
     assert.doesNotMatch(data.content,/student-A|private|general|정답|점수|part|1\/2/);
+    assert.equal(data.embeds,undefined);
     assert.deepEqual(data.allowed_mentions.parse,[]);
   }
 });
@@ -193,7 +194,8 @@ test('reject invalid choices, unverified retry parents and wrong-question subset
   const {grade,attempt,assign,db}=fixture();
   assign('manual',0,{chapter:null,start_no:null,choice_count:4});
   db.answer_keys=[1,2].map(question_no=>({set_code:'manual',question_no,correct_answer:1}));
-  for(const bad of ['2',null,-1,0,6,2.5])assert.equal((await grade(attempt({answers:[1,bad]}))).status,400);
+  for(const bad of ['2',null,-1,6,2.5])assert.equal((await grade(attempt({answers:[1,bad]}))).status,400);
+  assert.equal((await grade(attempt({answers:[0,0]}))).status,400);
   assert.equal((await grade(attempt({set_code:'manual',answers:[1,5]}))).status,400);
   assert.equal((await grade(attempt({request_id:'invalid'}))).status,400);
   assert.equal(db.submissions.length,0);
@@ -208,7 +210,7 @@ test('reject invalid choices, unverified retry parents and wrong-question subset
 });
 
 test('non-contiguous assigned questions preserve reasons, plus metadata and grading details',async()=>{
-  const {grade,attempt,assign,db,users}=fixture();
+  const {grade,attempt,assign,db,users,notifications}=fixture();
   assign('reason',0,{material:targeted,section:'unit',start_no:null});
   const body=attempt({set_code:'reason',practice:false,answers:[4,3]});
   body.reasoning={request_id:body.request_id,items:[{n:3,reason:'yes'},{n:8,reason:'initial'}]};
@@ -229,4 +231,70 @@ test('non-contiguous assigned questions preserve reasons, plus metadata and grad
   assert.equal(response.data.score,1);
   assert.deepEqual(await grade(retry),response);
   assert.equal(db.submissions[1].reasoning.items[0].first_reason,'initial');
+  assert.equal(notifications.length,2);
+  assert.match(notifications[0].embeds[0].description,/03✅  08❌$/);
+  assert.match(notifications[1].content,/오답 재풀이/);
+  assert.match(notifications[1].embeds[0].description,/\n\n08✅$/);
+  assert.doesNotMatch(JSON.stringify(notifications),/yes|initial|again|missed|first_reason|wrong_detail/);
+});
+
+test('assigned homework sends one complete, aligned Discord card with only verified summary data',async()=>{
+  const {grade,assign,attempt,db,notifications,users,collide}=fixture();
+  assign('code-private',0,{title:'모의고사 2회',chapter:null,start_no:null,question_count:45});
+  db.answer_keys=Array.from({length:45},(_,i)=>({set_code:'code-private',question_no:i+1,correct_answer:2}));
+  const answers=Array(45).fill(2);
+  answers[0]=answers[22]=answers[44]=0;answers[4]=3;
+  const request=attempt({set_code:'code-private',answers,score:45,label:'spoofed',part_times:{personal:15}});
+  collide();
+  const [a,b]=await Promise.all([grade(request),grade(request)]);
+  assert.equal(a.status,200);
+  assert.deepEqual(a,b);
+  assert.equal(notifications.length,1);
+  const [notice]=notifications;
+  assert.deepEqual(notice.allowed_mentions,{parse:[]});
+  assert.match(notice.content,/student-A.*과제 제출.*41\/45/);
+  const [card]=notice.embeds;
+  assert.equal(card.title,'모의고사 2회');
+  assert.equal(card.url,'https://johanseo.com/admin#subFilter');
+  const [summary,grid]=card.description.split('\n\n');
+  assert.equal(summary,'✅ 정답 41　❌ 오답 1　⚪ 미응답 3');
+  assert.equal(grid.split('\n').length,9);
+  assert.deepEqual(grid.split(/\s+/),answers.map((n,i)=>String(i+1).padStart(2,'0')+(n===0?'⚪':n===2?'✅':'❌')));
+  const raw=JSON.stringify(notice);
+  for(const s of [request.request_id,users[0].session_token,users[0].id,a.data.submission_id,
+                   'spoofed','code-private','personal','wrong_detail','answers','correct_answer'])
+    assert.ok(!raw.includes(s));
+  await grade(attempt({set_code:request.set_code,practice:true,answers}));
+  assert.equal(notifications.length,2);
+  assert.equal(notifications[1].embeds,undefined);
+  assert.doesNotMatch(JSON.stringify(notifications[1]),/student-A|모의고사|41\/45/);
+});
+
+test('200 large question numbers fit one embed with no mention or title injection',async()=>{
+  const {grade,assign,attempt,db,notifications}=fixture();
+  assign('long',0,{title:'@everyone\n'+'🌷'.repeat(300),chapter:null,start_no:null,question_count:200});
+  db.answer_keys=Array.from({length:200},(_,i)=>({set_code:'long',question_no:1000000000+i,correct_answer:1}));
+  assert.equal((await grade(attempt({set_code:'long',answers:Array(200).fill(1)}))).status,200);
+  const card=notifications[0].embeds[0];
+  assert.ok(card.description.length<=4096 && card.title.length<=256);
+  assert.doesNotMatch(card.title,/@everyone|\n/);
+  assert.equal(card.description.match(/\d+✅/g).length,200);
+});
+
+test('a declined webhook cannot undo grading and an explicit short rate limit is retried',async()=>{
+  for(const status of [429,403,'timeout']){
+    const calls=[];
+    const {grade,attempt,assign,db}=fixture((url,opts)=>{
+      calls.push([url.searchParams.get('wait'),opts.redirect]);
+      if(status==='timeout')throw Error('timeout');
+      return new Response(null,{status:calls.length===1?status:200,headers:{'Retry-After':'0.001'}});
+    });
+    assign('sample');
+    const body=attempt({set_code:'sample'});
+    const receipt=await grade(body);
+    assert.equal(receipt.status,200);
+    assert.deepEqual(await grade(body),receipt);
+    assert.equal(db.submissions.length,1);
+    assert.deepEqual(calls,Array(status===429?2:1).fill(['true','error']));
+  }
 });
