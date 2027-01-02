@@ -36,7 +36,7 @@
     .note-card .no { font-family:var(--serif); font-weight:800; color:var(--jumuk); margin-right:8px; }
     .note-card .aside { display:block; margin-top:8px; font-size:13px; color:var(--ink-soft); }
   </style>
-  <link rel="stylesheet" href="admin-page.css?v=20261229c" />
+  <link rel="stylesheet" href="admin-page.css?v=20270102pin1" />
   <link rel="stylesheet" href="editorial.css?v=20261212e" />
   <link rel="stylesheet" href="keys-admin.css?v=20261212" />
   <link rel="stylesheet" href="learn-admin.css?v=20261228g" />
@@ -544,7 +544,10 @@ Q: 다음 질문
                 <div class="field" style="margin-bottom:0"><input id="stuName" maxlength="40" placeholder="학생 이름" /></div>
                 <button class="btn" id="stuAddBtn">추가</button>
               </div>
-              <p class="admin-help">학생을 추가한 뒤 확인번호와 교재를 설정하세요. 학생 앱에 로그인하려면 이름과 네 자리 확인번호가 필요합니다.</p>
+              <div class="roster-pin-note">
+                <strong id="nextPin" role="status"></strong>
+                <span>학생을 추가하면 비어 있는 번호를 추천해요. 저장 전에 바꿀 수 있어요.</span>
+              </div>
               <div class="admin-subactions"><label><input type="checkbox" id="includeArchived"> 수업이 끝난 학생도 표시</label><button type="button" class="admin-action" id="loadArchive">이전 기록 조회</button></div>
               <div id="legacyNames" class="admin-subactions" aria-live="polite"></div>
               <div id="stuList" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"></div>
@@ -683,9 +686,12 @@ Q: 다음 질문
     <form id="pinForm">
       <h2 id="pinTitle">학생 확인번호</h2>
       <div class="field"><label for="pinEntry">새 확인번호 · 숫자 4자리</label>
-        <input type="password" inputmode="numeric" pattern="[0-9]{4}" id="pinEntry" minlength="4" maxlength="4" required autocomplete="new-password" />
+        <div class="pin-input-row">
+          <input type="text" inputmode="numeric" pattern="[0-9]{4}" id="pinEntry" minlength="4" maxlength="4" required autocomplete="off" spellcheck="false" />
+          <button type="button" class="admin-action" id="useNextPin" hidden></button>
+        </div>
       </div>
-      <p class="admin-help">변경하면 이 학생은 모든 기기에서 다시 로그인해야 합니다.</p>
+      <p class="admin-help" id="pinHint"></p>
       <p class="msg err" id="pinErr" role="alert"></p>
       <div class="admin-subactions">
         <button type="button" id="pinClose" class="admin-action">취소</button>
@@ -915,13 +921,74 @@ Q: 다음 질문
       location.hash="studyDashboard";
       window.AdminStudyDashboard.latestPeriod();
     });
+    // Keep numbers out of the shared roster. A reveal reads only the chosen row.
+    function firstFreePin(rows) {
+      const used=new Set(rows.map(row=>row.pin));
+      for(let n=1;n<=9999;n++){
+        const code=String(n).padStart(4,"0");
+        if(!used.has(code))return code;
+      }
+      return "";
+    }
+    let suggestedPin="", revealedButton=null, hidePinTimer;
+    function suggestPin(code) {
+      suggestedPin=code;
+      $("nextPin").textContent=code?"다음 추천 번호 "+code:"추천 가능한 번호 없음";
+      $("useNextPin").textContent=code?"추천 "+code+" 사용":"";
+      $("useNextPin").hidden=!code;
+    }
+    function hideStudentPin(){
+      clearTimeout(hidePinTimer);
+      if(!revealedButton)return;
+      revealedButton.textContent="확인번호 보기";
+      revealedButton.setAttribute("aria-pressed","false");
+      revealedButton=null;
+    }
+    async function revealStudentPin(btn,id){
+      const hide=btn===revealedButton;
+      hideStudentPin();
+      if(hide)return;
+      revealedButton=btn;
+      btn.textContent="조회 중…";
+      try {
+        const {data,error}=await sb.from("students").select("pin").eq("id",id).single();
+        if(revealedButton!==btn || !btn.isConnected)return;
+        if(error||!/^\d{4}$/.test(data?.pin||""))throw new Error();
+        btn.textContent=data.pin+" · 숨기기";
+        btn.setAttribute("aria-pressed","true");
+        hidePinTimer=setTimeout(hideStudentPin,15000);
+      }catch(_){
+        if(revealedButton!==btn)return;
+        hideStudentPin();
+        toast("확인번호를 읽지 못했습니다. 명단을 새로고침해 주세요.");
+      }
+    }
+    $("stuList").closest("details").addEventListener("toggle",event=>{
+      if(!event.target.open)hideStudentPin();
+    });
+    document.addEventListener("admin:page",hideStudentPin);
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)hideStudentPin()});
+    window.addEventListener("pagehide",hideStudentPin);
+    window.addEventListener("blur",hideStudentPin);
+    document.addEventListener("admin:signout",()=>{
+      hideStudentPin();
+      $("pinDialog").close();
+      $("pinEntry").value="";
+      suggestPin("");
+      $("nextPin").textContent="";
+    });
     async function loadStudents() {
       try {
-        roster=await AM.readAll(()=>sb.from("students").select("id,name,materials,pin,archived_at",{count:"exact"}).order("name").order("id"));
+        const rows=await AM.readAll(()=>sb.from("students").select("id,name,materials,pin,archived_at",{count:"exact"}).order("name").order("id"));
+        suggestPin(firstFreePin(rows));
+        roster=rows.map(({pin,...row})=>({...row,has_pin:!!pin}));
         students=roster.filter(r=>!r.archived_at);
         rosterReady=true;
       } catch (_) {
         $("sumStudents").textContent='—';
+        hideStudentPin();
+        suggestPin("");
+        $("nextPin").textContent="추천 번호 조회 실패";
         $("stuList").textContent="학생 명단을 읽지 못했습니다. 새로고침해 주세요.";
         rosterReady=false;
         throw new Error("학생 명단 조회 실패");
@@ -935,13 +1002,15 @@ Q: 다음 질문
       updateRosterChoices();
     }
     function renderRoster() {
+      hideStudentPin();
       const all=$("includeArchived").checked;
       $("stuList").innerHTML=roster.map((s,i)=>{
         if (s.archived_at&&!all) return "";
         const btn=(action,label,warn=false)=>`<button type="button" class="admin-action${warn?' warn':''}" data-roster="${i}" data-action="${action}">${label}</button>`;
         return `<div class="admin-student-row"><strong>${adminEsc(s.name)}</strong>
-          <span>${s.archived_at?'수업 종료':s.pin?'확인번호 설정됨':'확인번호 미설정'}</span>
-          <div class="admin-actions">${s.archived_at?btn('restore','수업 재개'):btn('pin',s.pin?'번호 재설정':'번호 설정')+btn('books','교재 '+(s.materials||[]).length+'종')+btn('archive','수업 종료',true)}</div></div>`;
+          <span class="student-pin-cell">${s.archived_at?'수업 종료':''}
+            ${s.has_pin?btn('reveal','확인번호 보기'):(s.archived_at?'':'확인번호 미설정')}</span>
+          <div class="admin-actions">${s.archived_at?btn('restore','수업 재개'):btn('pin',s.has_pin?'번호 재설정':'번호 설정')+btn('books','교재 '+(s.materials||[]).length+'종')+btn('archive','수업 종료',true)}</div></div>`;
       }).join("") || '<p class="mini">수업 중인 학생이 없습니다.</p>';
     }
     $("includeArchived").addEventListener("change",renderRoster);
@@ -951,8 +1020,11 @@ Q: 다음 질문
       const st=roster[+btn.dataset.roster];
       if (!st) return;
       const action=btn.dataset.action;
+      if (action==="reveal") return revealStudentPin(btn,st.id);
+      hideStudentPin();
       if (action==="pin") return window.setPin(st.id,st.name);
       if (action==="books") return window.setBooks(st.id);
+      if(action!=="archive"&&action!=="restore")return;
       const archive=action==="archive";
       if(!confirm(`${st.name} 학생의 수업을 ${archive?'종료':'재개'}할까요? 기존 제출 내역은 보존됩니다.`)) return;
       btn.disabled=true;
@@ -973,10 +1045,12 @@ Q: 다음 질문
       if(roster.some(s=>s.name===name)) return msg($("stuMsg"),'이미 등록된 학생입니다. 수업 종료 명단도 확인해 주세요.',true);
       $("stuAddBtn").disabled=true;
       try {
-        const { error } = await sb.from("students").insert({ name });
+        const { data:added, error } = await sb.from("students").insert({ name }).select("id").single();
         if (error) return msg($("stuMsg"), error.code==="23505" ? "이미 등록된 이름입니다." : "등록에 실패했습니다.", true);
         $("stuName").value=""; await loadStudents();
-        toast(`${name} 학생을 추가했습니다. 확인번호를 설정해 주세요.`);
+        const student=roster.find(row=>row.id===added.id);
+        if(student&&!student.has_pin&&!student.archived_at)window.setPin(student.id,student.name);
+        else toast(`${name} 학생을 추가했습니다.`);
       } catch (_) { msg($("stuMsg"),'등록 결과를 확인할 수 없습니다. 명단을 새로고침해 주세요.',true); }
       finally { $("stuAddBtn").disabled=false; }
     });
@@ -1361,16 +1435,29 @@ Q: 다음 질문
       await loadStudents();
     };
 
+    $("useNextPin").addEventListener("click",()=>{
+      $("pinEntry").value=suggestedPin;
+      $("pinErr").textContent="";
+      $("pinEntry").focus();
+    });
     window.setPin = (id,name)=>{
-      const dlg=$("pinDialog");
+      hideStudentPin();
+      const dlg=$("pinDialog"),student=roster.find(row=>row.id===id);
+      const fresh=rosterReady&&student&&!student.has_pin;
       $("pinTitle").textContent=name+" 학생 확인번호";
-      $("pinEntry").value="";
+      $("pinEntry").value=fresh?suggestedPin:"";
+      $("pinHint").textContent=fresh?"저장하면 학생이 이름과 이 번호로 로그인할 수 있어요.":"변경하면 이 학생은 모든 기기에서 다시 로그인해야 합니다.";
       $("pinErr").textContent="";
       dlg.dataset.student=id;
+      dlg.dataset.fresh=fresh?"yes":"no";
       dlg.showModal();
       $("pinEntry").focus();
     };
-    $("pinDialog").addEventListener("close",()=>{$("pinEntry").value="";delete $("pinDialog").dataset.student;});
+    $("pinDialog").addEventListener("close",()=>{
+      $("pinEntry").value="";
+      delete $("pinDialog").dataset.student;
+      delete $("pinDialog").dataset.fresh;
+    });
     $("pinClose").addEventListener("click",()=>$("pinDialog").close());
     $("pinForm").addEventListener("submit",event=>{
       event.preventDefault(); savePin($("pinEntry").value);
@@ -1384,14 +1471,34 @@ Q: 다음 질문
       }
       $("pinForm").inert=true;
       try {
-        const {error}=await sb.from("students").update({pin}).eq("id",id).select("id").single();
+        // Recheck the suggestion if the roster changed while the form was open.
+        const rows=await AM.readAll(()=>sb.from("students").select("id,pin",{count:"exact"}).order("id"));
+        if(!dlg.open||dlg.dataset.student!==id)return;
+        suggestPin(firstFreePin(rows));
+        const current=rows.find(row=>row.id===id);
+        const fresh=dlg.dataset.fresh==="yes";
+        if(!current||(fresh&&current.pin)){
+          $("pinErr").textContent="학생 정보가 바뀌었습니다. 명단을 새로고침해 주세요.";
+          return;
+        }
+        if(rows.some(row=>row.id!==id&&row.pin===pin)){
+          $("pinErr").textContent="이미 사용 중인 번호입니다. 다른 번호를 선택해 주세요.";
+          return;
+        }
+        if(current.pin===pin){
+          $("pinErr").textContent="현재 번호와 같습니다.";
+          return;
+        }
+        let update=sb.from("students").update({pin}).eq("id",id).is("archived_at",null);
+        if(fresh)update=update.is("pin",null);
+        const {error}=await update.select("id").single();
         if(error)throw error;
         if(dlg.dataset.student===id)dlg.close();
         document.dispatchEvent(new CustomEvent("admin:pin",{detail:{id,has_pin:true}}));
         toast("학생 확인번호를 저장했습니다.");
         await loadStudents();
       }catch(_){
-        if(dlg.open)$("pinErr").textContent="저장 결과를 확인하지 못했습니다. 다시 시도해 주세요.";
+        if(dlg.open&&dlg.dataset.student===id)$("pinErr").textContent="저장 결과를 확인하지 못했습니다. 명단을 새로고침해 주세요.";
         else adminWarn("학생 명단을 새로고침해 주세요.");
       }finally{$("pinForm").inert=false;}
     }

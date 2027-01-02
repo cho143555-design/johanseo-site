@@ -282,3 +282,16 @@
 .admin-page .key-examples > summary { font-family:inherit; font-size:.87rem; font-weight:550; padding:.65rem 0; color:var(--adm-blue); }
 .admin-page .key-examples:not([open]) > summary::after {content:'+';}
 .admin-page .key-examples > pre { white-space:pre-wrap; overflow-wrap:anywhere; font:400 .85rem/1.65 ui-monospace,monospace; padding:1rem; margin-top:.5rem; border-radius:.6rem; background:var(--paper); }
+
+.admin-page .roster-pin-note { display:flex; flex-wrap:wrap; gap:.4rem .8rem; align-items:center; margin:.8rem 0 1rem; color:var(--ink-soft); font-size:.84rem; line-height:1.55; }
+.admin-page .roster-pin-note strong { font-variant-numeric:tabular-nums; padding:.35rem .65rem; color:var(--adm-blue); background:#eef5ff; border-radius:.5rem; white-space:nowrap; }
+.admin-page .student-pin-cell { display:inline-flex; align-items:center; gap:.55rem; }
+.admin-page .student-pin-cell button { color:var(--adm-blue); border-color:transparent; background:#f3f7fd; font-variant-numeric:tabular-nums; min-width:7rem; }
+.admin-page .student-pin-cell button[aria-pressed=true] { color:var(--adm-navy); border-color:#91afdc; background:#e7f1ff; font-weight:700; }
+#pinDialog .pin-input-row { display:flex; align-items:center; gap:.5rem; }
+#pinEntry { flex:1; min-width:0; font-size:1.15rem; font-weight:650; letter-spacing:.13em; font-variant-numeric:tabular-nums; }
+#useNextPin { font-weight:600; color:var(--adm-blue); padding-inline:.6rem; }
+@media (max-width:360px) {
+  #pinDialog .pin-input-row { flex-direction:column; align-items:stretch; }
+  #pinEntry { flex:none; }
+}
