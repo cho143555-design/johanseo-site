@@ -181,7 +181,7 @@ Deno.serve(async req=>{
         if(!sub||index<0||!Number.isInteger(sub.answers?.[index]))fail(400,'질문할 제출 기록을 확인해 주세요.');
         const time=sub.created_at?new Date(Date.parse(sub.created_at)+9*3600000).toISOString().slice(0,16).replace('T',' '):'';
         label=[String(sub.label||'채점 기록').slice(0,115),sub.set_code?'과제':'개인 연습',
-          time,question_no+'번','내 답 '+sub.answers[index]+'번'].filter(Boolean).join(' · ');
+          time,question_no+'번',sub.answers[index]===0?'미응답':'내 답 '+sub.answers[index]+'번'].filter(Boolean).join(' · ');
       }
       result(await db.from("questions").insert({student_id,student_name,label,question,submission_id,question_no}));
       await notifyDiscord(true);
@@ -190,7 +190,9 @@ Deno.serve(async req=>{
     const answers=body.answers;
     if(!Array.isArray(answers)||!answers.length)fail(400,"이름과 답안이 필요합니다.");
     let {scope,label,keys,choice_count}=await exercise(db,body,student);
-    if(answers.some(a=>!Number.isInteger(a)||a<1||a>choice_count))fail(400,"답은 1~"+choice_count+" 중에서 선택해 주세요.");
+    // A zero preserves an unanswered question's position, including in a retry.
+    if(answers.some(a=>!Number.isInteger(a)||a<0||a>choice_count))fail(400,"답은 1~"+choice_count+" 중에서 선택해 주세요.");
+    if(!answers.some(a=>a>0))fail(400,"한 문항 이상 답을 선택해 주세요.");
     const retry=Array.isArray(body.retry_questions)&&body.retry_questions.length>0;
     if(retry){
       const requested=new Set(body.retry_questions);
@@ -199,7 +201,7 @@ Deno.serve(async req=>{
       label+=" · 오답 재풀이";
     }
     if(answers.length!==keys.length)fail(400,"답안 개수와 문항 수가 다릅니다.");
-    const clean=reasoningCore.isTarget(scope.material)?reasoningCore.input(body.reasoning,keys,retry):null;
+    const clean=reasoningCore.isTarget(scope.material)?reasoningCore.input(body.reasoning,keys,retry,answers):null;
     const request_id=body.request_id??clean?.request_id??crypto.randomUUID();
     if(typeof request_id!=='string'||!uuid.test(request_id)||(clean&&request_id!==clean.request_id))
       fail(400,'제출 정보를 확인해 주세요.');
@@ -218,7 +220,7 @@ Deno.serve(async req=>{
       row.reasoning_request_id=clean.request_id;
     }
     keys.forEach((k,i)=>{
-      if(answers[i]===k.answer)row.score++;
+      if(answers[i]!==0&&answers[i]===k.answer)row.score++;
       else{row.wrong_questions.push(k.no);row.wrong_detail.push({n:k.no,p:answers[i],a:k.answer});}
     });
     const {error}=await db.from("submissions").insert(row);

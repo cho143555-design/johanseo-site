@@ -25,7 +25,6 @@
       const field = element('textarea'), title = element('label', label);
       title.htmlFor = field.id = 'reason-' + kind + '-' + n;
       field.rows = 2;
-      field.required = true;
       field.maxLength = 1000;
       field.dataset.reasonField = kind;
       field.setAttribute('aria-label', n + '번 ' + label);
@@ -36,8 +35,9 @@
     add('reason',parent ? '지금은 왜 이 선지를 골랐나요?' : '이 선지를 고른 근거를 짧게 적어 주세요.');
     row.append(box);
   }
-  function collect(rows, draft, parent) {
-    const items = rows.map(({question_no:n}) => {
+  function collect(rows, draft, parent, answers) {
+    const items = rows.map(({question_no:n}, i) => {
+      if (answers && !answers[i]) return {n,reason:null,mistake:null};
       const item = {n,reason:draft[n]?.reason?.trim()};
       if (parent) item.mistake = draft[n]?.mistake?.trim();
       if (!item.reason || (parent && !item.mistake)) throw Error(n + '번 풀이 근거를 확인해 주세요.');

@@ -14,7 +14,7 @@
     if (value.length > 1000) fail(label + '이 너무 깁니다. 1000자 이내로 적어 주세요.');
     return value.trim();
   }
-  function input(raw, keys, retry) {
+  function input(raw, keys, retry, answers) {
     if (!raw || !UUID.test(raw.request_id || '')) fail('풀이 근거 입력 화면을 새로고침한 뒤 다시 제출해 주세요.');
     if (!Array.isArray(raw.items) || raw.items.length !== keys.length) fail('모든 문항에 선택 이유를 적어 주세요.');
     if (retry && !UUID.test(raw.parent_id || '')) fail('먼저 첫 답안과 선택 이유를 제출한 뒤 오답 재풀이를 해 주세요.');
@@ -28,9 +28,10 @@
     return {
       request_id: raw.request_id,
       parent_id: retry ? raw.parent_id : null,
-      items: keys.map(key => {
+      items: keys.map((key, i) => {
         const item = map.get(key.no);
         if (!item) fail(key.no + '번 선택 이유가 없습니다.');
+        if (answers?.[i] === 0) return { n: key.no, reason: null, mistake: null };
         return { n: key.no, reason: text(item.reason, key.no + '번 선택 이유'), mistake: retry ? text(item.mistake, key.no + '번 처음 잘못 생각한 점') : null };
       })
     };

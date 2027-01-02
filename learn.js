@@ -314,14 +314,14 @@ async function recordView(id,offset,stamp){
  const paired=Array.isArray(nums)&&nums.length===answers.length&&nums.length===r.total&&nums.every(n=>Number.isSafeInteger(n)&&n>0)&&new Set(nums).size===nums.length&&[...wrong].every(n=>nums.includes(n));
  const row=(answer,j)=>{
   const num=nums[j],bad=wrong.has(num);
-  return `<div class="answer-entry ${bad?'missed':''}"><strong>${num}번</strong><span>내 답 ${esc(answer)}</span><b>${bad?'오답':'정답'}</b>${link('#ask/'+r.id+'/'+num+(i?'/'+codeURL(i):''),r.asked?.includes(num)?'추가 질문':'질문')}</div>`;
+  return `<div class="answer-entry ${bad?'missed':''}"><strong>${num}번</strong><span>${answer===0?'미응답':'내 답 '+esc(answer)}</span><b>${bad?'오답':'정답'}</b>${link('#ask/'+r.id+'/'+num+(i?'/'+codeURL(i):''),r.asked?.includes(num)?'추가 질문':'질문')}</div>`;
  };
  const back=offset===undefined?'#history'+(i?'/'+codeURL(i):''):'#history/'+encodeURIComponent(decodeURIComponentSafe(route()[3]||''))+'/'+encodeURIComponent(offset);
  content.innerHTML=`<div class="narrow"><div class="line crumb"><a class="i-btn" aria-label="제출 기록" href="${back}">${icon('back')}</a><strong>${recordKind(r)} · ${stampDate(r.submitted_at)}</strong></div><h1>${esc(r.title||'채점 기록')}</h1>
  <section class="panel"><div class="row"><h2>${r.total}문항 중 ${r.correct}개 정답</h2>${i?link(toItem(i),'과제 보기'):link('#ask','질문하기')}</div>
  ${i&&remaining(i)?`<a class="btn soft full" href="${actionURL(i)}">현재 남은 오답 ${remaining(i)}개 풀기</a>`:''}
  ${paired?`${answers.map((a,j)=>wrong.has(nums[j])?row(a,j):'').join('')}
- ${r.correct?`<details class="correct-list" ${wrong.size?'':'open'}><summary>맞힌 문제 ${r.correct}개</summary>${answers.map((a,j)=>wrong.has(nums[j])?'':row(a,j)).join('')}</details>`:''}`:`<p class="work-meta">문항별 답의 번호가 저장되지 않은 이전 기록이에요.</p><p>오답 번호 · ${[...wrong].map(esc).join(', ')||'없음'}</p><p class="work-meta">입력 순서 · ${answers.map(esc).join(' · ')||'기록 없음'}</p>`}</section></div>`;
+ ${r.correct?`<details class="correct-list" ${wrong.size?'':'open'}><summary>맞힌 문제 ${r.correct}개</summary>${answers.map((a,j)=>wrong.has(nums[j])?'':row(a,j)).join('')}</details>`:''}`:`<p class="work-meta">문항별 답의 번호가 저장되지 않은 이전 기록이에요.</p><p>오답 번호 · ${[...wrong].map(esc).join(', ')||'없음'}</p><p class="work-meta">입력 순서 · ${answers.map(a=>a===0?'미응답':esc(a)).join(' · ')||'기록 없음'}</p>`}</section></div>`;
 }
 let cleanupStudy=null;
 const isQuick=()=>/^#(idiom|sound|spelling)$/.test(location.hash);
@@ -859,7 +859,7 @@ function grading(code,ask,mode){
  const ref=decodeURIComponentSafe(route()[3]||'');
  const related=ask&&code&&/^\d+$/.test(mode)?'&submission='+encodeURIComponent(code)+'&question='+encodeURIComponent(mode)+(ref&&byCode(ref)?'&set='+encodeURIComponent(ref):''):'';
  const retry=!ask&&mode==='retry';
- const target='/homework?embedded=1&v=20270102review1'+(ask?related+'#askFold':code?'&set='+encodeURIComponent(code)+(retry?'&retry=1':''):'');
+ const target='/homework?embedded=1&v=20270102blank1'+(ask?related+'#askFold':code?'&set='+encodeURIComponent(code)+(retry?'&retry=1':''):'');
  gradingHash=location.hash;
  const heading=ask?'질문하기':retry?'틀린 문제 다시 풀기':'과제 채점';
  document.title=heading+' · 조한서 국어';

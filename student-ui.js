@@ -13,7 +13,7 @@
     'restorePanel','restoreText','restoreDraft','deleteDraft','draftMessage','answerHelp','hwProgress',
     'jumpMissing','progressLabel','progressCount','askNumbers','wrongQuestions',
     'correctQuestions','correctNumbers','clearQuestion','questionScope','reasonReceipt','goFeedback',
-    'officialSubmit','confirmName','submitScope','scoreLink'
+    'officialSubmit','confirmName','confirmTitle','confirmOfficial','confirmNotice','submitScope','scoreLink'
   ];
   if (!S?.mount || !S.catalog || !S.withSession || !M?.exercise || !Reasons?.fields ||
       !window.PpajakReasoningCore?.isTarget || hooks.some(id => !$(id)) || typeof loadMockParts !== 'function') {
@@ -465,14 +465,14 @@
     $('activeSelection').hidden = false;
     $('chooseExercise').hidden = true; $('restorePanel').hidden = true; $('hwAssignments').hidden = true;
     set('modeLabel',s.mode);
-    set('submitScope',practice ? '개인 연습은 과제 제출과 반 성적에 반영되지 않아요.' :
-      parent ? '오답 복습은 첫 제출 점수에 영향을 주지 않아요.' : '첫 제출 점수가 성적에 반영돼요.');
+    s.scope = practice ? '개인 연습은 과제 제출과 반 성적에 반영되지 않아요.' :
+      parent ? '오답 복습은 첫 제출 점수에 영향을 주지 않아요.' : '첫 제출 점수가 성적에 반영돼요.';
     set('submitBtn',parent ? '오답 복습 채점하기' : practice ? '개인 연습 채점하기' : '과제 제출하고 채점하기');
     set('studentSelection',ex.label); set('progressLabel',ex.label);
     set('studentAnswerTitle',parent ? '틀린 문제 다시 풀기' : '답안 입력');
     $('answerHelp').hidden = !required;
-    set('answerHelp',parent ? '처음 판단에서 놓친 점과 지금 고른 답의 근거를 적어 주세요.' :
-      '각 문항의 답을 고르고 선택한 근거를 짧게 적어 주세요.');
+    set('answerHelp',parent ? '답을 고른 문항만 처음에 놓친 점과 지금 고른 답의 근거를 적어 주세요.' :
+      '답을 고른 문항만 선택한 근거를 짧게 적어 주세요.');
     const omr = $('omr');
     omr.replaceChildren();
     const fragment = document.createDocumentFragment();
@@ -495,7 +495,10 @@
       row.append(qno,group);
       // A new attempt gets only the retry flag and its own unfinished draft.
       // The saved first answer remains available for the teacher's report.
-      if (required) Reasons.fields(row,n,!!parent,s.reasons[n]);
+      if (required) {
+        Reasons.fields(row,n,!!parent,s.reasons[n]);
+        markMissing(row);
+      }
       fragment.append(row);
     });
     omr.append(fragment);
@@ -528,19 +531,24 @@
     set('partSum',total ? '합계 ' + Math.round(total*10)/10 + '분' : '');
   }
   function markMissing(row) {
-    if (!checked) return;
     const blank = !row.querySelector('.bubble.on');
+    row.querySelectorAll('textarea').forEach(input => {
+      input.required = !blank;
+      if (checked) input.setAttribute('aria-invalid',String(!blank && !input.value.trim()));
+    });
+    if (!checked) return;
     const qno = row.querySelector('.qno');
     row.classList.toggle('is-missing',blank);
     if (blank) qno.dataset.status = '미입력'; else delete qno.dataset.status;
     row.querySelector('.bubbles').setAttribute('aria-label',(qno.textContent === '이감+' ? '이감 플러스 문항' : qno.textContent + '번 문항') + (blank ? ', 미입력' : ''));
-    row.querySelectorAll('textarea').forEach(input => input.setAttribute('aria-invalid',String(!input.value.trim())));
   }
   function progress() {
     const {rows,answers,reasons,required,parent} = sheet;
     const p = M.progress(rows,answers,reasons,required,!!parent);
-    const count = '답 ' + p.answered + '/' + p.total + (required ? ' · 근거 ' + p.explained + '/' + p.total : '');
+    const count = '답 ' + p.answered + '/' + p.total + (required ? ' · 근거 ' + p.explained + '/' + p.answered : '');
     set('progressCount',count);
+    const blanks = p.total - p.answered;
+    set('submitScope',(blanks ? '빈칸 ' + blanks + '개는 오답으로 처리돼요. ' : '') + sheet.scope);
     set('jumpMissing',p.first < 0 ? '채점으로' : (rows[p.first].is_plus ? '이감+' : rows[p.first].question_no + '번') + (p.reasonMissing ? ' 근거' : ' 빈칸'));
     $('studentAnswerProgress').style.width = (required ? (p.answered + p.explained)/2 : p.answered) / p.total * 100 + '%';
     return p;
@@ -598,12 +606,19 @@
     if (!res.ok || !result) throw Object.assign(Error(result?.error || offline),{status:res.status});
     return result;
   }
-  function confirmFirst(s) {
+  const firstNotice = $('confirmNotice').textContent;
+  function confirmGrade(s, blanks) {
     const dialog = $('officialSubmit');
-    const caption = s.ex.label + ' · ' + s.rows.length + '문항';
+    const first = !s.practice && !s.parent;
+    const title = first ? '과제를 제출할까요?' : '이대로 채점할까요?';
+    const caption = blanks ? '빈칸 ' + blanks + '개는 오답으로 처리돼요.' : s.ex.label + ' · ' + s.rows.length + '문항';
+    const notice = first ? firstNotice : s.scope;
+    set('confirmTitle',title);
     set('confirmName',caption);
+    set('confirmNotice',notice);
+    set('confirmOfficial',first ? '제출하기' : '채점하기');
     if (typeof dialog.showModal !== 'function')
-      return confirm(caption + '\n첫 제출 점수가 성적에 반영돼요. 지금 제출할까요?');
+      return confirm(caption + '\n' + notice + '\n' + title);
     return new Promise(resolve => {
       dialog.returnValue = 'cancel';
       dialog.addEventListener('close',() => resolve(dialog.returnValue === 'send'),{once:true});
@@ -614,9 +629,12 @@
     const s = sheet;
     if (!s || s.result || sending) return;
     error('');
-    if (progress().first >= 0) {
-      error('입력하지 않은 답이나 근거를 확인해 주세요.'); jump(); return;
+    const p = progress();
+    if (!p.answered) { error('답을 한 개 이상 선택해 주세요.'); return; }
+    if (p.reasonMissing) {
+      error('답을 고른 문항의 풀이 근거를 확인해 주세요.'); jump(); return;
     }
+    const blanks = p.total - p.answered;
     const times = {};
     if (s.mock && !s.parent) {
       for (const field of $('partGrid').querySelectorAll('input')) {
@@ -629,10 +647,10 @@
     const controls = [...$('omrWrap').querySelectorAll('button,textarea,input'),$('changeExercise')];
     controls.forEach(node => node.disabled = true);
     try {
-      if (!s.practice && !s.parent && !(await confirmFirst(s))) return;
+      if ((blanks || (!s.practice && !s.parent)) && !(await confirmGrade(s,blanks))) return;
       if (s !== sheet) return;
       set('submitBtn','채점 중…');
-      const thoughts = s.required ? Reasons.collect(s.rows,s.reasons,s.parent) : null;
+      const thoughts = s.required ? Reasons.collect(s.rows,s.reasons,s.parent,s.answers) : null;
       const body = M.grade(s.ex,s.rows,s.name,s.answers,s.parent,times,thoughts);
       const {request,pending} = M.prepare(body,s.pending);
       s.pending = pending; storeDraft();
@@ -641,7 +659,7 @@
       if (!response.submission_id || !Array.isArray(response.wrong_questions) || response.total !== s.rows.length ||
           (response.practice != null && response.practice !== s.practice) ||
           (s.required && !response.reasoning_saved)) throw Error('제출 결과를 확인하지 못했어요. 같은 답안으로 다시 시도해 주세요.');
-      s.result = {...response,items:thoughts ? Reasons.receipt(thoughts.items,s.answers,s.parent) : []};
+      s.result = {...response,items:thoughts ? Reasons.receipt(thoughts.items,body.answers,s.parent) : []};
       s.pending = null;
       // A successful receipt is authoritative even if the separate profile
       // refresh is slow. Never offer the same first submission again meanwhile.

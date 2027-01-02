@@ -51,23 +51,37 @@
     if (!rows.length || ids.size !== rows.length) throw Error('재풀이할 문항을 다시 확인해 주세요.');
     return rows;
   }
+  const picked = v => Number.isInteger(v) && v > 0 && v <= 5;
   function progress(rows, answers, reasons, required, retry) {
     let answered = 0, explained = 0, first = -1, reasonMissing = '';
     rows.forEach(({question_no:n}, i) => {
-      const answeredHere = Number.isInteger(answers[i]);
-      const missing = !required ? '' : retry && !reasons[n]?.mistake?.trim() ? 'mistake' :
+      if (!picked(answers[i])) {
+        if (first < 0) first = i;
+        return;
+      }
+      answered++;
+      if (!required) return;
+      const missing = retry && !reasons[n]?.mistake?.trim() ? 'mistake' :
         !reasons[n]?.reason?.trim() ? 'reason' : '';
-      if (answeredHere) answered++;
-      if (required && !missing) explained++;
-      if (first < 0 && (!answeredHere || missing)) {
+      if (!missing) explained++;
+      // A required explanation takes priority over an optional blank above it.
+      else if (!reasonMissing) {
         first = i;
-        reasonMissing = answeredHere ? missing : '';
+        reasonMissing = missing;
       }
     });
     return {answered,explained,first,reasonMissing,total:rows.length};
   }
   function grade(ex, rows, student, answers, parent, times, reasoning) {
-    const body = {student_name:student,answers:answers.slice()};
+    if (answers.length !== rows.length) throw Error(numberError);
+    // Preserve question positions even for leading, consecutive and trailing blanks.
+    const picks = Array.from(answers, v => {
+      if (v == null || v === 0) return 0;
+      if (!picked(v) || v > ex.choices) throw Error('선택한 답을 확인해 주세요.');
+      return v;
+    });
+    if (!picks.some(Boolean)) throw Error('답을 한 개 이상 선택해 주세요.');
+    const body = {student_name:student,answers:picks};
     if (ex.set_code) body.set_code = ex.set_code;
     else {
       Object.assign(body, {material:ex.material,chapter:ex.chapter});

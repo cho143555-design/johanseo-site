@@ -707,10 +707,10 @@ Q: 다음 질문
   <script src="keys-model.js?v=20261212"></script>
   <script src="keys-admin.js?v=20261212"></script>
   <script src="admin-study-model.js?v=20261212"></script>
-  <script src="admin-study.js?v=20261229c"></script>
+  <script src="admin-study.js?v=20270102blank1"></script>
   <script src="admin-nav.js?v=20270101study1"></script>
   <script src="admin-personal.js?v=20270101frost1"></script>
-  <script src="admin-simulator.js?v=20270102gift1"></script>
+  <script src="admin-simulator.js?v=20270102blank1"></script>
   <script src="class-assign.js?v=20261229c"></script>
   <script src="learn-admin.js?v=20261231a"></script>
   <script src="admin-compare.js?v=20261231c"></script>
@@ -1732,6 +1732,7 @@ Q: 다음 질문
     });
 
     // CSV and results always share the same exact student and KST date filters.
+    const submissionPick = value => value === 0 || value === '0' ? '미응답' : value ?? '기록 없음';
     let subTimer, subPage=0, subVersion=0;
     const SUB_PAGE=20;
     function submissionFilter() {
@@ -1761,7 +1762,7 @@ Q: 다음 질문
         const head=["제출일시(KST)","학생","과제","점수","총문항","정답률(%)","틀린문항","오답상세(문항·고른답→정답)","제출답안"];
         const lines=[head,...all.map(s=>[
           kstText(s.created_at),s.student_name,s.label||s.set_code,s.score,s.total,s.total?Math.round(100*s.score/s.total):"",
-          (s.wrong_questions||[]).join(" "), (s.wrong_detail||[]).map(w=>`${w.n}:${w.p}→${w.a}`).join(" "), (s.answers||[]).join(" ")
+          (s.wrong_questions||[]).join(" "), (s.wrong_detail||[]).map(w=>`${w.n}:${submissionPick(w.p)}→${w.a}`).join(" "), (s.answers||[]).map(submissionPick).join(" ")
         ])].map(row=>row.map(AM.csvField).join(","));
         const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
         const link=document.createElement("a");
@@ -1800,7 +1801,7 @@ Q: 다음 질문
         const pages=Math.max(1,Math.ceil(count/SUB_PAGE));
         if(subPage>=pages){subPage=pages-1;return refreshSubs();}
         $("subList").innerHTML=data.map(s=>{
-          const wrong=Array.isArray(s.wrong_detail)&&s.wrong_detail.length?s.wrong_detail.map(w=>`${w.n}번 · ${w.p} → 정답 ${w.a}`).join(' / '):Array.isArray(s.wrong_questions)?s.wrong_questions.join(', ')||'없음':'기록 없음';
+          const wrong=Array.isArray(s.wrong_detail)&&s.wrong_detail.length?s.wrong_detail.map(w=>`${w.n}번 · ${submissionPick(w.p)} → 정답 ${w.a}`).join(' / '):Array.isArray(s.wrong_questions)?s.wrong_questions.join(', ')||'없음':'기록 없음';
           const times=Object.entries(s.part_times||{}).filter(([,v])=>Number.isFinite(+v)&&+v>0);
           const total=Math.round(times.reduce((n,[,v])=>n+Number(v),0)*10)/10;
           return `<div class="set-item"><div>
@@ -1841,7 +1842,7 @@ Q: 다음 질문
     });
 
   </script>
-  <script src="admin-reasons.js?v=20261212"></script>
+  <script src="admin-reasons.js?v=20270102blank1"></script>
   <script src="column-model.js?v=20261212e"></script>
   <script src="editorial.js?v=20261229goal1"></script>
 </body>

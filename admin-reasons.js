@@ -25,6 +25,8 @@
   let offset=0,busy=false,loaded=false,who='';
   const pageSize=50;
   const formatDate=value=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
+  const unanswered = value => value === 0 || value === '0';
+  const choice = value => unanswered(value) ? '미응답' : value == null ? '기록 없음' : value+'번';
   function render(row){
     const record=row.reasoning;
     const details=el('details',null,'reason-review-attempt');
@@ -32,13 +34,16 @@
     (record.items || []).forEach(item=>{
       const card=el('article',null,'reason-review-item');
       const wrong=(row.wrong_questions || []).includes(item.n);
-      card.append(el('h4',`${item.n}번 · ${item.p}번 선택 · ${wrong?'오답':'정답'}`));
-      if(record.attempt===1){card.append(el('p',`처음 고른 이유: ${item.reason}`));}
-      else{
-        card.append(el('p',`처음 선택: ${item.first_answer}번\n처음 근거: ${item.first_reason}`));
-        if(item.previous_reason!==item.first_reason || item.previous_answer!==item.first_answer) card.append(el('p',`직전 선택: ${item.previous_answer}번\n직전 근거: ${item.previous_reason}`));
-        card.append(el('p',`처음 잘못 생각한 점: ${item.mistake}`));
-        card.append(el('p',`지금 답이라고 보는 근거: ${item.reason}`));
+      const pick = unanswered(item.p) ? '미응답' : choice(item.p)+' 선택';
+      card.append(el('h4',`${item.n}번 · ${pick} · ${wrong?'오답':'정답'}`));
+      if(record.attempt===1){
+        if(item.reason) card.append(el('p',`처음 고른 이유: ${item.reason}`));
+      }else{
+        const prior=(label,answer,reason)=>card.append(el('p',`${label} 선택: ${choice(answer)}`+(reason?`\n${label} 근거: ${reason}`:'')));
+        prior('처음',item.first_answer,item.first_reason);
+        if(item.previous_reason!==item.first_reason || item.previous_answer!==item.first_answer) prior('직전',item.previous_answer,item.previous_reason);
+        if(item.mistake) card.append(el('p',`처음 잘못 생각한 점: ${item.mistake}`));
+        if(item.reason) card.append(el('p',`지금 답이라고 보는 근거: ${item.reason}`));
       }
       details.append(card);
     });

@@ -138,17 +138,19 @@
       ${day.rows.map(r=>`<details><summary>${timeText(r.created_at)} · ${escape(r.label||r.set_code)} · ${num(r.score)}/${num(r.total)}</summary>${renderAttempt(r,M.isRetry(r)?'재풀이':'일반 풀이')}</details>`).join('')}
       ${day.rows.length?'':'<p class="study-muted">채점 기록이 없습니다.</p>'}`;
   }
+  const unanswered = value => value === 0 || value === '0';
   function answerText(value) {
+    if (unanswered(value)) return '미응답';
     return /^[1-5]$/.test(String(value)) ? ['①','②','③','④','⑤'][Number(value)-1] : escape(value == null?'기록 없음':value);
   }
 
   function reasoningDetails(row) {
-    const items=row.reasoning?.items;
-    if (!Array.isArray(items) || !items.length) return '';
+    const items=Array.isArray(row.reasoning?.items) ? row.reasoning.items.filter(item=>item.reason || item.previous_reason || item.first_reason || item.mistake) : [];
+    if (!items.length) return '';
     const reasoning=items.map(item=>{
       const lines=[['처음 근거',item.first_reason],['직전 근거',item.previous_reason!==item.first_reason?item.previous_reason:null],['잘못 생각한 점',item.mistake],[M.isRetry(row)?'바꾼 근거':'고른 근거',item.reason]];
       const text=lines.filter(([,value])=>value).map(([name,value])=>`<p><b>${name}</b> ${escape(value)}</p>`).join('');
-      return `<div class="attempt-reason"><strong>${escape(item.n)}번 · ${answerText(item.p)} 선택</strong>${text}</div>`;
+      return `<div class="attempt-reason"><strong>${escape(item.n)}번 · ${unanswered(item.p)?'미응답':answerText(item.p)+' 선택'}</strong>${text}</div>`;
     }).join('');
     return `<details class="attempt-reason-list"><summary>풀이 근거 ${items.length}개</summary>${reasoning}</details>`;
   }
@@ -236,7 +238,7 @@
       const wrong = Array.isArray(r.wrong_questions)?r.wrong_questions:null;
       const detail = Array.isArray(r.wrong_detail)?r.wrong_detail:[];
       const times = Object.entries(r.part_times || {}).filter(([,v])=>Number(v)>0 && Number.isFinite(Number(v)));
-      return `<details class="study-record"><summary><time datetime="${escape(r.created_at)}">${dateText(M.kstDate(r.created_at))} ${timeText(r.created_at)}</time><span class="study-record-title"><span class="study-badge${retry?' retry':''}">${retry?'재풀이':'일반 풀이'}</span>${escape(M.baseLabel(r))}</span><span class="study-record-score">${num(r.score)}/${num(r.total)}</span></summary><div class="study-record-body"><p>${!wrong?'오답 기록 없음':wrong.length?`틀린 문항: ${wrong.map(n=>`${escape(n)}번`).join(', ')}`:'틀린 문항 없음'}</p>${detail.length?`<p>${detail.map(d=>`${escape(d.n)}번: 선택 ${escape(d.p)} → 정답 ${escape(d.a)}`).join(' · ')}</p>`:''}<p>${times.length?`입력한 풀이 시간: ${times.map(([k,v])=>`${escape(k)} ${escape(v)}분`).join(' · ')}`:'풀이 시간 미입력'}</p></div></details>`;
+      return `<details class="study-record"><summary><time datetime="${escape(r.created_at)}">${dateText(M.kstDate(r.created_at))} ${timeText(r.created_at)}</time><span class="study-record-title"><span class="study-badge${retry?' retry':''}">${retry?'재풀이':'일반 풀이'}</span>${escape(M.baseLabel(r))}</span><span class="study-record-score">${num(r.score)}/${num(r.total)}</span></summary><div class="study-record-body"><p>${!wrong?'오답 기록 없음':wrong.length?`틀린 문항: ${wrong.map(n=>`${escape(n)}번`).join(', ')}`:'틀린 문항 없음'}</p>${detail.length?`<p>${detail.map(d=>`${escape(d.n)}번 · ${unanswered(d.p)?'미응답':'선택 '+escape(d.p)} → 정답 ${escape(d.a)}`).join(' · ')}</p>`:''}<p>${times.length?`입력한 풀이 시간: ${times.map(([k,v])=>`${escape(k)} ${escape(v)}분`).join(' · ')}`:'풀이 시간 미입력'}</p></div></details>`;
     }).join('')}</div>${rows.length?'':'<p class="study-empty">해당하는 풀이 내역이 없어요.</p>'}${rows.length>historyLimit?`<button class="btn ghost study-more" id="studyMore" type="button">내역 더 보기 (${historyLimit}/${rows.length})</button>`:''}`;
     const more = el('studyMore');
     if (more) more.addEventListener('click',()=>{historyLimit+=30;renderHistory();});
